@@ -17,10 +17,14 @@ const store = {
   del: (k) => localStorage.removeItem("fr:" + k),
 };
 const TH_PRI = { CRITICAL: ["วิกฤตสีแดง (ด่วนที่สุด)", "#D32F2F"], HIGH: ["เร่งด่วนสีส้ม", "#F57C00"], MEDIUM: ["เฝ้าระวังสีเหลือง", "#F9A825"], NORMAL: ["ทั่วไปสีเขียว", "#388E3C"] };
-const S = { screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, countdown: 0, timer: null, statuses: [], cases: [], offCases: null, offStatus: null, busy: false, msg: "" };
+const S = { mode: "user", update: null, fb: { category: "", rating: 0, message: "", contact: "", done: false }, screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, countdown: 0, timer: null, statuses: [], cases: [], offCases: null, offStatus: null, busy: false, msg: "" };
+
+// ---------------- ธีม ----------------
+function applyTheme() { document.documentElement.dataset.theme = store.get("theme", "blue"); }
 
 // ---------------- เริ่ม ----------------
 async function start() {
+  applyTheme();
   const consent = store.get("consent");
   const upd = await be.fetchAppConfig().catch(() => null);
   if (upd && upd.minSupportedWeb && upd.minSupportedWeb > 21 && /^https:\/\//.test(upd.webUrl || "")) return go("force");
@@ -39,7 +43,7 @@ const call1669 = `<a class="btn outline-red" href="tel:1669" data-testid="call-1
 const screens = {
   consent() {
     const c = store.get("draftConsent", {});
-    const items = [["POLICY", "ยอมรับนโยบายความเป็นส่วนตัว", true], ["TERMS", "ยอมรับข้อตกลงการใช้งาน (ไม่แทนสายด่วน)", true], ["LOCATION_SOS", "ใช้ตำแหน่งตอนกดขอความช่วยเหลือ", true], ["ARCHIVE_90D", "เก็บบันทึกปิดผนึก 90 วัน (เลือกได้)", false]];
+    const items = [["POLICY", "ยอมรับนโยบายความเป็นส่วนตัว", true], ["TERMS", "ยอมรับข้อตกลงการใช้งาน (ไม่แทนสายด่วน)", true], ["LOCATION_SOS", "ใช้ตำแหน่งตอนกดขอความช่วยเหลือ", true], ["ARCHIVE_90D", "เก็บบันทึกปิดผนึก 90 วัน (เลือกได้)", false], ["FEEDBACK_CONTACT", "ให้ติดต่อกลับเรื่องข้อเสนอแนะได้ (เลือกได้)", false]];
     const ok = items.filter((x) => x[2]).every((x) => c[x[0]]);
     return header("ความยินยอมของคุณ", "อ่านสรุปแล้วติ๊กทีละข้อ", "#1565C0", false) + `<main>
       <div class="card warn">อันตรายถึงชีวิต? โทรได้เลยโดยไม่ต้องยินยอม ${call1669}</div>
@@ -62,7 +66,8 @@ const screens = {
       ${active ? `<button class="card link" data-act="status" data-testid="open-status">เคสของคุณกำลังดำเนินการ — แตะเพื่อดูสถานะ</button>` : ""}
       <button class="card link" data-act="status" data-testid="menu-status">สถานะเคสของฉัน</button>
       <a class="card link" href="tel:1669">เบอร์ฉุกเฉิน: 1669 · 1784 · 191 · 199</a>
-      <button class="card link" data-act="about" data-testid="menu-about">เกี่ยวกับ FloodRescue AI</button>
+      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า<br><span class="small">ธีม · ความยินยอม · เวอร์ชัน · เกี่ยวกับ</span></button>
+      <button class="card link" data-act="feedback" data-testid="menu-feedback">💬 แนะนำการปรับปรุงแอป<br><span class="small">บอกเราว่าตรงไหนใช้ยาก</span></button>
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ช่วยเหลือ</button></main>`;
   },
   sos() {
@@ -109,6 +114,8 @@ const screens = {
       <h2>เคสใกล้ฉัน (${S.cases.length})</h2>
       ${S.cases.length ? "" : `<p class="small">${online ? "ยังไม่มีเคส หน้านี้อัปเดตเอง" : "ออนไลน์ก่อนจึงจะเห็นเคส"}</p>`}
       ${S.cases.map((c, i) => { const [lab, col] = TH_PRI[c.p.priority] || TH_PRI.HIGH; return `<button class="card case" style="border-left:8px solid ${col}" data-act="openCase" data-i="${i}" data-testid="case-${i}"><b style="color:${col}">${lab}</b> · คะแนน ${c.p.score}<br><span class="small">${fr.STATUS_TH[c.my] || ""} ${c.p.lat == null ? "· ตำแหน่งโดยประมาณ" : ""}</span></button>`; }).join("")}`}
+      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า</button>
+      <button class="card link" data-act="feedback" data-testid="menu-feedback">💬 แนะนำการปรับปรุงแอป</button>
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ใช้</button></main>`;
   },
   caseDetail() {
@@ -122,6 +129,44 @@ const screens = {
       <a class="btn blue" target="_blank" rel="noopener" data-testid="rescuer-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" data-act="navWarn">นำทาง (Google Maps)</a>
       <div class="card small">พิกัด ${lat}, ${lng} ${c.p.lat == null ? "(ตำแหน่งโดยประมาณ ≈5 กม.)" : ""}<br>อุปกรณ์: ${esc(c.p.equipment.join(" · "))}<br>${c.p.note ? "ข้อความ: " + esc(c.p.note) : ""}</div>
       <p class="small">Google จะรู้พิกัดปลายทาง และไม่รู้ว่าถนนไหนน้ำท่วม — ประเมินเส้นทางเอง</p></main>`;
+  },
+  settings() {
+    const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
+    const theme = store.get("theme", "blue");
+    const c = store.get("consent", {});
+    const themes = [["blue", "ฟ้ากู้ภัย", "#1565C0"], ["red", "แดงฉุกเฉิน", "#C62828"], ["teal", "เขียวน้ำ", "#00796B"], ["contrast", "มืดคอนทราสต์สูง", "#FFD54F"]];
+    const u = S.update;
+    const opt = [["ARCHIVE_90D", "เก็บบันทึกปิดผนึก 90 วัน"], ["FEEDBACK_CONTACT", "ให้ติดต่อกลับเรื่องข้อเสนอแนะ"]];
+    return header("ตั้งค่า", "ธีม ความเป็นส่วนตัว อัปเดต", col) + `<main>
+      <h2>การแสดงผล</h2><div class="card">${themes.map(([k, t, sw]) => `<label class="row"><input type="radio" name="theme" data-theme-pick="${k}" data-testid="theme-${k}" ${theme === k ? "checked" : ""}> <span class="swatch" style="background:${sw}"></span> ${t}</label>`).join("")}</div>
+      <h2>ความยินยอมของฉัน</h2><div class="card">
+        <p class="small">จำเป็น (ยินยอมแล้ว): นโยบาย · ข้อตกลง · ใช้ตำแหน่งตอน SOS<br>บันทึกเมื่อ ${c.at ? new Date(c.at).toLocaleString("th-TH") : "-"} · นโยบายเวอร์ชัน ${c.v ?? "-"}</p>
+        ${opt.map(([k, t]) => `<label class="row"><input type="checkbox" data-consent-live="${k}" data-testid="settings-consent-${k}" ${c[k] ? "checked" : ""}> ${t}</label>`).join("")}
+        <p class="small">ข้อมูลที่ออกจากเครื่อง: ตอน SOS ส่งพิกัด + สถานการณ์แบบเข้ารหัสเท่านั้น · เว็บนี้ไม่ใช้ AI บนคลาวด์</p>
+        <button class="btn outline" data-act="withdraw" data-testid="consent-withdraw">ถอนความยินยอมทั้งหมด</button></div>
+      <h2>อัปเดต</h2><div class="card">
+        <p>เว็บเวอร์ชัน ${VERSION} · แอป Android ล่าสุด ${u ? esc(u.latestVersionName || "-") : "…"}</p>
+        <p class="small">${u?.changelog ? esc(u.changelog) : "เว็บอัปเดตเองทุกครั้งที่โหลดหน้าใหม่"}</p>
+        <button class="btn outline" data-act="checkUpdate" data-testid="check-update">ตรวจหาอัปเดต</button></div>
+      <h2>Other</h2><div class="card">
+        ${[["About FloodRescueAI", "#about"], ["Privacy Policy", "docs/privacy.html"], ["Terms of Use", "docs/terms.html"], ["ข้อตกลงผู้ช่วยเหลือ", "docs/rescuer_terms.html"], ["Open-source licenses", "docs/licenses.html"]]
+          .map(([t, h]) => `<div class="other"><span>${t}</span>${h === "#about" ? `<button class="btn tonal" data-act="about" data-testid="open-about">เปิด</button>` : `<a class="btn tonal" href="${h}" target="_blank" data-testid="open-${t.split(" ")[0].toLowerCase()}">เปิด</a>`}</div>`).join("")}
+        <p class="small">FloodRescue AI เว็บ ${VERSION}</p></div></main>`;
+  },
+  feedback() {
+    const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
+    const f = S.fb; const canContact = !!store.get("consent", {}).FEEDBACK_CONTACT;
+    if (f.done) return header("แนะนำการปรับปรุงแอป", "", col) + `<main><div class="card">ขอบคุณครับ ข้อเสนอแนะถึงทีมพัฒนาแล้ว 🙏</div><button class="btn outline" data-act="feedbackAgain" data-testid="feedback-again">ส่งอีกเรื่อง</button></main>`;
+    const cats = ["ใช้งานยาก", "พบปัญหา/บั๊ก", "อยากให้เพิ่ม", "อื่น ๆ"];
+    const ok = f.category && f.rating && f.message.trim();
+    return header("แนะนำการปรับปรุงแอป", "ความเห็นของคุณช่วยให้แอปดีขึ้น", col) + `<main>
+      <h2>เรื่องอะไร</h2><div class="chips">${cats.map((c) => `<button class="chip ${f.category === c ? "on" : ""}" data-act="fbCat" data-v="${c}" data-testid="fb-cat-${cats.indexOf(c)}">${c}</button>`).join("")}</div>
+      <h2>ให้คะแนน</h2><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button class="star ${f.rating >= n ? "on" : ""}" data-act="fbStar" data-v="${n}" data-testid="fb-star-${n}" aria-label="${n} ดาว">★</button>`).join("")}</div>
+      <textarea id="fbMsg" maxlength="1000" data-testid="fb-message" placeholder="เล่าสั้น ๆ ว่าตรงไหนใช้ยาก หรืออยากให้มีอะไร (จำเป็น)">${esc(f.message)}</textarea>
+      <p class="small">${f.message.length}/1000 · อย่าใส่ข้อมูลส่วนตัวของคนอื่น</p>
+      ${canContact ? `<input id="fbContact" maxlength="100" data-testid="fb-contact" class="input" placeholder="ช่องทางติดต่อกลับ (ไม่บังคับ)" value="${esc(f.contact)}">`
+                   : `<p class="small">คุณยังไม่อนุญาตให้ติดต่อกลับ จึงไม่แนบช่องทางติดต่อ — เปิดได้ที่ ตั้งค่า → ความยินยอมของฉัน</p>`}
+      <button class="btn ${col === "#1565C0" ? "blue" : "red"}" data-act="fbSend" data-testid="fb-send" ${ok && !S.busy ? "" : "disabled"}>${S.busy ? "กำลังส่ง…" : "ส่งข้อเสนอแนะ"}</button></main>`;
   },
   about() {
     return header("เกี่ยวกับ FloodRescue AI", "", "#1565C0") + `<main><div class="card">
@@ -277,8 +322,28 @@ document.addEventListener("click", async (e) => {
     case "back": return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : "mode");
     case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go("mode"); }
     case "mode": return go("mode");
-    case "userMenu": return go("userMenu");
-    case "rescuer": { const on = store.get("rescuerOnline"); if (on && !S.offCases) listenCases(on.cell, await rescuerIdentity()); return go("rescuer"); }
+    case "userMenu": S.mode = "user"; return go("userMenu");
+    case "settings": S.update = await be.fetchAppConfig().catch(() => null); return go("settings");
+    case "checkUpdate": S.update = await be.fetchAppConfig().catch(() => null); toast(S.update ? "เว็บเป็นเวอร์ชันล่าสุด (โหลดหน้าใหม่ = อัปเดต)" : "ตรวจไม่ได้ ตรวจเน็ตแล้วลองใหม่"); return render();
+    case "withdraw": if (confirm("ถอนความยินยอมทั้งหมด? จะใช้ SOS ไม่ได้จนกว่าจะยินยอมใหม่")) { store.del("consent"); store.del("draftConsent"); return go("consent"); } return;
+    case "feedback": return go("feedback");
+    case "feedbackAgain": S.fb = { category: "", rating: 0, message: "", contact: "", done: false }; return render();
+    case "fbCat": S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.category = b.dataset.v; return render();
+    case "fbStar": S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.rating = Number(b.dataset.v); return render();
+    case "fbSend": {
+      if (S.busy) return;
+      S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.contact = $("#fbContact")?.value ?? "";
+      const canContact = !!store.get("consent", {}).FEEDBACK_CONTACT;
+      S.busy = true; render();
+      try {
+        await be.submitFeedback({ category: S.fb.category, rating: S.fb.rating, message: S.fb.message.trim().slice(0, 1000),
+          contact: canContact ? S.fb.contact.trim().slice(0, 100) : "", appVersion: "web-" + VERSION, mode: S.mode });
+        S.fb.done = true;
+      } catch { toast("ส่งไม่สำเร็จ ลองใหม่ภายหลัง (ข้อความยังอยู่)"); }
+      finally { S.busy = false; render(); }
+      return;
+    }
+    case "rescuer": { S.mode = "rescuer"; const on = store.get("rescuerOnline"); if (on && !S.offCases) listenCases(on.cell, await rescuerIdentity()); return go("rescuer"); }
     case "about": return go("about");
     case "status": return go("status");
     case "sos": return go("sos");
@@ -296,7 +361,13 @@ document.addEventListener("click", async (e) => {
     case "nextStatus": return nextStatus();
   }
 });
+document.addEventListener("input", (e) => {   // นับตัวอักษร feedback โดยไม่วาดใหม่ทั้งหน้า
+  if (e.target.id === "fbMsg") { S.fb.message = e.target.value; const n = e.target.nextElementSibling; if (n) n.textContent = `${S.fb.message.length}/1000 · อย่าใส่ข้อมูลส่วนตัวของคนอื่น`;
+    const btn = document.querySelector("[data-testid=fb-send]"); if (btn) btn.disabled = !(S.fb.category && S.fb.rating && S.fb.message.trim()); }
+});
 document.addEventListener("change", (e) => {
+  if (e.target.dataset.themePick) { store.set("theme", e.target.dataset.themePick); applyTheme(); return; }
+  if (e.target.dataset.consentLive) { const c = store.get("consent", {}); c[e.target.dataset.consentLive] = e.target.checked; c.at = Date.now(); store.set("consent", c); toast("บันทึกแล้ว"); return; }
   const k = e.target.dataset.consent; if (!k) return;
   const c = store.get("draftConsent", {}); c[k] = e.target.checked; store.set("draftConsent", c); render();
 });

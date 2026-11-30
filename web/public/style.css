@@ -27,3 +27,14 @@ textarea{width:100%;min-height:96px;font:inherit;padding:12px;border-radius:12px
 .foot{text-align:center;color:var(--muted);font-size:13px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2530;color:#fff;padding:10px 16px;border-radius:12px;max-width:90vw;z-index:9}
 ul,ol{margin:6px 0;padding-left:22px}
+/* ธีม 4 แบบ — กำหนดสีครบทุกตัว ไม่ปนกับโหมดมืดของเครื่อง (สีโหมดแดง/ฟ้าคงเดิม) */
+:root[data-theme="blue"]{--bg:#f4f7fb;--card:#fff;--ink:#14212e;--muted:#5d6b78;--line:#d6dee6;color-scheme:light}
+:root[data-theme="red"]{--bg:#fbf5f4;--card:#fff;--ink:#231716;--muted:#6b5a58;--line:#ecd6d3;color-scheme:light}
+:root[data-theme="teal"]{--bg:#f2f8f7;--card:#fff;--ink:#102421;--muted:#55706b;--line:#cfe5e1;color-scheme:light}
+:root[data-theme="contrast"]{--bg:#000;--card:#121212;--ink:#fff;--muted:#d0d0d0;--line:#555;color-scheme:dark}
+:root[data-theme="contrast"] .card.warn{background:#3a2000;color:#ffd54f}
+.swatch{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:middle;border:1px solid var(--line)}
+.other{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.btn.tonal{width:110px;padding:9px;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
+.stars{display:flex;gap:6px}.star{font-size:34px;background:none;border:0;color:#bbb;cursor:pointer;padding:0 4px}.star.on{color:#F9A825}
+.input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
