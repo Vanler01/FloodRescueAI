@@ -1,0 +1,31 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# --- FloodRescueAI (Vanler 30 พ.ย. 2569): ห้าม .md และ google-services.json ขึ้น git ---
+*.md
+google-services.json
+**/google-services.json
+# เอกสารที่มีชื่อ–รหัสนักศึกษา + ไฟล์ส่วนตัว
+report/author.json
+report/*.docx
+report/*.pdf
+*.th.txt
+.kotlin
+.env
+.env.*
+*.jks
+*.keystore
+service-account*.json
