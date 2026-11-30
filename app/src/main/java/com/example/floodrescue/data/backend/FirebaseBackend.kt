@@ -98,6 +98,8 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         val me = uid()
         val ref = root.child("rescuers").child(cell).child(key.keyId)
         if (online) {
+            // โปรเจกต์ทดสอบที่เปิด /config/selfRegister: ลงทะเบียนเป็นผู้ช่วยเหลือเอง · ตัวจริง: กฎปฏิเสธ (ผู้ดูแลเพิ่ม allowlist เอง)
+            runCatching { root.child("rescuerAllowlist").child(me).setValue(true).awaitW(6000) }
             ref.onDisconnect().removeValue()
             ref.setValue(mapOf("keyId" to key.keyId, "pub" to key.pub, "uid" to me, "seenAt" to ServerValue.TIMESTAMP)).awaitW()
         } else {
