@@ -79,7 +79,10 @@ fun SettingsScreen(nav: NavController, mode: String) {
     var checked by remember { mutableStateOf(false) }
     val cfg = info.config
 
-    AppScreen("ตั้งค่า", onBack = { nav.popBackStack() }, subtitle = "ธีม ความเป็นส่วนตัว อัปเดต", headerColor = head) {
+    AppScreen("ตั้งค่า", onBack = { nav.popBackStack() }, subtitle = "สิทธิ์ ความเป็นส่วนตัว ธีม อัปเดต", headerColor = head) {
+        SectionTitle("สิทธิ์ของแอป")
+        PermissionsSection()
+
         SectionTitle("การแสดงผล")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -165,6 +168,7 @@ fun SettingsScreen(nav: NavController, mode: String) {
         SectionTitle("Other")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ActionRow("แนะนำการปรับปรุงแอป", "เปิด") { nav.navigate(Routes.feedback(mode)) }
                 ActionRow("About FloodRescueAI", "เปิด") { nav.navigate(Routes.ABOUT) }
                 ActionRow("Privacy Policy", "เปิด") { nav.navigate(Routes.doc("privacy")) }
                 ActionRow("Terms of Use", "เปิด") { nav.navigate(Routes.doc("terms")) }

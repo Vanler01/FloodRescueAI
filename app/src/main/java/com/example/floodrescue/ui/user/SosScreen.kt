@@ -356,6 +356,11 @@ private fun NoLocationCard(hasSmsNumbers: Boolean, smsNote: String?, onSms: () -
     Column(Modifier.fillMaxWidth().background(ModeColors.User.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ไม่พบตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.titleMedium, color = ModeColors.User, fontWeight = FontWeight.Bold)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        OutlinedButton({ if (com.example.floodrescue.ui.settings.isLocationServiceOn(ctx)) com.example.floodrescue.ui.settings.openAppPermissionSettings(ctx) else com.example.floodrescue.ui.settings.openLocationSettings(ctx) },
+            Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
+            Text("เปิดตำแหน่ง / อนุญาตตำแหน่ง", style = MaterialTheme.typography.titleMedium)
+        }
         Call1669Button()
         if (hasSmsNumbers) OutlinedButton(onSms, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
             Text("ส่ง SMS ถึงครอบครัว", style = MaterialTheme.typography.titleMedium)

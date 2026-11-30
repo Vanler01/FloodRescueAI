@@ -85,7 +85,6 @@ fun UserMenuScreen(nav: NavController) {
         MenuCard("ความยินยอมของฉัน", "ดู/เปลี่ยน/ถอนได้ตลอด", Icons.Filled.VerifiedUser, red) { nav.navigate(Routes.MY_CONSENT) }
         MenuCard("ตั้งค่า", "ธีม อัปเดตแอป เกี่ยวกับแอป", Icons.Filled.Settings, red,
             badge = if (upd.state != UpdateState.UP_TO_DATE) "ใหม่" else null) { nav.navigate(Routes.settings("user")) }
-        MenuCard("แนะนำการปรับปรุงแอป", "บอกเราว่าตรงไหนใช้ยาก", Icons.Filled.RateReview, red) { nav.navigate(Routes.feedback("user")) }
 
         TextButton({ nav.goClear(Routes.MODE) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("สลับเป็นโหมดผู้ช่วยเหลือ", style = MaterialTheme.typography.titleMedium)

@@ -55,7 +55,6 @@ fun RescuerMenuScreen(nav: NavController) {
         MenuCard("ข้อตกลงผู้ช่วยเหลือ", if (accepted) "ยอมรับแล้ว" else "ยังไม่ได้ยอมรับ", Icons.Filled.Description, blue) { nav.navigate(Routes.RESCUER_TERMS) }
         MenuCard("วิดีโอสาธิตการใช้งาน", "ดูวิธีรับเคสและนำทาง", Icons.Filled.PlayCircle, blue) { nav.navigate(Routes.videos("rescuer")) }
         MenuCard("ตั้งค่า", "ธีม อัปเดต เกี่ยวกับ", Icons.Filled.Settings, blue) { nav.navigate(Routes.settings("rescuer")) }
-        MenuCard("แนะนำการปรับปรุงแอป", "ส่งความเห็นถึงผู้พัฒนา", Icons.Filled.Feedback, blue) { nav.navigate(Routes.feedback("rescuer")) }
         TextButton({ nav.goClear(Routes.MODE) }) { Text("สลับเป็นโหมดผู้ใช้ทั่วไป") }
     }
 }

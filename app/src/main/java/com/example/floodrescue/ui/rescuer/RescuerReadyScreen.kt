@@ -38,13 +38,14 @@ fun RescuerReadyScreen(nav: NavController) {
     val online = cell != null
     var msg by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var needSettings by remember { mutableStateOf(false) }
     var lastReport by rememberSaveable { mutableLongStateOf(0L) }
 
     fun goOnline() {
         scope.launch {
             busy = true
             val loc = c.currentLocation()
-            if (loc == null) msg = "ไม่พบตำแหน่ง เปิด GPS แล้วลองใหม่"
+            if (loc == null) { msg = "ไม่พบตำแหน่ง — เปิด GPS หรืออนุญาตตำแหน่งในตั้งค่า"; needSettings = true }
             else {
                 try { c.rescuer.goOnline(loc.latitude, loc.longitude); lastReport = System.currentTimeMillis(); msg = null }
                 catch (e: Exception) { msg = "ออนไลน์ไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่" }
@@ -53,7 +54,7 @@ fun RescuerReadyScreen(nav: NavController) {
         }
     }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) goOnline() else msg = "ต้องอนุญาตตำแหน่งจึงจะรับเคสใกล้คุณได้ — ไปที่ตั้งค่าแอปเพื่ออนุญาต"
+        if (r.values.any { it }) goOnline() else { msg = "ต้องอนุญาตตำแหน่งจึงจะรับเคสใกล้คุณได้"; needSettings = true }
     }
     AppScreen("พร้อมช่วยเหลือ", onBack = { nav.popBackStack() }, subtitle = "เปิดเพื่อรับเคสใกล้คุณ", headerColor = ModeColors.Rescuer) {
         Card(Modifier.fillMaxWidth()) {
@@ -69,6 +70,13 @@ fun RescuerReadyScreen(nav: NavController) {
             }
         }
         msg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge) }
+        if (needSettings) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.material3.OutlinedButton({
+                if (com.example.floodrescue.ui.settings.isLocationServiceOn(ctx)) com.example.floodrescue.ui.settings.openAppPermissionSettings(ctx)
+                else com.example.floodrescue.ui.settings.openLocationSettings(ctx)
+            }, Modifier.fillMaxWidth()) { Text("ไปตั้งค่าตำแหน่ง") }
+        }
         if (online) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

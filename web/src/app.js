@@ -20,7 +20,36 @@ const TH_PRI = { CRITICAL: ["วิกฤตสีแดง (ด่วนที�
 const S = { mode: "user", update: null, fb: { category: "", rating: 0, message: "", contact: "", done: false }, screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, countdown: 0, timer: null, statuses: [], cases: [], offCases: null, offStatus: null, busy: false, msg: "" };
 
 // ---------------- ธีม ----------------
-function applyTheme() { document.documentElement.dataset.theme = store.get("theme", "blue"); }
+function applyTheme() {
+  const t = store.get("theme", "system");
+  document.documentElement.dataset.theme = ["light", "dark"].includes(t) ? t : "system";
+}
+
+// ---------------- สิทธิ์ (GPS / กล้อง / ไมค์) ----------------
+async function readPerms() {
+  const out = {};
+  for (const k of ["geolocation", "camera", "microphone"]) {
+    try { out[k] = navigator.permissions ? (await navigator.permissions.query({ name: k })).state : "unsupported"; }
+    catch { out[k] = k === "geolocation" && navigator.geolocation ? "prompt" : "unsupported"; }
+  }
+  S.perms = out;
+}
+async function askPerm(k) {
+  try {
+    if (k === "geolocation") await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 }));
+    else { const st = await navigator.mediaDevices.getUserMedia(k === "camera" ? { video: true } : { audio: true }); st.getTracks().forEach((t) => t.stop()); }
+  } catch { /* ผู้ใช้ปฏิเสธ → แสดงวิธีเปิด */ }
+  await readPerms();
+  if (S.perms[k] === "denied") showPermHelp(k);
+}
+function showPermHelp(k) {
+  const name = { geolocation: "ตำแหน่ง", camera: "กล้อง", microphone: "ไมโครโฟน" }[k];
+  const ua = navigator.userAgent;
+  const how = /iPhone|iPad/.test(ua) ? `iPhone: แอปตั้งค่า → Safari → ${name} → อนุญาต (หรือแตะ "aA" ที่ช่องที่อยู่ → การตั้งค่าเว็บไซต์)`
+    : /Android/.test(ua) ? `Android (Chrome): แตะไอคอนแม่กุญแจหน้าที่อยู่เว็บ → สิทธิ์ → ${name} → อนุญาต`
+    : `คอมพิวเตอร์: คลิกไอคอนแม่กุญแจ/การตั้งค่าเว็บไซต์ข้างที่อยู่เว็บ → ${name} → อนุญาต แล้วโหลดหน้าใหม่`;
+  S.permHelp = `เบราว์เซอร์ไม่อนุญาตให้เว็บเปิดหน้าตั้งค่าสิทธิ์ให้เองได้ — ${how}`;
+}
 
 // ---------------- เริ่ม ----------------
 async function start() {
@@ -66,8 +95,7 @@ const screens = {
       ${active ? `<button class="card link" data-act="status" data-testid="open-status">เคสของคุณกำลังดำเนินการ — แตะเพื่อดูสถานะ</button>` : ""}
       <button class="card link" data-act="status" data-testid="menu-status">สถานะเคสของฉัน</button>
       <a class="card link" href="tel:1669">เบอร์ฉุกเฉิน: 1669 · 1784 · 191 · 199</a>
-      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า<br><span class="small">ธีม · ความยินยอม · เวอร์ชัน · เกี่ยวกับ</span></button>
-      <button class="card link" data-act="feedback" data-testid="menu-feedback">💬 แนะนำการปรับปรุงแอป<br><span class="small">บอกเราว่าตรงไหนใช้ยาก</span></button>
+      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า<br><span class="small">สิทธิ์ GPS/กล้อง/ไมค์ · ความยินยอม · ธีม · แนะนำการปรับปรุง</span></button>
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ช่วยเหลือ</button></main>`;
   },
   sos() {
@@ -85,7 +113,7 @@ const screens = {
     const d = p.draft; const u = (v) => (v == null ? "ไม่ทราบ" : v);
     return header("ตรวจก่อนส่ง", "ขั้นที่ 2 จาก 3", "#D32F2F") + `<main>
       <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${p.triage.score}</div>
-      ${p.lat == null ? `<div class="card warn">ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ ${call1669}</div>` : ""}
+      ${p.lat == null ? `<div class="card warn">ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ<button class="btn outline" data-act="settings" data-testid="go-perm-settings">ไปตั้งค่าสิทธิ์ตำแหน่ง</button> ${call1669}</div>` : ""}
       <div class="card small">ผู้สูงอายุ ${u(d.elders)} · เด็ก ${u(d.children)} · ติดเตียง ${u(d.bedridden)} · ระดับน้ำ ${d.waterLabel || "ไม่ทราบ"}<br>ส่ง: พิกัด + สถานการณ์ (เข้ารหัส)</div>
       <p class="count" data-testid="countdown">กำลังจะส่งใน ${S.countdown} วินาที — กด ยกเลิก ถ้าไม่ต้องการ</p>
       <button class="btn red" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>ส่งทันที</button>
@@ -114,8 +142,7 @@ const screens = {
       <h2>เคสใกล้ฉัน (${S.cases.length})</h2>
       ${S.cases.length ? "" : `<p class="small">${online ? "ยังไม่มีเคส หน้านี้อัปเดตเอง" : "ออนไลน์ก่อนจึงจะเห็นเคส"}</p>`}
       ${S.cases.map((c, i) => { const [lab, col] = TH_PRI[c.p.priority] || TH_PRI.HIGH; return `<button class="card case" style="border-left:8px solid ${col}" data-act="openCase" data-i="${i}" data-testid="case-${i}"><b style="color:${col}">${lab}</b> · คะแนน ${c.p.score}<br><span class="small">${fr.STATUS_TH[c.my] || ""} ${c.p.lat == null ? "· ตำแหน่งโดยประมาณ" : ""}</span></button>`; }).join("")}`}
-      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า</button>
-      <button class="card link" data-act="feedback" data-testid="menu-feedback">💬 แนะนำการปรับปรุงแอป</button>
+      <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า<br><span class="small">สิทธิ์ GPS · ความยินยอม · ธีม · แนะนำการปรับปรุง</span></button>
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ใช้</button></main>`;
   },
   caseDetail() {
@@ -132,23 +159,32 @@ const screens = {
   },
   settings() {
     const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
-    const theme = store.get("theme", "blue");
+    const theme = store.get("theme", "system");
     const c = store.get("consent", {});
-    const themes = [["blue", "ฟ้ากู้ภัย", "#1565C0"], ["red", "แดงฉุกเฉิน", "#C62828"], ["teal", "เขียวน้ำ", "#00796B"], ["contrast", "มืดคอนทราสต์สูง", "#FFD54F"]];
-    const u = S.update;
+    const u = S.update; const P = S.perms || {};
+    const TH = { granted: ["อนุญาตแล้ว", "#2E7D32"], denied: ["ถูกปฏิเสธ", "#C62828"], prompt: ["ยังไม่ได้ขอ", "#8a6d00"], unsupported: ["เบราว์เซอร์ไม่รองรับ", "#777"] };
+    const perm = (key, title, use) => { const [t, cc] = TH[P[key] || "prompt"] || TH.prompt; return `<div class="perm" data-testid="perm-${key}">
+        <div><b>${title}</b> <span class="pill" style="background:${cc}">${t}</span><br><span class="small">${use}</span></div>
+        ${P[key] === "denied" ? `<button class="btn tonal" data-act="permHelp" data-k="${key}" data-testid="perm-${key}-settings">วิธีเปิด</button>` : P[key] === "granted" || P[key] === "unsupported" ? "" : `<button class="btn tonal" data-act="permAsk" data-k="${key}" data-testid="perm-${key}-ask">ขอสิทธิ์</button>`}</div>`; };
     const opt = [["ARCHIVE_90D", "เก็บบันทึกปิดผนึก 90 วัน"], ["FEEDBACK_CONTACT", "ให้ติดต่อกลับเรื่องข้อเสนอแนะ"]];
-    return header("ตั้งค่า", "ธีม ความเป็นส่วนตัว อัปเดต", col) + `<main>
-      <h2>การแสดงผล</h2><div class="card">${themes.map(([k, t, sw]) => `<label class="row"><input type="radio" name="theme" data-theme-pick="${k}" data-testid="theme-${k}" ${theme === k ? "checked" : ""}> <span class="swatch" style="background:${sw}"></span> ${t}</label>`).join("")}</div>
+    return header("ตั้งค่า", "สิทธิ์ ความเป็นส่วนตัว การแสดงผล", col) + `<main>
+      <h2>สิทธิ์ของเว็บ</h2><div class="card">
+        ${perm("geolocation", "📍 ตำแหน่ง (GPS)", "ใช้ตอนกด SOS และตอนผู้ช่วยเหลือออนไลน์เท่านั้น ไม่ติดตามตลอดเวลา")}
+        ${perm("camera", "📷 กล้อง", "สแกน QR เชื่อมกับญาติ (ฟีเจอร์นี้มีในแอป Android · เว็บยังไม่ใช้)")}
+        ${perm("microphone", "🎤 ไมโครโฟน", "พูดแทนพิมพ์ (ฟีเจอร์นี้มีในแอป Android · เว็บยังไม่ใช้)")}
+        ${S.permHelp ? `<div class="card warn small" data-testid="perm-help">${S.permHelp}</div>` : ""}</div>
       <h2>ความยินยอมของฉัน</h2><div class="card">
         <p class="small">จำเป็น (ยินยอมแล้ว): นโยบาย · ข้อตกลง · ใช้ตำแหน่งตอน SOS<br>บันทึกเมื่อ ${c.at ? new Date(c.at).toLocaleString("th-TH") : "-"} · นโยบายเวอร์ชัน ${c.v ?? "-"}</p>
         ${opt.map(([k, t]) => `<label class="row"><input type="checkbox" data-consent-live="${k}" data-testid="settings-consent-${k}" ${c[k] ? "checked" : ""}> ${t}</label>`).join("")}
         <p class="small">ข้อมูลที่ออกจากเครื่อง: ตอน SOS ส่งพิกัด + สถานการณ์แบบเข้ารหัสเท่านั้น · เว็บนี้ไม่ใช้ AI บนคลาวด์</p>
         <button class="btn outline" data-act="withdraw" data-testid="consent-withdraw">ถอนความยินยอมทั้งหมด</button></div>
+      <h2>การแสดงผล</h2><div class="card">${[["system", "ตามอุปกรณ์"], ["light", "สว่าง"], ["dark", "มืด"]].map(([k, t]) => `<label class="row"><input type="radio" name="theme" data-theme-pick="${k}" data-testid="theme-${k}" ${theme === k ? "checked" : ""}> ${t}</label>`).join("")}</div>
       <h2>อัปเดต</h2><div class="card">
         <p>เว็บเวอร์ชัน ${VERSION} · แอป Android ล่าสุด ${u ? esc(u.latestVersionName || "-") : "…"}</p>
-        <p class="small">${u?.changelog ? esc(u.changelog) : "เว็บอัปเดตเองทุกครั้งที่โหลดหน้าใหม่"}</p>
+        <p class="small">เว็บอัปเดตเองทุกครั้งที่โหลดหน้าใหม่</p>
         <button class="btn outline" data-act="checkUpdate" data-testid="check-update">ตรวจหาอัปเดต</button></div>
       <h2>Other</h2><div class="card">
+        <div class="other"><span>💬 แนะนำการปรับปรุงแอป</span><button class="btn tonal" data-act="feedback" data-testid="open-feedback">เปิด</button></div>
         ${[["About FloodRescueAI", "#about"], ["Privacy Policy", "docs/privacy.html"], ["Terms of Use", "docs/terms.html"], ["ข้อตกลงผู้ช่วยเหลือ", "docs/rescuer_terms.html"], ["Open-source licenses", "docs/licenses.html"]]
           .map(([t, h]) => `<div class="other"><span>${t}</span>${h === "#about" ? `<button class="btn tonal" data-act="about" data-testid="open-about">เปิด</button>` : `<a class="btn tonal" href="${h}" target="_blank" data-testid="open-${t.split(" ")[0].toLowerCase()}">เปิด</a>`}</div>`).join("")}
         <p class="small">FloodRescue AI เว็บ ${VERSION}</p></div></main>`;
@@ -274,7 +310,7 @@ async function toggleOnline() {
       S.offCases?.(); S.cases = [];
       await be.setRescuerPresence(on.cell, fr.publicOf(id), false); store.del("rescuerOnline");
     } else {
-      const pos = await locate(); if (!pos) throw new Error("ไม่พบตำแหน่ง เปิด GPS แล้วลองใหม่");
+      const pos = await locate(); if (!pos) { S.busy = false; await readPerms(); if (S.perms.geolocation === "denied") showPermHelp("geolocation"); toast("ไม่พบตำแหน่ง — เปิดสิทธิ์ตำแหน่งในหน้าตั้งค่า"); return go("settings"); }
       await be.selfRegisterRescuer().catch(() => {});   // โปรเจกต์ทดสอบเท่านั้น (จริง: ผู้ดูแลเพิ่ม allowlist)
       const cell = fr.geohash(pos[0], pos[1]);
       await be.setRescuerPresence(cell, fr.publicOf(id), true);
@@ -319,11 +355,13 @@ document.addEventListener("click", async (e) => {
   if (b.tagName === "A") return;
   e.preventDefault(); e.stopPropagation();
   switch (act) {
-    case "back": return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : "mode");
+    case "back": return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : S.screen === "feedback" ? "settings" : S.screen === "settings" || S.screen === "about" ? (S.mode === "rescuer" ? "rescuer" : "userMenu") : "mode");
     case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go("mode"); }
     case "mode": return go("mode");
     case "userMenu": S.mode = "user"; return go("userMenu");
-    case "settings": S.update = await be.fetchAppConfig().catch(() => null); return go("settings");
+    case "settings": S.permHelp = ""; await readPerms(); S.update = await be.fetchAppConfig().catch(() => null); return go("settings");
+    case "permAsk": await askPerm(b.dataset.k); return render();
+    case "permHelp": showPermHelp(b.dataset.k); return render();
     case "checkUpdate": S.update = await be.fetchAppConfig().catch(() => null); toast(S.update ? "เว็บเป็นเวอร์ชันล่าสุด (โหลดหน้าใหม่ = อัปเดต)" : "ตรวจไม่ได้ ตรวจเน็ตแล้วลองใหม่"); return render();
     case "withdraw": if (confirm("ถอนความยินยอมทั้งหมด? จะใช้ SOS ไม่ได้จนกว่าจะยินยอมใหม่")) { store.del("consent"); store.del("draftConsent"); return go("consent"); } return;
     case "feedback": return go("feedback");
