@@ -43,9 +43,10 @@ import kotlinx.coroutines.flow.first
  * Splash เรียกฟังก์ชันนี้แล้ว navigate ไปผลลัพธ์ (ล้าง back stack)
  */
 suspend fun decideStart(c: AppContainer): String {
-    val upd = c.updates.check()
-    if (upd.state == UpdateState.FORCE) return Routes.FORCE_UPDATE
-    return if (ConsentGate.isValid(c.consent.current.first())) Routes.MODE else Routes.CONSENT
+    val upd = runCatching { kotlinx.coroutines.withTimeoutOrNull(4000) { c.updates.check() } }.getOrNull()   // เน็ตแย่ = ไม่รอนาน
+    if (upd?.state == UpdateState.FORCE) return Routes.FORCE_UPDATE
+    c.incidents.restore()
+    return if (ConsentGate.isValid(runCatching { c.consent.current.first() }.getOrNull())) Routes.MODE else Routes.CONSENT
 }
 
 /** ไปหน้าใหม่แบบล้างหน้าก่อนหน้าทั้งหมด (ใช้หลัง Splash / หลังยินยอม) */

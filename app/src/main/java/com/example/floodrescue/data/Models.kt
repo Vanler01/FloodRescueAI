@@ -118,7 +118,7 @@ object Json {
         val reply = o.getJSONArray("reply")
         val eq = o.getJSONArray("equipment")
         return IncidentPayload(
-            draft(o.getJSONObject("draft")), TriagePriority.valueOf(o.getString("priority")), o.getInt("score"),
+            draft(o.getJSONObject("draft")), TriagePriority.entries.firstOrNull { it.name == o.optString("priority") } ?: TriagePriority.HIGH, o.getInt("score"),
             o.getBoolean("incomplete"), List(eq.length()) { eq.getString(it) },
             o.optDoubleOrNull("lat"), o.optDoubleOrNull("lng"), o.getDouble("approxLat"), o.getDouble("approxLng"),
             prof.keys().asSequence().associateWith { prof.getString(it) }, o.optString("note"), o.getLong("createdAt"),
@@ -127,7 +127,10 @@ object Json {
     }
 
     fun status(s: StatusUpdate) = JSONObject().put("status", s.status.name).put("at", s.at).put("by", s.by).put("note", s.note)
-    fun status(o: JSONObject) = StatusUpdate(CaseStatus.valueOf(o.getString("status")), o.getLong("at"), o.getString("by"), o.optString("note"))
+    fun status(o: JSONObject): StatusUpdate? {
+        val st = CaseStatus.entries.firstOrNull { it.name == o.optString("status") } ?: return null
+        return StatusUpdate(st, o.optLong("at"), o.optString("by"), o.optString("note"))
+    }
 
     fun appConfig(o: JSONObject) = AppConfig(
         o.optString("latestVersionName", "0.0.0"), o.optInt("latestVersionCode", 0), o.optInt("minSupportedVersionCode", 0),

@@ -45,6 +45,13 @@ object CryptoBox {
     fun keyIdOf(pubBytes: ByteArray): String =
         b64(MessageDigest.getInstance("SHA-256").digest(pubBytes)).filter { it.isLetterOrDigit() }.take(10)
 
+    /** กุญแจจาก QR ใช้ได้จริงไหม: parse ได้ และ keyId ตรงกับ hash ของกุญแจ */
+    fun isValidKey(key: RecipientKey): Boolean = runCatching {
+        val bytes = unb64(key.pub)
+        TinkProtoKeysetFormat.parseKeysetWithoutSecret(bytes).getPrimitive(HybridEncrypt::class.java)
+        keyIdOf(bytes) == key.keyId
+    }.getOrDefault(false)
+
     fun newIdentity(): Identity = Identity(KeysetHandle.generateNew(KeyTemplates.get(TEMPLATE)))
 
     fun template() = KeyTemplates.get(TEMPLATE)
@@ -63,7 +70,9 @@ object CryptoBox {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(dek, "AES"), GCMParameterSpec(128, iv))
         val ct = c.doFinal(plaintext)
-        return Sealed(recipients.associate { it.keyId to wrapFor(dek, it) }, b64(iv), b64(ct))
+        // กุญแจผู้รับที่เสีย (เช่น QR ปลอม) ถูกข้าม ไม่ให้ทำการส่งทั้งเคสล้ม
+        val wrapped = recipients.mapNotNull { r -> runCatching { r.keyId to wrapFor(dek, r) }.getOrNull() }.toMap()
+        return Sealed(wrapped, b64(iv), b64(ct))
     }
 
     fun seal(plaintext: ByteArray, recipients: Collection<RecipientKey>): Sealed {

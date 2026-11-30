@@ -91,6 +91,12 @@ class DomainTest {
         assertFalse(s2.contains("มาลี")); assertFalse(s2.contains("234 5678"))
     }
 
+    @Test fun piiScrubber_thaiDigitsIdAndAddress() {
+        val s = PiiScrubber.scrub("โทร ๐๘๑๒๓๔๕๖๗๘ บัตร 1103700012346 บ้าน 12/3 หมู่บ้านสุขใจ ถนนสุขุมวิท ยายติดเตียง")
+        listOf("๐๘๑", "1103700012346", "12/3", "สุขใจ", "สุขุมวิท").forEach { assertFalse(it, s.contains(it)) }
+        assertTrue(s.contains("ยายติดเตียง"))
+    }
+
     @Test fun triage_case205IsCritical() {
         val t = TriagePolicy.evaluate(IncidentDraft(elders = 1, children = 1, bedridden = 1, cannotSelfHelp = 0, diseases = listOf("เบาหวาน"), totalPeople = 3))
         assertEquals(205, t.score); assertEquals(TriagePriority.CRITICAL, t.priority)
@@ -133,12 +139,14 @@ class DomainTest {
     }
 
     @Test fun updatePolicy_fourStates() {
-        val cfg = AppConfig("0.3.0", latestVersionCode = 5, minSupportedVersionCode = 2, criticalVersionCode = 4)
+        val cfg = AppConfig("0.3.0", latestVersionCode = 5, minSupportedVersionCode = 2, criticalVersionCode = 4, downloadUrl = "https://example.org/a.apk")
         assertEquals(UpdateState.FORCE, UpdatePolicy.evaluate(1, cfg))
         assertEquals(UpdateState.CRITICAL, UpdatePolicy.evaluate(3, cfg))
         assertEquals(UpdateState.AVAILABLE, UpdatePolicy.evaluate(4, cfg))
         assertEquals(UpdateState.UP_TO_DATE, UpdatePolicy.evaluate(5, cfg))
         assertEquals("ไม่รู้ค่า server = ไม่บล็อก", UpdateState.UP_TO_DATE, UpdatePolicy.evaluate(1, null))
+        assertEquals("ไม่มีลิงก์ดาวน์โหลด = ไม่บังคับ แค่เตือน", UpdateState.CRITICAL, UpdatePolicy.evaluate(1, cfg.copy(downloadUrl = "")))
+        assertEquals("min > latest (ตั้งค่าผิด) = ไม่บังคับ", UpdateState.CRITICAL, UpdatePolicy.evaluate(1, cfg.copy(minSupportedVersionCode = 9)))
     }
 
     @Test fun consentGate_requiredAndSharing() {

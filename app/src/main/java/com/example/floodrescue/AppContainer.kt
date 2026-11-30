@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
@@ -73,17 +74,38 @@ class AppContainer(val context: Context) {
 
     val updates by lazy { com.example.floodrescue.data.UpdateManager({ backend }, versionCode) }
 
-    val incidents by lazy { IncidentService(backend) }
-    val rescuer by lazy { RescuerService(backend, secure.identity("rescuer")) }
+    private val caseStore = object : com.example.floodrescue.data.CaseStore {
+        override suspend fun save(json: String, caseKey: com.example.floodrescue.data.crypto.Identity) { secure.put("activeCase", json); secure.putIdentity("case", caseKey) }
+        override suspend fun load() = secure.get("activeCase")?.let { j -> secure.getIdentity("case")?.let { j to it } }
+        override suspend fun clear() { secure.put("activeCase", null); secure.putIdentity("case", null) }
+    }
+    val incidents by lazy { IncidentService(backend, scope = appScope, store = caseStore).also { s -> appScope.launch { s.restore() } } }
+    val rescuer by lazy { RescuerService(backend, secure.identity("rescuer"), scope = appScope) }
     val familyService by lazy { FamilyService(backend, secure.identity("family")) }
 
-    /** บันทึกความยินยอมครั้งใหม่ + ส่งใบรับแบบไม่มีชื่อ (ไม่สำเร็จ = เก็บในเครื่อง ส่งรอบหน้า) */
-    fun recordConsent(granted: Set<ConsentItem>) {
+    private val consentLock = kotlinx.coroutines.sync.Mutex()
+
+    /** เปิด/ปิดความยินยอมทีละข้อ โดยอ่านค่าล่าสุดในล็อกเดียวกัน — กดหลายสวิตช์ติดกันไม่ทับกัน (H7) */
+    fun setConsentItem(item: ConsentItem, on: Boolean) {
         appScope.launch {
+            consentLock.withLock {
+                val cur = consent.current.first()?.granted ?: emptySet()
+                saveConsent(if (on) cur + item else cur - item)
+            }
+        }
+    }
+
+    /** บันทึกความยินยอมครั้งใหม่ + ส่งใบรับแบบไม่มีชื่อ */
+    fun recordConsent(granted: Set<ConsentItem>) {
+        appScope.launch { consentLock.withLock { saveConsent(granted) } }
+    }
+
+    private suspend fun saveConsent(granted: Set<ConsentItem>) {
+        run {
             val clean = if (ConsentItem.AI_CLOUD_SCRUBBED !in granted) granted - ConsentItem.AI_CLOUD_FULL else granted
             val r = ConsentRecord(POLICY_VERSION, clean, System.currentTimeMillis(), UUID.randomUUID().toString(), settings.installId())
             consent.record(r)
-            runCatching { backend.submitConsentReceipt(r.installId, ConsentGate.receiptOf(r, versionName)) }
+            appScope.launch { runCatching { backend.submitConsentReceipt(r.installId, ConsentGate.receiptOf(r, versionName)) } }
         }
     }
 
@@ -113,7 +135,10 @@ class AppContainer(val context: Context) {
     }
 }
 
-/** แยกไว้เพื่อให้แอป build ได้แม้ยังไม่มี FirebaseBackend (รอบ 3) */
+/** สร้าง FirebaseBackend เมื่อมี google-services.json · ล้มเหลว = ใช้เดโม */
 object FirebaseBackendFactory {
-    fun create(context: Context): Backend? = null
+    fun create(context: Context): Backend? = runCatching {
+        val db = com.google.firebase.database.FirebaseDatabase.getInstance()
+        com.example.floodrescue.data.backend.FirebaseBackend(db, com.google.firebase.auth.FirebaseAuth.getInstance())
+    }.getOrNull()
 }

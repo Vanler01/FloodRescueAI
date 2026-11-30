@@ -1,0 +1,13 @@
+{
+  "appConfig": {
+    "android": {
+      "latestVersionName": "0.2.0",
+      "latestVersionCode": 2,
+      "minSupportedVersionCode": 2,
+      "criticalVersionCode": 0,
+      "criticalMessage": "",
+      "downloadUrl": "",
+      "changelog": "เวอร์ชันแรกของแอป Android: แอปเดียว 2 โหมด (ผู้ใช้ทั่วไป / ผู้ช่วยเหลือ)"
+    }
+  }
+}

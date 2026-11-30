@@ -29,3 +29,6 @@ report/*.pdf
 *.jks
 *.keystore
 service-account*.json
+
+# APK (ไฟล์ใหญ่ — ส่งผ่านช่องทางอื่น)
+apk/

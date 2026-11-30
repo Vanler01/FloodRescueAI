@@ -63,13 +63,13 @@ class DemoBackend(
         d.copy(incidents = d.incidents + (incidentId to e.copy(sealed = e.sealed.copy(recipients = e.sealed.recipients + wrapped))))
     }
 
-    override suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean) = db.update { d ->
+    override suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean, known: Envelope?) = db.update { d ->
         val e = d.incidents[incidentId] ?: return@update d
         // ทำแบบเดียวกับ cron: โหมดเก็บบันทึก → ย้ายเข้าคลังโดยเหลือแค่กุญแจคลัง แล้วลบ
         val archive = if (keepForArchive && e.hasArchive)
             d.archive + (incidentId to e.copy(sealed = e.sealed.copy(recipients = mapOf(ARCHIVE_KEY_ID to e.sealed.recipients.getValue(ARCHIVE_KEY_ID)))))
         else d.archive
-        d.copy(incidents = d.incidents - incidentId, status = d.status - incidentId,
+        d.copy(incidents = d.incidents - incidentId,
             family = d.family.mapValues { it.value - incidentId }, archive = archive)
     }
 
@@ -89,6 +89,8 @@ class DemoBackend(
     }
 
     override fun observeStatus(incidentId: String): Flow<List<Sealed>> = db.map { it.status[incidentId].orEmpty() }
+
+    override suspend fun clearStatus(incidentId: String) = db.update { it.copy(status = it.status - incidentId) }
 
     override fun observeFamilyInbox(familyKeyId: String): Flow<List<Envelope>> = db.map { d ->
         d.family[familyKeyId].orEmpty().mapNotNull { d.incidents[it] }

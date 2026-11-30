@@ -1,0 +1,93 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "rescuerAllowlist": { ".read": false, ".write": false },
+
+    "rescuers": {
+      "$cell": {
+        ".read": "auth != null",
+        "$keyId": {
+          ".write": "auth != null && root.child('rescuerAllowlist').child(auth.uid).val() === true && (!newData.exists() || newData.child('uid').val() === auth.uid) && (!data.exists() || data.child('uid').val() === auth.uid)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['keyId','pub','uid','seenAt']) && newData.child('keyId').val() === $keyId && newData.child('pub').isString() && newData.child('pub').val().length < 2000)",
+          "keyId": { ".validate": true }, "pub": { ".validate": true }, "uid": { ".validate": true }, "seenAt": { ".validate": true },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "incidents": {
+      "$cell": {
+        ".read": "auth != null && root.child('rescuerAllowlist').child(auth.uid).val() === true",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && (data.child('owner').val() === auth.uid || root.child('rescuerAllowlist').child(auth.uid).val() === true)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id','cell','createdAt','expiresAt','casePub','sealed','owner']) && newData.child('cell').val() === $cell && newData.child('id').val() === $id && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() <= now + 90000000)"
+        }
+      }
+    },
+
+    "status": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && !newData.exists()",
+        "$sid": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.hasChildren(['iv','ct','recipients']) && newData.child('ct').isString() && newData.child('ct').val().length < 20000"
+        }
+      }
+    },
+
+    "familyInbox": {
+      "$familyKeyId": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.exists() && data.child('owner').val() === auth.uid))",
+          ".validate": "!newData.exists() || (newData.child('id').val() === $id && newData.child('expiresAt').val() <= now + 90000000)"
+        }
+      }
+    },
+
+    "archive": {
+      ".read": false,
+      "$id": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.child('sealed').child('recipients').child('archive-v1').exists() && newData.child('id').val() === $id"
+      }
+    },
+
+    "config": { ".read": true, ".write": false },
+    "appConfig": { ".read": true, ".write": false },
+
+    "feedback": {
+      ".read": false,
+      "$fid": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['category','rating','message','appVersion','mode','at'])",
+        "category": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "rating": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+        "message": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+        "contact": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "appVersion": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "mode": { ".validate": "newData.val() === 'user' || newData.val() === 'rescuer'" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "consentReceipts": {
+      ".read": false,
+      "$installId": {
+        "$receiptId": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.hasChildren(['policyVersion','granted','at','appVersion'])",
+          "policyVersion": { ".validate": "newData.isNumber()" },
+          "granted": { ".validate": true },
+          "at": { ".validate": "newData.isNumber()" },
+          "appVersion": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.util.UUID
 
@@ -24,7 +26,7 @@ const val CASE_TTL_MS = 24 * 3600_000L
 
 // ======================= ฝั่งผู้ใช้ =======================
 
-/** เคสที่กำลังเปิดอยู่ (อยู่ในหน่วยความจำเท่านั้น: กุญแจเคส + DEK ทิ้งเมื่อเคสจบ) */
+/** เคสที่กำลังเปิดอยู่: กุญแจเคส + DEK อยู่ในหน่วยความจำ และสำรองแบบเข้ารหัสในเครื่อง (กันแอปถูกปิดกลางเคส — H5) */
 class ActiveCase internal constructor(
     val id: String,
     val cell: String,
@@ -36,20 +38,41 @@ class ActiveCase internal constructor(
     val rescuerCount: Int,
     val familyCount: Int,
     val archived: Boolean,
-)
+    internal val envelope: Envelope,
+) {
+    internal fun copyWith(recipientIds: Set<String>, rescuerCount: Int, envelope: Envelope) =
+        ActiveCase(id, cell, createdAt, payload, caseKey, dek, recipientIds, rescuerCount, familyCount, archived, envelope)
+}
 
-class IncidentService(private val backend: Backend, private val clock: () -> Long = System::currentTimeMillis) {
+/** ที่เก็บเคสที่เปิดอยู่ (Android: เข้ารหัสด้วย Keystore · test: ในหน่วยความจำ) */
+interface CaseStore {
+    suspend fun save(json: String, caseKey: Identity)
+    suspend fun load(): Pair<String, Identity>?
+    suspend fun clear()
+}
+
+class IncidentService(
+    private val backend: Backend,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val scope: kotlinx.coroutines.CoroutineScope? = null,
+    private val store: CaseStore? = null,
+) {
     private val _active = MutableStateFlow<ActiveCase?>(null)
+    /** สถานะที่เคยได้รับแล้ว (กันหายถ้าซองบน server ถูกลบ) */
+    private val seen = MutableStateFlow<List<StatusUpdate>>(emptyList())
     val active: StateFlow<ActiveCase?> = _active.asStateFlow()
+    private val sendLock = kotlinx.coroutines.sync.Mutex()
 
     /**
      * ส่งคำขอ: แนบพิกัดหลัง AI ทำงานเสร็จ (AI ไม่เห็นพิกัด) → เข้ารหัส HPKE แยกผู้รับ → ส่ง
-     * @param lat/lng null = ไม่มี GPS (ใช้ coarseCell แทน ถ้ามี)
+     * @param lat/lng null = ไม่มี GPS (ใช้ coarseCell แทน ถ้ามี) · ไม่มีทั้งคู่ = ส่งได้แค่ครอบครัวในแอป
+     * กดส่งซ้ำระหว่างกำลังส่ง = คืนเคสเดิม ไม่สร้างเคสซ้ำ (M2)
      */
     suspend fun send(
         draft: IncidentDraft, triage: TriageResult, lat: Double?, lng: Double?, coarseCell: String?,
         profileShare: Map<String, String>, note: String, keepArchive: Boolean, family: List<RecipientKey>,
-    ): ActiveCase {
+    ): ActiveCase = sendLock.withLock {
+        _active.value?.let { if (clock() - it.createdAt < 10_000) return@withLock it }
         val cell = when {
             lat != null && lng != null -> Geohash.encode(lat, lng, 5)
             coarseCell != null -> coarseCell
@@ -59,19 +82,21 @@ class IncidentService(private val backend: Backend, private val clock: () -> Lon
         val caseKey = CryptoBox.newIdentity()
         val rescuers = if (cell.isNotEmpty()) runCatching { backend.findRescuers(cell) }.getOrDefault(emptyList()) else emptyList()
         val archiveKey = if (keepArchive) runCatching { backend.archivePublicKey() }.getOrNull() else null
+        val goodFamily = family.filter { CryptoBox.isValidKey(it) }
         val now = clock()
-        val reply = listOf(caseKey.publicKey) + family + listOfNotNull(archiveKey)
+        val reply = listOf(caseKey.publicKey) + goodFamily + listOfNotNull(archiveKey)
         val payload = triage.toPayload(draft, lat, lng, approx?.lat ?: 0.0, approx?.lng ?: 0.0, profileShare, note, now, reply)
-        val recipients = (rescuers + family + listOfNotNull(archiveKey)).distinctBy { it.keyId }
+        val recipients = (rescuers + goodFamily + listOfNotNull(archiveKey)).distinctBy { it.keyId }
         val dek = CryptoBox.newDek()
         val sealed = CryptoBox.sealWithDek(Json.payload(payload).toString().toByteArray(), dek, recipients)
         val id = "c" + UUID.randomUUID().toString().replace("-", "").take(10)
         val env = Envelope(id, cell, now, now + CASE_TTL_MS, caseKey.publicKey, sealed)
-        backend.publishIncident(env, family.map { it.keyId })
-        val c = ActiveCase(id, cell, now, payload, caseKey, dek, recipients.map { it.keyId }.toSet(),
-            rescuers.size, family.size, archiveKey != null)
+        if (cell.isEmpty() && goodFamily.isEmpty()) throw NoDestinationException()
+        backend.publishIncident(env, goodFamily.map { it.keyId })
+        val c = ActiveCase(id, cell, now, payload, caseKey, dek, sealed.recipients.keys, rescuers.size, goodFamily.size, archiveKey != null, env)
         _active.value = c
-        return c
+        persist(c)
+        c
     }
 
     /** P15: หาผู้ช่วยเหลือที่เข้ามาใหม่แล้วห่อ DEK เพิ่ม (เรียกทุก 1 นาทีขณะเคสเปิด) · คืนจำนวนที่เพิ่ม */
@@ -80,33 +105,75 @@ class IncidentService(private val backend: Backend, private val clock: () -> Lon
         if (c.cell.isEmpty()) return 0
         val fresh = backend.findRescuers(c.cell).filter { it.keyId !in c.recipientIds }
         if (fresh.isEmpty()) return 0
-        backend.addRecipients(c.cell, c.id, fresh.associate { it.keyId to CryptoBox.wrapFor(c.dek, it) })
-        _active.value = ActiveCase(c.id, c.cell, c.createdAt, c.payload, c.caseKey, c.dek,
-            c.recipientIds + fresh.map { it.keyId }, c.rescuerCount + fresh.size, c.familyCount, c.archived)
-        return fresh.size
+        val wrapped = fresh.mapNotNull { r -> runCatching { r.keyId to CryptoBox.wrapFor(c.dek, r) }.getOrNull() }.toMap()
+        if (wrapped.isEmpty()) return 0
+        backend.addRecipients(c.cell, c.id, wrapped)
+        val env = c.envelope.copy(sealed = c.envelope.sealed.copy(recipients = c.envelope.sealed.recipients + wrapped))
+        val n = c.copyWith(c.recipientIds + wrapped.keys, c.rescuerCount + wrapped.size, env)
+        _active.value = n
+        persist(n)
+        return wrapped.size
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun statuses(): Flow<List<StatusUpdate>> = _active.flatMapLatest { c ->
         if (c == null) flowOf(emptyList())
         else backend.observeStatus(c.id).map { list ->
-            list.mapNotNull { s -> CryptoBox.open(s, c.caseKey)?.let { Json.status(JSONObject(String(it))) } }
+            val fresh = list.mapNotNull { s -> runCatching { CryptoBox.open(s, c.caseKey)?.let { Json.status(JSONObject(String(it))) } }.getOrNull() }
+            val merged = (seen.value + fresh).distinctBy { it.status to it.at }.sortedBy { it.at }
+            seen.value = merged
+            merged
         }
     }
 
-    suspend fun cancel() {
-        val c = _active.value ?: return
-        backend.postStatus(c.id, CryptoBox.seal(Json.status(StatusUpdate(CaseStatus.CANCELLED, clock(), "user")).toString().toByteArray(), c.payload.reply))
-        backend.closeIncident(c.cell, c.id, keepForArchive = c.archived)
+    /** ยกเลิกเคส: ไม่ว่าเน็ตจะล่มหรือไม่ กุญแจในเครื่องถูกทิ้งเสมอ · คืน false ถ้าแจ้ง server ไม่สำเร็จ */
+    suspend fun cancel(): Boolean {
+        val c = _active.value ?: return true
+        val ok = runCatching {
+            backend.postStatus(c.id, CryptoBox.seal(Json.status(StatusUpdate(CaseStatus.CANCELLED, clock(), "user")).toString().toByteArray(), c.payload.reply))
+            backend.closeIncident(c.cell, c.id, keepForArchive = c.archived, known = c.envelope)
+            backend.clearStatus(c.id)
+        }.isSuccess
         finish()
+        return ok
     }
 
-    /** เคสจบ: ทิ้งกุญแจเคสและ DEK */
+    /** เคสจบ: ลบซองสถานะบน server · ทิ้งกุญแจเคส DEK และสำเนาในเครื่อง */
     fun finish() {
-        _active.value?.dek?.fill(0)
+        val c = _active.value ?: return
+        scope?.launch { runCatching { backend.clearStatus(c.id) }; runCatching { store?.clear() } }
+        c.dek.fill(0)
+        seen.value = emptyList()
         _active.value = null
     }
+
+    /** เปิดแอปใหม่: กู้เคสที่ยังไม่จบ (ถ้าหมดอายุแล้วทิ้ง) */
+    suspend fun restore() {
+        if (_active.value != null) return
+        val (json, key) = runCatching { store?.load() }.getOrNull() ?: return
+        val c = runCatching {
+            val o = JSONObject(json)
+            val env = Json.envelope(o.getJSONObject("env"))
+            if (clock() > env.expiresAt) null else {
+                val rec = o.getJSONArray("recipientIds")
+                ActiveCase(env.id, env.cell, env.createdAt, Json.payload(o.getJSONObject("payload")), key,
+                    CryptoBox.unb64(o.getString("dek")), List(rec.length()) { rec.getString(it) }.toSet(),
+                    o.getInt("rescuerCount"), o.getInt("familyCount"), o.getBoolean("archived"), env)
+            }
+        }.getOrNull()
+        if (c == null) runCatching { store?.clear() } else _active.value = c
+    }
+
+    private suspend fun persist(c: ActiveCase) {
+        val o = JSONObject().put("env", Json.envelope(c.envelope)).put("payload", Json.payload(c.payload))
+            .put("dek", CryptoBox.b64(c.dek)).put("recipientIds", org.json.JSONArray(c.recipientIds.toList()))
+            .put("rescuerCount", c.rescuerCount).put("familyCount", c.familyCount).put("archived", c.archived)
+        runCatching { store?.save(o.toString(), c.caseKey) }
+    }
 }
+
+/** ไม่มีตำแหน่ง และไม่มีครอบครัวที่จับคู่ในแอป = ส่งไม่ถึงใคร → หน้าจอต้องให้โทร 1669 / ส่ง SMS */
+class NoDestinationException : Exception("no location and no paired family")
 
 // ======================= ฝั่งผู้ช่วยเหลือ =======================
 
@@ -116,7 +183,9 @@ class RescuerService(
     private val backend: Backend,
     private val me: Identity,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val scope: kotlinx.coroutines.CoroutineScope? = null,
 ) {
+    private var beat: kotlinx.coroutines.Job? = null
     private val _cell = MutableStateFlow<String?>(null)
     val onlineCell: StateFlow<String?> = _cell.asStateFlow()
     private val myStatus = MutableStateFlow<Map<String, CaseStatus>>(emptyMap())
@@ -127,14 +196,19 @@ class RescuerService(
         _cell.value?.let { if (it != cell) backend.setRescuerPresence(it, me.publicKey, false) }
         backend.setRescuerPresence(cell, me.publicKey, true)
         _cell.value = cell
+        // รายงานตัวทุก 15 นาทีขณะออนไลน์ ไม่ว่าจะอยู่หน้าไหน (H6)
+        beat?.cancel()
+        beat = scope?.launch { while (true) { kotlinx.coroutines.delay(15 * 60_000L); runCatching { heartbeat() } } }
     }
 
     /** รายงานตัวซ้ำทุก 15 นาทีขณะออนไลน์ */
     suspend fun heartbeat() { _cell.value?.let { backend.setRescuerPresence(it, me.publicKey, true) } }
 
     suspend fun goOffline() {
-        _cell.value?.let { backend.setRescuerPresence(it, me.publicKey, false) }
-        _cell.value = null
+        beat?.cancel(); beat = null
+        val cell = _cell.value
+        _cell.value = null   // หน้าจอเป็นออฟไลน์ทันที แม้ไม่มีเน็ต (onDisconnect ลบให้เมื่อหลุด)
+        cell?.let { runCatching { backend.setRescuerPresence(it, me.publicKey, false) } }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -142,14 +216,19 @@ class RescuerService(
         if (cell == null) flowOf(emptyList())
         else combine(backend.observeIncidents(Geohash.neighbors9(cell)), myStatus) { envs, st ->
             envs.mapNotNull { e ->
-                val pt = CryptoBox.open(e.sealed, me) ?: return@mapNotNull null
-                RescuerCase(e, Json.payload(JSONObject(String(pt))), st[e.id] ?: CaseStatus.SENT)
+                // ซองที่ถอดไม่ได้หรือข้อมูลเสีย = ข้าม ไม่ให้แอปผู้ช่วยเหลือล่ม (H3)
+                runCatching {
+                    val pt = CryptoBox.open(e.sealed, me) ?: return@mapNotNull null
+                    RescuerCase(e, Json.payload(JSONObject(String(pt))), st[e.id] ?: CaseStatus.SENT)
+                }.getOrNull()
             }.sortedByDescending { it.payload.score }
         }
     }
 
     /** ส่งสถานะ (เข้ารหัสถึงกุญแจเคส + ครอบครัว + คลัง) · RESCUED = ปิดเคส */
-    suspend fun updateStatus(case: RescuerCase, status: CaseStatus, note: String = "") {
+    private val statusLock = kotlinx.coroutines.sync.Mutex()
+    suspend fun updateStatus(case: RescuerCase, status: CaseStatus, note: String = "") = statusLock.withLock {
+        if ((myStatus.value[case.envelope.id] ?: CaseStatus.SENT).ordinal >= status.ordinal) return@withLock   // กดซ้ำ (M2)
         val su = StatusUpdate(status, clock(), keyId, note)
         backend.postStatus(case.envelope.id, CryptoBox.seal(Json.status(su).toString().toByteArray(), case.payload.reply))
         myStatus.value = myStatus.value + (case.envelope.id to status)
@@ -171,10 +250,9 @@ class FamilyService(private val backend: Backend, private val me: Identity) {
     fun inbox(): Flow<List<FamilyAlert>> = backend.observeFamilyInbox(me.publicKey.keyId).flatMapLatest { envs ->
         if (envs.isEmpty()) return@flatMapLatest flowOf(emptyList())
         val flows = envs.mapNotNull { e ->
-            val pt = CryptoBox.open(e.sealed, me) ?: return@mapNotNull null
-            val p = Json.payload(JSONObject(String(pt)))
+            val p = runCatching { CryptoBox.open(e.sealed, me)?.let { Json.payload(JSONObject(String(it))) } }.getOrNull() ?: return@mapNotNull null
             backend.observeStatus(e.id).map { list ->
-                FamilyAlert(e, p, list.mapNotNull { s -> CryptoBox.open(s, me)?.let { Json.status(JSONObject(String(it))) } })
+                FamilyAlert(e, p, list.mapNotNull { s -> runCatching { CryptoBox.open(s, me)?.let { Json.status(JSONObject(String(it))) } }.getOrNull() })
             }
         }
         if (flows.isEmpty()) flowOf(emptyList()) else combine(flows) { it.toList().sortedByDescending { a -> a.payload.createdAt } }

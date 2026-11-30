@@ -21,6 +21,9 @@ enum class UpdateState {
 object UpdatePolicy {
     fun evaluate(currentVersionCode: Int, config: AppConfig?): UpdateState = when {
         config == null -> UpdateState.UP_TO_DATE   // ไม่รู้ค่าจาก server = ไม่บล็อกผู้ใช้
+        // ค่าผิดปกติ (min > latest) หรือไม่มีลิงก์ดาวน์โหลด → ไม่ขังผู้ใช้ไว้ แค่เตือนแรงสุด
+        currentVersionCode < config.minSupportedVersionCode &&
+            (config.minSupportedVersionCode > config.latestVersionCode || !config.downloadUrl.startsWith("https://")) -> UpdateState.CRITICAL
         currentVersionCode < config.minSupportedVersionCode -> UpdateState.FORCE
         currentVersionCode < config.criticalVersionCode -> UpdateState.CRITICAL
         currentVersionCode < config.latestVersionCode -> UpdateState.AVAILABLE

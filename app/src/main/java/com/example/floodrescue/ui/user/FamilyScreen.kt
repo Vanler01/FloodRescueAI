@@ -1,12 +1,216 @@
 package com.example.floodrescue.ui.user
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
+import com.example.floodrescue.data.FamilyAlert
+import com.example.floodrescue.data.crypto.CryptoBox
+import com.example.floodrescue.data.crypto.RecipientKey
+import com.example.floodrescue.data.store.FamilyContact
 import com.example.floodrescue.ui.common.AppScreen
+import com.example.floodrescue.ui.common.BigButton
+import com.example.floodrescue.ui.common.ExpandableCard
+import com.example.floodrescue.ui.common.appContainer
+import com.example.floodrescue.ui.common.openUrl
+import com.example.floodrescue.ui.theme.ModeColors
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-// ชั่วคราว: worker D จะเขียนไฟล์นี้ใหม่ทั้งไฟล์
+/** สร้าง QR เป็น Bitmap (ขาวดำ) — null ถ้าเนื้อหายาวเกิน */
+internal fun familyQrBitmap(text: String, size: Int = 640): Bitmap? = runCatching {
+    val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to 1))
+    val px = IntArray(size * size) { i -> if (m.get(i % size, i / size)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
+    Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
+}.getOrNull()
+
+/** แยก "keyId|pub" · ผิดรูปแบบ = null */
+internal fun parseFamilyQr(raw: String?): Pair<String, String>? {
+    val parts = raw?.trim()?.split("|") ?: return null
+    if (parts.size != 2) return null
+    val id = parts[0].trim(); val pub = parts[1].trim()
+    return if (id.isNotEmpty() && pub.isNotEmpty()) id to pub else null
+}
+
+internal fun validSmsNumber(s: String): Boolean = s.length in 9..15 && s.all { it.isDigit() || it == '+' || it == '-' }
+
+private fun fmtTime(at: Long) = SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("th-TH")).format(Date(at))
+
 @Composable
 fun FamilyScreen(nav: NavController) {
-    AppScreen("FamilyScreen", onBack = { nav.popBackStack() }) { Text("กำลังพัฒนา") }
+    val c = appContainer()
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val contacts by c.family.contacts.collectAsState(initial = emptyList())
+    val alerts by remember { c.familyService.inbox() }.collectAsState(initial = emptyList())
+    val myKey = c.familyService.myKey
+    val qr = remember(myKey.keyId) { familyQrBitmap(myKey.keyId + "|" + myKey.pub) }
+
+    var error by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<Pair<String, String>?>(null) }   // keyId to pub รอตั้งชื่อ
+    var label by remember { mutableStateOf("") }
+    var smsNumber by remember { mutableStateOf("") }
+    var smsLabel by remember { mutableStateOf("") }
+    var smsError by remember { mutableStateOf<String?>(null) }
+
+    fun saveList(list: List<FamilyContact>) { scope.launch { c.family.save(list) } }
+
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { res ->
+        val text = res.contents ?: return@rememberLauncherForActivityResult   // ผู้ใช้ยกเลิก
+        val kp = parseFamilyQr(text)
+        if (kp == null) error = "QR นี้ไม่ใช่รหัสจับคู่ของ FloodRescue ลองสแกนจากหน้านี้ในเครื่องของคนในครอบครัว"
+        else if (!CryptoBox.isValidKey(RecipientKey(kp.first, kp.second))) error = "QR นี้ไม่ใช่ QR ครอบครัวของ FloodRescue"
+        else { error = null; pending = kp; label = "" }
+    }
+    fun startScan() {
+        scanLauncher.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            .setPrompt("เล็งกล้องไปที่ QR ของคนในครอบครัว").setBeepEnabled(false).setOrientationLocked(true))
+    }
+    val camPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startScan() else error = "ต้องอนุญาตกล้องเพื่อสแกน QR"
+    }
+    val smsPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        smsError = if (ok) null else "ไม่ได้อนุญาตส่ง SMS — ตอนกด SOS แอปจะไม่ส่ง SMS ให้เบอร์เหล่านี้"
+    }
+
+    val paired = contacts.filter { it.keyId != null && it.pub != null }
+    val sms = contacts.filter { it.smsNumber != null }
+
+    AppScreen("ครอบครัว & ผู้ติดต่อฉุกเฉิน", onBack = { nav.popBackStack() }, headerColor = ModeColors.User,
+        subtitle = "ให้คนที่คุณไว้ใจรู้เมื่อคุณขอความช่วยเหลือ") {
+
+        ExpandableCard("SMS ถึงครอบครัว (ใช้ได้แม้ไม่มีเน็ต · ไม่เข้ารหัส)", if (sms.isEmpty()) "ยังไม่มีเบอร์" else "${sms.size} เบอร์") {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)), shape = RoundedCornerShape(12.dp)) {
+                Text("SMS ไม่เข้ารหัส ค่ายมือถือเห็นข้อความ", Modifier.padding(12.dp), color = Color(0xFFB45309), style = MaterialTheme.typography.titleSmall)
+            }
+            OutlinedTextField(smsLabel, { smsLabel = it.take(40) }, label = { Text("ชื่อ เช่น แม่") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(smsNumber, { smsNumber = it.take(15) }, label = { Text("เบอร์โทร") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+            smsError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            BigButton("เพิ่มเบอร์ SMS", ModeColors.User) {
+                val n = smsNumber.trim()
+                if (smsLabel.isBlank()) smsError = "กรุณาใส่ชื่อ"
+                else if (!validSmsNumber(n)) smsError = "เบอร์ไม่ถูกต้อง (ตัวเลข + หรือ - ยาว 9–15 ตัว)"
+                else {
+                    smsError = null
+                    saveList(contacts + FamilyContact(smsLabel.trim(), smsNumber = n))
+                    smsLabel = ""; smsNumber = ""
+                    if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+                        smsPerm.launch(Manifest.permission.SEND_SMS)
+                }
+            }
+            sms.forEach { ct -> ContactRow(ct.label, ct.smsNumber ?: "", onDelete = { saveList(contacts - ct) }) }
+        }
+
+        ExpandableCard("เชื่อมกับญาติในแอป (ปกปิดข้อความ · ต้องมีเน็ต)", if (paired.isEmpty()) "ยังไม่ได้จับคู่" else "จับคู่แล้ว ${paired.size} คน", initiallyOpen = true) {
+            Text("จับคู่ต้องทำต่อหน้ากัน: ให้อีกฝ่ายสแกน QR ของคุณ และคุณสแกน QR ของเขา " +
+                "เพื่อกันคนแอบอ้างเป็นญาติ เมื่อคุณกด SOS ข้อความจะถูกเข้ารหัสให้เฉพาะคนที่จับคู่ไว้", style = MaterialTheme.typography.bodyMedium)
+            if (qr != null) Image(qr.asImageBitmap(), contentDescription = "QR ของฉัน สำหรับให้ครอบครัวสแกน",
+                modifier = Modifier.size(240.dp).background(Color.White).padding(6.dp).align(androidx.compose.ui.Alignment.CenterHorizontally))
+            else Text("สร้าง QR ไม่สำเร็จ", color = MaterialTheme.colorScheme.error)
+            Text("QR ของฉัน (ให้ครอบครัวสแกนจากหน้าจอนี้)", style = MaterialTheme.typography.bodySmall)
+            BigButton("สแกน QR ของคนในครอบครัว", ModeColors.User) {
+                if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startScan()
+                else camPerm.launch(Manifest.permission.CAMERA)
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            paired.forEach { ct ->
+                ContactRow(ct.label, "เข้ารหัส", onDelete = { saveList(contacts - ct) })
+            }
+        }
+
+        ExpandableCard("แจ้งเตือนที่ได้รับ", if (alerts.isEmpty()) "ยังไม่มี" else "${alerts.size} รายการ", initiallyOpen = alerts.isNotEmpty()) {
+            if (alerts.isEmpty()) Text("เมื่อคนที่จับคู่กับคุณกด SOS จะแสดงที่นี่", style = MaterialTheme.typography.bodyMedium)
+            alerts.forEach { AlertCard(it) }
+        }
+    }
+
+    pending?.let { kp ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("จับคู่กับใคร?") },
+            text = { OutlinedTextField(label, { label = it.take(40) }, label = { Text("ชื่อ เช่น พ่อ, พี่สาว") }, singleLine = true) },
+            confirmButton = {
+                TextButton(enabled = label.isNotBlank(), onClick = {
+                    saveList(contacts.filterNot { it.keyId == kp.first } + FamilyContact(label.trim(), kp.first, kp.second))
+                    pending = null
+                }) { Text("บันทึก") }
+            },
+            dismissButton = { TextButton({ pending = null }) { Text("ยกเลิก") } },
+        )
+    }
+}
+
+@Composable
+private fun ContactRow(name: String, detail: String, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyMedium)
+        }
+        IconButton(onDelete) { Icon(Icons.Filled.Delete, contentDescription = "ลบ $name") }
+    }
+}
+
+@Composable
+private fun AlertCard(a: FamilyAlert) {
+    val ctx = LocalContext.current
+    val p = a.payload
+    val col = Color(p.priority.colorHex)
+    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = col.copy(alpha = .10f))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(p.priority.labelTh, color = col, style = MaterialTheme.typography.titleMedium)
+            Text(fmtTime(p.createdAt), style = MaterialTheme.typography.bodyMedium)
+            if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodyMedium)
+            if (p.hasGps) TextButton({ openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}") }) { Text("เปิดแผนที่") }
+            else Text("ไม่มีพิกัด GPS", style = MaterialTheme.typography.bodySmall)
+            if (a.statuses.isEmpty()) Text("สถานะ: รอผู้ช่วยเหลือ", style = MaterialTheme.typography.bodyMedium)
+            a.statuses.sortedBy { it.at }.forEach { Text("${fmtTime(it.at)} · ${it.status.labelTh}", style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
 }

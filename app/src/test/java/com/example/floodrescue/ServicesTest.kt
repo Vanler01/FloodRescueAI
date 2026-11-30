@@ -58,6 +58,10 @@ class ServicesTest {
 
         rescuer.updateStatus(rescuer.cases().first()[0], CaseStatus.RESCUED)
         assertTrue("ปิดเคส → หายจากฐานข้อมูล", rescuer.cases().first().isEmpty())
+        assertEquals("ผู้ใช้ยังเห็นสถานะสุดท้ายหลังผู้ช่วยเหลือปิดเคส", CaseStatus.RESCUED, users.statuses().first().last().status)
+        be.clearStatus(c.id); users.finish()
+        assertTrue("ผู้ใช้ปิดเคส → ซองสถานะถูกลบ", be.observeStatus(c.id).first().isEmpty())
+        assertNull(users.active.value)
         assertTrue("โหมดไม่เก็บ → ไม่มีในคลัง", be.archivedIds().isEmpty())
     }
 
@@ -83,6 +87,57 @@ class ServicesTest {
         assertTrue("ก่อนห่อกุญแจเพิ่ม เปิดไม่ได้", late.cases().first().isEmpty())
         assertEquals(1, users.refreshRecipients())
         assertEquals("P15: ผู้ช่วยเหลือที่มาทีหลังเปิดได้", 1, late.cases().first().size)
+    }
+
+    @Test fun malformedCase_isSkipped_notCrash() = runTest {
+        val be = DemoBackend(2)
+        val me = CryptoBox.newIdentity()
+        val r = RescuerService(be, me).also { it.goOnline(hatyai.first, hatyai.second) }
+        val cell = com.example.floodrescue.domain.Geohash.encode(hatyai.first, hatyai.second)
+        val bad = CryptoBox.seal("{}".toByteArray(), listOf(me.publicKey))   // ถอดได้ แต่ JSON ผิดรูปแบบ
+        val env = com.example.floodrescue.data.Envelope("bad1", cell, 0, Long.MAX_VALUE, me.publicKey, bad)
+        be.publishIncident(env, emptyList())
+        assertTrue(r.cases().first().isEmpty())
+    }
+
+    @Test fun badFamilyKey_doesNotBreakSos() = runTest {
+        val be = DemoBackend(2)
+        val fake = com.example.floodrescue.data.crypto.RecipientKey("a", "b")
+        val c = IncidentService(be).send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null, emptyMap(), "", false, listOf(fake))
+        assertEquals(0, c.familyCount)
+    }
+
+    @Test fun noLocationNoFamily_throwsClearError() = runTest {
+        val be = DemoBackend(2)
+        try { IncidentService(be).send(draft, TriagePolicy.evaluate(draft), null, null, null, emptyMap(), "", false, emptyList()); fail() }
+        catch (e: com.example.floodrescue.data.NoDestinationException) { }
+    }
+
+    @Test fun doubleSend_returnsSameCase() = runTest {
+        val be = DemoBackend(2)
+        val s = IncidentService(be)
+        val a = s.send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null, emptyMap(), "", false, emptyList())
+        val b = s.send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null, emptyMap(), "", false, emptyList())
+        assertEquals(a.id, b.id)
+    }
+
+    @Test fun restoreAfterProcessDeath_keepsCaseAndStatus() = runTest {
+        val be = DemoBackend(2)
+        var saved: Pair<String, com.example.floodrescue.data.crypto.Identity>? = null
+        val store = object : com.example.floodrescue.data.CaseStore {
+            override suspend fun save(json: String, caseKey: com.example.floodrescue.data.crypto.Identity) { saved = json to caseKey }
+            override suspend fun load() = saved
+            override suspend fun clear() { saved = null }
+        }
+        val rescuer = RescuerService(be, CryptoBox.newIdentity()).also { it.goOnline(hatyai.first, hatyai.second) }
+        val c = IncidentService(be, store = store).send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null, emptyMap(), "", false, emptyList())
+        rescuer.updateStatus(rescuer.cases().first().single(), CaseStatus.ACCEPTED)
+        val revived = IncidentService(be, store = store)   // จำลองแอปถูกปิดแล้วเปิดใหม่
+        revived.restore()
+        assertEquals(c.id, revived.active.value!!.id)
+        assertEquals(CaseStatus.ACCEPTED, revived.statuses().first().last().status)
+        assertTrue(revived.cancel())
+        assertTrue(be.observeIncidents(listOf(c.cell)).first().isEmpty())
     }
 
     @Test fun rescuerOffline_removesPresence() = runTest {

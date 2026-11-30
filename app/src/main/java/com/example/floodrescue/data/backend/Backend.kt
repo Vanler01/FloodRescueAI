@@ -22,13 +22,16 @@ interface Backend {
     suspend fun publishIncident(env: Envelope, familyKeyIds: List<String>)
     /** เพิ่มกุญแจผู้รับใหม่ให้เคสที่ส่งไปแล้ว (P15: ผู้ช่วยเหลือเข้ามาทีหลัง) */
     suspend fun addRecipients(cell: String, incidentId: String, wrapped: Map<String, String>)
-    suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean)
+    /** known = ซองที่ผู้เรียกมีอยู่แล้ว (เจ้าของเคสอ่าน /incidents ไม่ได้ตามกฎ จึงต้องส่งมาเอง) */
+    suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean, known: Envelope? = null)
     fun observeIncidents(cells: List<String>): Flow<List<Envelope>>
 
     suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean)
 
     suspend fun postStatus(incidentId: String, sealed: Sealed)
     fun observeStatus(incidentId: String): Flow<List<Sealed>>
+    /** ลบซองสถานะของเคส — เรียกเมื่อผู้ขอความช่วยเหลือปิดเคสแล้ว (ปิดเคสฝั่งผู้ช่วยเหลือไม่ลบ เพื่อให้สถานะไปถึงผู้ใช้ก่อน) */
+    suspend fun clearStatus(incidentId: String)
 
     fun observeFamilyInbox(familyKeyId: String): Flow<List<Envelope>>
 

@@ -16,6 +16,7 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -52,6 +53,14 @@ class SecureStore(private val context: Context) {
     }
     suspend fun wipeAll() { context.dataStore.edit { it.clear() } }
 
+    /** เก็บกุญแจเคสชั่วคราวแบบเข้ารหัส (กู้เคสเมื่อแอปถูกปิดกลางคัน) · ลบเมื่อเคสจบ */
+    suspend fun putIdentity(name: String, id: Identity?) = put("id_$name", id?.let {
+        CryptoBox.b64(com.google.crypto.tink.TinkProtoKeysetFormat.serializeEncryptedKeyset(it.handle, aead, name.toByteArray()))
+    })
+    suspend fun getIdentity(name: String): Identity? = get("id_$name")?.let { v ->
+        runCatching { Identity(com.google.crypto.tink.TinkProtoKeysetFormat.parseEncryptedKeyset(CryptoBox.unb64(v), aead, name.toByteArray())) }.getOrNull()
+    }
+
     /** กุญแจระยะยาว (ผู้ช่วยเหลือ / ครอบครัว) — Tink keyset ห่อด้วย Keystore */
     fun identity(name: String): Identity = Identity(
         AndroidKeysetManager.Builder()
@@ -81,6 +90,12 @@ class SettingsRepo(private val s: SecureStore) {
     /** เช็กลิสต์เตรียมรับน้ำท่วม: รายการที่ติ๊กแล้ว */
     val checklist: Flow<Set<String>> = s.flow("checklist").map { it?.split('\n')?.filter(String::isNotBlank)?.toSet() ?: emptySet() }
     suspend fun setChecklist(done: Set<String>) = s.put("checklist", done.joinToString("\n"))
+    private val checklistLock = kotlinx.coroutines.sync.Mutex()
+    /** ติ๊ก/เอาออกทีละข้อ โดยอ่านค่าล่าสุดในล็อก — กดติดกันเร็ว ๆ ไม่หาย */
+    suspend fun toggleChecklist(item: String, on: Boolean) = checklistLock.withLock {
+        val cur = checklist.first()
+        setChecklist(if (on) cur + item else cur - item)
+    }
 
     val rescuerTermsAccepted: Flow<Boolean> = s.flow("rescuerTerms").map { it == "1" }
     suspend fun setRescuerTermsAccepted(on: Boolean) = s.put("rescuerTerms", if (on) "1" else "0")
