@@ -30,7 +30,7 @@ const config = emulator
 /** อ่าน firebaseConfig จาก public/config.js (ไฟล์เดียวกับเว็บ) */
 function configFromWeb() {
   const src = readFileSync(new URL("../public/config.js", import.meta.url), "utf8");
-  const m = src.match(/const firebaseConfig\s*=\s*(\{[\s\S]*?\});/);
+  const m = src.match(/^const firebaseConfig\s*=\s*(\{[\s\S]*?\});/m);
   if (!m) throw new Error("ไม่พบ firebaseConfig ใน web/public/config.js");
   const cfg = Function(`"use strict"; return (${m[1]});`)();
   if (Object.values(cfg).some((v) => v === "PASTE_HERE")) throw new Error("ยังไม่ได้วาง firebaseConfig ใน web/public/config.js");
