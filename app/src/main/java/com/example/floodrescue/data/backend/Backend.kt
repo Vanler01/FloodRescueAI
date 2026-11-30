@@ -24,6 +24,8 @@ interface Backend {
     suspend fun addRecipients(cell: String, incidentId: String, wrapped: Map<String, String>)
     /** known = ซองที่ผู้เรียกมีอยู่แล้ว (เจ้าของเคสอ่าน /incidents ไม่ได้ตามกฎ จึงต้องส่งมาเอง) */
     suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean, known: Envelope? = null)
+    /** เคสยังไม่จบ → เลื่อนเวลาหมดอายุออกไป (เจ้าของเคสเรียก) · กฎยอมได้ไม่เกิน now + 25 ชม. */
+    suspend fun extendIncident(cell: String, incidentId: String, familyKeyIds: List<String>, expiresAt: Long)
     fun observeIncidents(cells: List<String>): Flow<List<Envelope>>
 
     suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean)

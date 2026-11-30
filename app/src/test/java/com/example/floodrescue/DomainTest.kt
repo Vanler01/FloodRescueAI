@@ -112,6 +112,25 @@ class DomainTest {
         assertEquals(TriagePriority.NORMAL, t.priority); assertEquals(5, t.score)
     }
 
+    @Test fun triageV2_hazardsRaisePriority_andNoHazardEqualsV1() {
+        val base = IncidentDraft(elders = 0, children = 0, bedridden = 0, cannotSelfHelp = 0, totalPeople = 1)
+        assertEquals(5, TriagePolicy.evaluate(base).score)                          // ไม่มีปุ่มลัด = เท่า v1
+        val med = TriagePolicy.evaluate(base.copy(hazards = listOf("medical")))
+        assertEquals(TriagePriority.CRITICAL, med.priority); assertEquals(95, med.score)
+        assertEquals(TriagePriority.HIGH, TriagePolicy.evaluate(base.copy(hazards = listOf("electric"))).priority)
+        assertEquals(TriagePriority.HIGH, TriagePolicy.evaluate(base.copy(hazards = listOf("snake"))).priority)
+        val pet = TriagePolicy.evaluate(base.copy(hazards = listOf("pet")))
+        assertEquals(TriagePriority.NORMAL, pet.priority); assertEquals(15, pet.score)
+        assertEquals(listOf("snake"), base.copy(hazards = listOf("snake", "snake", "bogus")).validated().hazards)
+    }
+
+    @Test fun draftJson_hazardsRoundTrip_andOldEnvelopeWithoutField() {
+        val d = IncidentDraft(elders = 1, hazards = listOf("electric", "pet"))
+        assertEquals(listOf("electric", "pet"), com.example.floodrescue.data.Json.draft(com.example.floodrescue.data.Json.draft(d)).hazards)
+        val old = com.example.floodrescue.data.Json.draft(d).apply { remove("hazards") }    // ซอง v0.2.1
+        assertEquals(emptyList<String>(), com.example.floodrescue.data.Json.draft(old).hazards)
+    }
+
     @Test fun geohash_knownValueAndNeighbors() {
         assertEquals("u4pru", Geohash.encode(57.64911, 10.40744, 5))
         assertEquals(9, Geohash.neighbors9("w4rq8").size)

@@ -124,6 +124,14 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         root.updateChildren(updates).awaitW()
     }
 
+    override suspend fun extendIncident(cell: String, incidentId: String, familyKeyIds: List<String>, expiresAt: Long) {
+        uid()
+        val updates = HashMap<String, Any?>()
+        if (cell.isNotEmpty()) updates["incidents/$cell/$incidentId/expiresAt"] = expiresAt
+        familyKeyIds.filter { k -> k.none { it in ".#$[]/" } }.forEach { updates["familyInbox/$it/$incidentId/expiresAt"] = expiresAt }
+        if (updates.isNotEmpty()) root.updateChildren(updates).awaitW()
+    }
+
     override suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean, known: Envelope?) {
         uid()
         if (cell.isEmpty()) return
@@ -153,7 +161,7 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
             val now = System.currentTimeMillis()
             snaps.filterNotNull().flatMap { it.children.toList() }.mapNotNull { s ->
                 runCatching { Json.envelope(snapObj(s)!!) }.getOrNull()
-            }.filter { !it.closed && now <= it.expiresAt }.sortedByDescending { it.createdAt }
+            }.filter { !it.closed }.sortedByDescending { it.createdAt }   // เคสที่ยังไม่จบไม่ซ่อนตามเวลา (ช่วยไม่สำเร็จ = ยังต้องเห็น)
         }
     }
 

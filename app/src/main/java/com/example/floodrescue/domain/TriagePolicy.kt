@@ -3,7 +3,9 @@ package com.example.floodrescue.domain
 /**
  * TriagePolicy v1 = สูตร TriageCalculator.evaluateLocation ของงาน 15.1a (ใช้จำนวนแทนรายชื่อ)
  * + กฎ UNKNOWN: ช่องสำคัญไม่ทราบ → ระดับขั้นต่ำ "เร่งด่วน" (HIGH)
- * ห้ามแก้สูตรตรง ๆ — ถ้าเปลี่ยนให้ขึ้น v2
+ * v2 (1 ธ.ค. 2569): เพิ่มปุ่มลัดอันตราย — ไม่มี hazards = คะแนน/ระดับเท่า v1 ทุกกรณี
+ *   medical (ต้องรักษาด่วน) → วิกฤต +90 · electric (ไฟฟ้ารั่ว) → อย่างน้อยเร่งด่วน +60 · snake → อย่างน้อยเร่งด่วน +50 · pet → +10 (ไม่เปลี่ยนระดับ)
+ *   ต้องตรงกับ triage() ใน web/src/frcore.js
  */
 data class TriageResult(
     val priority: TriagePriority,
@@ -11,7 +13,7 @@ data class TriageResult(
     val totalPeople: Int,
     val incomplete: Boolean,
     val equipment: List<String>,
-    val policy: String = "triage-v1",
+    val policy: String = "triage-v2",
 )
 
 object TriagePolicy {
@@ -21,9 +23,12 @@ object TriagePolicy {
         val chronic = d.diseases.size
         val vulnerable = (d.elders ?: 0) + (d.children ?: 0)
         val total = maxOf(d.totalPeople ?: 0, bed, vulnerable, 1)
-        val score = bed * 100 + cant * 70 + chronic * 40 + vulnerable * 25 + total * 5
+        val hz = d.hazards.toSet()
+        val score = bed * 100 + cant * 70 + chronic * 40 + vulnerable * 25 + total * 5 +
+            (if ("medical" in hz) 90 else 0) + (if ("electric" in hz) 60 else 0) + (if ("snake" in hz) 50 else 0) + (if ("pet" in hz) 10 else 0)
         var p = when {
-            bed >= 1 || cant >= 1 -> TriagePriority.CRITICAL
+            bed >= 1 || cant >= 1 || "medical" in hz -> TriagePriority.CRITICAL
+            "electric" in hz || "snake" in hz -> TriagePriority.HIGH
             chronic >= 1 || vulnerable >= 2 -> TriagePriority.HIGH
             vulnerable == 1 || total >= 4 -> TriagePriority.MEDIUM
             else -> TriagePriority.NORMAL
@@ -36,6 +41,10 @@ object TriagePolicy {
         } else if (cant >= 1) eq += "อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง ($cant คน)"
         if (chronic >= 1) eq += "เวชภัณฑ์/ยาประจำตัว (${d.diseases.joinToString(", ")})"
         if ((d.children ?: 0) >= 1) eq += "ชูชีพเด็กเล็กและนม/อาหารเด็ก"
+        if ("medical" in hz) eq += "ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล"
+        if ("electric" in hz) eq += "ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า"
+        if ("snake" in hz) eq += "ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง"
+        if ("pet" in hz) eq += "กรงหรือสายจูงสัตว์เลี้ยง"
         return TriageResult(p, score, total, incomplete, eq)
     }
 }

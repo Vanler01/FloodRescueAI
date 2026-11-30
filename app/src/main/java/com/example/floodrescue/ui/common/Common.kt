@@ -128,8 +128,9 @@ fun MenuCard(title: String, subtitle: String, icon: ImageVector, accent: Color, 
 fun ExpandableCard(title: String, summary: String, initiallyOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.clickable { open = !open }.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // กดได้เฉพาะหัวการ์ด — เดิมทั้งการ์ดกดได้ แตะข้อความ/สวิตช์ด้านในแล้วการ์ดหุบ (เจอตอนลอง 0.2.2)
+        Column(Modifier.padding(16.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .7f))

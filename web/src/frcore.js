@@ -12,6 +12,8 @@ const subtle = cryptoObj.subtle;
 export const SUITE = "hpke-rfc9180-x25519-sha256-aes256gcm-raw";
 export const ENV_VERSION = 2;
 export const CASE_TTL_MS = 24 * 3600e3;
+/** เคสยังไม่จบเหลือเวลาน้อยกว่านี้ → เจ้าของเคสต่ออายุอีก 24 ชม. (ตรงกับ EXTEND_WHEN_LEFT_MS ใน Kotlin) */
+export const EXTEND_WHEN_LEFT_MS = 12 * 3600e3;
 export const ARCHIVE_KEY_ID = "archive-v1";
 const hpke = new CipherSuite({ kem: new DhkemX25519HkdfSha256(), kdf: new HkdfSha256(), aead: new Aes256Gcm() });
 const te = new TextEncoder(), td = new TextDecoder();
@@ -162,14 +164,18 @@ export async function open(sealed, id) {
     MEDIUM: { level: 2, label: 'เฝ้าระวังสีเหลือง', color: '#FBC02D' },
     NORMAL: { level: 1, label: 'ทั่วไปสีเขียว', color: '#388E3C' },
   };
+  // v2 (1 ธ.ค. 2569): + ปุ่มลัดอันตราย · ไม่มี hazards = เท่า v1 ทุกกรณี · ต้องตรงกับ TriagePolicy.kt
   export function triage(d) {
     const n = v => (v == null ? 0 : v);
+    const hz = new Set(d.hazards || []);
     const bed = n(d.bedridden), cant = n(d.cannotSelfHelp), chronic = d.diseases.length;
     const vulnerable = n(d.elders) + n(d.children);
     const total = Math.max(n(d.totalPeople), bed, vulnerable, 1);
     // สูตรเดิมของ TriageCalculator.evaluateLocation (15.1a) แต่ใช้จำนวนแทนรายชื่อ
-    const score = bed * 100 + cant * 70 + chronic * 40 + vulnerable * 25 + total * 5;
-    let p = bed >= 1 || cant >= 1 ? 'CRITICAL'
+    const score = bed * 100 + cant * 70 + chronic * 40 + vulnerable * 25 + total * 5 +
+      (hz.has('medical') ? 90 : 0) + (hz.has('electric') ? 60 : 0) + (hz.has('snake') ? 50 : 0) + (hz.has('pet') ? 10 : 0);
+    let p = bed >= 1 || cant >= 1 || hz.has('medical') ? 'CRITICAL'
+      : hz.has('electric') || hz.has('snake') ? 'HIGH'
       : chronic >= 1 || vulnerable >= 2 ? 'HIGH'
       : vulnerable === 1 || total >= 4 ? 'MEDIUM' : 'NORMAL';
     const keyUnknown = ['bedridden', 'cannotSelfHelp', 'elders', 'children'].filter(k => d[k] == null);
@@ -180,7 +186,11 @@ export async function open(sealed, id) {
     else if (cant >= 1) eq.push(`อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง (${cant} คน)`);
     if (chronic >= 1) eq.push(`เวชภัณฑ์/ยาประจำตัว (${d.diseases.join(', ')})`);
     if (n(d.children) >= 1) eq.push('ชูชีพเด็กเล็กและนม/อาหารเด็ก');
-    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, policy: 'triage-v1' };
+    if (hz.has('medical')) eq.push('ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล');
+    if (hz.has('electric')) eq.push('ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า');
+    if (hz.has('snake')) eq.push('ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง');
+    if (hz.has('pet')) eq.push('กรงหรือสายจูงสัตว์เลี้ยง');
+    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, policy: 'triage-v2' };
   }
 
   // ---------------- geohash ----------------
@@ -221,12 +231,15 @@ export function scrubPII(text) {
     .replace(/(ชื่อ|นางสาว|นาง|นาย|ด\.ช\.|ด\.ญ\.|คุณ)\s*[ก-๙A-Za-z]+/g, "[ชื่อ]");
 }
 
+/** ปุ่มลัดอันตราย/ความต้องการพิเศษ — id ต้องตรงกับ HAZARDS ใน Kotlin (domain/Extraction.kt) */
+export const HAZARDS = { medical: "ต้องการการรักษาด่วน", electric: "มีไฟฟ้ารั่ว", snake: "งู/สัตว์เลื้อยคลานอันตราย", pet: "สุนัข/แมว/สัตว์เลี้ยงหายหรือติดอยู่" };
 export function validateDraft(d) {
   const ok = (v) => (Number.isInteger(v) && v >= 0 && v <= 50 ? v : null);
   return { elders: ok(d.elders), children: ok(d.children), bedridden: ok(d.bedridden), cannotSelfHelp: ok(d.cannotSelfHelp),
     diseases: Array.isArray(d.diseases) ? d.diseases.slice(0, 10) : [], totalPeople: ok(d.totalPeople), totalIsEstimate: !!d.totalIsEstimate,
     water: Number.isInteger(d.water) && d.water >= 1 && d.water <= 5 ? d.water : null, waterLabel: d.waterLabel || "",
-    landmark: (d.landmark || "").slice(0, 120), source: d.source || "manual" };
+    landmark: (d.landmark || "").slice(0, 120), source: d.source || "manual",
+    hazards: Array.isArray(d.hazards) ? [...new Set(d.hazards.filter((h) => h in HAZARDS))] : [] };
 }
 // ---------------- สถานะ ----------------
 export const CASE_STATUS = ["SENT", "ACCEPTED", "EN_ROUTE", "ARRIVED", "RESCUED", "CANCELLED"];

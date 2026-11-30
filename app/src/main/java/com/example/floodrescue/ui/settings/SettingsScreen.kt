@@ -110,7 +110,7 @@ fun SettingsScreen(nav: NavController, mode: String) {
             AiLevel.CLOUD_SCRUBBED -> "AI คลาวด์ หลังลบข้อมูลส่วนตัว"
             AiLevel.CLOUD_FULL -> "AI คลาวด์ ข้อความเต็ม"
         }
-        val archive = if (ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D)) "เก็บบันทึกปิดผนึก 90 วัน: เปิด" else "เก็บบันทึกปิดผนึก 90 วัน: ปิด (ลบเมื่อเคสจบ/24 ชม.)"
+        val archive = if (ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D)) "เก็บบันทึกปิดผนึก 90 วัน: เปิด" else "เก็บบันทึกปิดผนึก 90 วัน: ปิด (ลบเมื่อเคสจบ · เคสที่ยังรอความช่วยเหลือจะอยู่ต่อจนจบ)"
         ExpandableCard("ระดับ AI ปัจจุบัน", ai, initiallyOpen = true) {
             Text(archive, style = MaterialTheme.typography.bodyMedium)
             BigButton("ดู/แก้ความยินยอมของฉัน") { nav.navigate(Routes.MY_CONSENT) }

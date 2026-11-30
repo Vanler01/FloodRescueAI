@@ -69,6 +69,7 @@ fun CaseStatusScreen(nav: NavController) {
         if (caseId == null) return@LaunchedEffect
         while (true) {
             val n = runCatching { c.incidents.refreshRecipients() }.getOrDefault(0)
+            runCatching { c.incidents.extendIfNeeded() }   // ช่วยยังไม่สำเร็จ → เคสไม่หมดอายุ
             if (n > 0) added += n
             delay(60_000)
         }

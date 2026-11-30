@@ -7,6 +7,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -53,6 +56,7 @@ import com.example.floodrescue.data.NoDestinationException
 import com.example.floodrescue.data.crypto.RecipientKey
 import com.example.floodrescue.domain.ConsentGate
 import com.example.floodrescue.domain.ConsentItem
+import com.example.floodrescue.domain.HAZARDS
 import com.example.floodrescue.domain.IncidentDraft
 import com.example.floodrescue.domain.TriagePolicy
 import com.example.floodrescue.domain.TriagePriority
@@ -80,6 +84,7 @@ private val SHARE_LABELS = mapOf(
 
 private fun n(v: Int?) = v?.toString() ?: "ไม่ทราบ"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SosScreen(nav: NavController) {
     val ctx = LocalContext.current
@@ -93,6 +98,7 @@ fun SosScreen(nav: NavController) {
     var sBed by rememberSaveable { mutableStateOf(false) }
     var sChild by rememberSaveable { mutableStateOf(false) }
     var sDisease by rememberSaveable { mutableStateOf(false) }
+    var hazards by rememberSaveable { mutableStateOf(listOf<String>()) }   // id จาก HAZARDS
     var prepared by remember { mutableStateOf<Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
@@ -101,7 +107,6 @@ fun SosScreen(nav: NavController) {
     val contacts by c.family.contacts.collectAsState(initial = emptyList())
     val hasSmsNumbers = contacts.any { !it.smsNumber.isNullOrBlank() }
     var sendError by remember { mutableStateOf(false) }
-    var countdown by remember { mutableIntStateOf(5) }
     var locGranted by remember { mutableStateOf(hasPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) || hasPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     var listening by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
@@ -149,6 +154,7 @@ fun SosScreen(nav: NavController) {
         if (sBed && (d.bedridden ?: 0) < 1) d = d.copy(bedridden = 1)
         if (sChild && (d.children ?: 0) < 1) d = d.copy(children = 1)
         if (sDisease && d.diseases.isEmpty()) d = d.copy(diseases = listOf("โรคประจำตัว"))
+        if (hazards.isNotEmpty()) d = d.copy(hazards = (d.hazards + hazards).distinct())
         // เติมจากข้อมูลของฉัน เฉพาะช่องที่ยังไม่ทราบ
         d = d.copy(
             elders = d.elders ?: profile.elders,
@@ -202,15 +208,7 @@ fun SosScreen(nav: NavController) {
         smsGuidanceNote = note
     }
 
-    // นับถอยหลัง 5 วินาทีในขั้นที่ 2 — เมื่อครบค่อยสั่งส่งใน scope ของหน้า (ไม่ใช่ใน effect ที่ถูกยกเลิกเมื่อ step เปลี่ยน)
-    LaunchedEffect(step, prepared) {
-        val p = prepared
-        if (step == 2 && p != null) {
-            countdown = 5
-            while (countdown > 0) { delay(1000); countdown-- }
-            scope.launch { doSend(p) }
-        }
-    }
+    // ขั้นที่ 2 = หน้ายืนยันแบบแอปธนาคาร: ไม่ส่งเอง ต้องกด "ยืนยันส่ง" เท่านั้น (เดิมนับถอยหลัง 5 วิ — อ่านไม่ทัน)
 
     fun goConfirm() {
         mic.stop()
@@ -223,6 +221,10 @@ fun SosScreen(nav: NavController) {
             finally { busy = false }
         }
     }
+
+    // กลับมาจากหน้า "ข้อมูลของฉัน" (หรือหน้าถูกสร้างใหม่) ที่ขั้น 2: prepared ไม่ได้ถูกเก็บข้ามหน้า → เตรียมใหม่
+    // (เดิมหมุนค้างตลอด · ได้ข้อมูลผู้ส่งล่าสุดที่เพิ่งกรอกด้วย)
+    LaunchedEffect(step, prepared) { if (step == 2 && prepared == null && !busy) goConfirm() }
 
     fun sendNow() {
         mic.stop()
@@ -267,18 +269,19 @@ fun SosScreen(nav: NavController) {
                     Text("เครื่องนี้ถอดเสียงในเครื่องไม่ได้ ใช้ปุ่มลัดแทน", style = MaterialTheme.typography.bodyMedium)
                 }
                 Text("ปุ่มลัด (แตะได้หลายอัน)", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(sElder, { sElder = !sElder }, { Text("ผู้สูงอายุ") }, Modifier.heightIn(min = 48.dp))
                     FilterChip(sBed, { sBed = !sBed }, { Text("ติดเตียง") }, Modifier.heightIn(min = 48.dp))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(sChild, { sChild = !sChild }, { Text("เด็ก") }, Modifier.heightIn(min = 48.dp))
                     FilterChip(sDisease, { sDisease = !sDisease }, { Text("โรคประจำตัว") }, Modifier.heightIn(min = 48.dp))
+                    HAZARDS.forEach { (id, label) ->
+                        FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id }, { Text(label) }, Modifier.heightIn(min = 48.dp))
+                    }
                 }
                 if (!locGranted) Text("ยังไม่ได้อนุญาตตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium, color = red)
                 BigButton("ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)", red, enabled = !busy && !sending) { sendNow() }
                 OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = !busy && !sending) {
-                    Text(if (busy) "กำลังเตรียม..." else "ใส่รายละเอียดก่อน →", style = MaterialTheme.typography.titleMedium)
+                    Text(if (busy) "กำลังเตรียม..." else "ตรวจข้อมูลก่อนส่ง →", style = MaterialTheme.typography.titleMedium)
                 }
                 Call1669Outlined()
             }
@@ -286,7 +289,8 @@ fun SosScreen(nav: NavController) {
                 val p = prepared
                 if (p == null) { CircularProgressIndicator() } else {
                     val pc = Color(p.triage.priority.colorHex)
-                    Text("ตรวจก่อนส่ง", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("ยืนยันข้อมูลก่อนส่ง", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("อ่านให้ครบ แล้วกด \"ยืนยันส่ง\" — ระบบจะไม่ส่งเองจนกว่าคุณจะกด", style = MaterialTheme.typography.bodyLarge)
                     Box(Modifier.fillMaxWidth().background(pc, RoundedCornerShape(16.dp)).padding(16.dp)) {
                         Column {
                             Text(p.triage.priority.labelTh, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
@@ -294,23 +298,31 @@ fun SosScreen(nav: NavController) {
                         }
                     }
                     if (p.triage.incomplete) Text("ข้อมูลยังไม่ครบ ผู้ช่วยเหลือจะถามเพิ่มเมื่อติดต่อ", style = MaterialTheme.typography.bodyMedium)
-                    ExpandableCard("รายละเอียดที่จะส่ง", "แตะเพื่อดูทุกช่อง") {
-                        val d = p.draft
-                        Text("ผู้สูงอายุ: ${n(d.elders)}  เด็ก: ${n(d.children)}  ติดเตียง: ${n(d.bedridden)}")
-                        Text("ช่วยตัวเองไม่ได้: ${n(d.cannotSelfHelp)}  โรคประจำตัว: ${if (d.diseases.isEmpty()) "ไม่ทราบ" else d.diseases.joinToString(", ")}")
-                        Text("ระดับน้ำ: ${if (d.waterLabel.isNotBlank()) d.waterLabel else "ไม่ทราบ"}  จุดสังเกต: ${d.landmark.ifBlank { "ไม่ทราบ" }}")
-                        Text("ตำแหน่ง: ${if (p.lat != null) "ได้พิกัดแล้ว (จะส่งไปด้วยเสมอ)" else "ไม่พบพิกัด GPS"}")
+                    // แสดงทุกช่องเปิดไว้เลย (ไม่ต้องแตะขยาย) — แบบหน้าสรุปก่อนโอนเงิน
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val d = p.draft
+                            Text("สถานการณ์", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("ข้อความ: ${text.trim().ifBlank { "ไม่มี" }}")
+                            Text("ผู้สูงอายุ: ${n(d.elders)} · เด็ก: ${n(d.children)} · ติดเตียง: ${n(d.bedridden)}")
+                            Text("ช่วยตัวเองไม่ได้: ${n(d.cannotSelfHelp)} · โรคประจำตัว: ${if (d.diseases.isEmpty()) "ไม่ทราบ" else d.diseases.joinToString(", ")}")
+                            if (d.hazards.isNotEmpty()) Text("แจ้งเพิ่ม: ${d.hazards.joinToString(" · ") { HAZARDS[it] ?: it }}", color = red, fontWeight = FontWeight.Bold)
+                            Text("ระดับน้ำ: ${d.waterLabel.ifBlank { "ไม่ทราบ" }} · จุดสังเกต: ${d.landmark.ifBlank { "ไม่ทราบ" }}")
+                            Text("ตำแหน่ง: ${if (p.lat != null) "ได้พิกัด GPS แล้ว (ส่งไปด้วย)" else "ไม่พบพิกัด GPS"}")
+                        }
                     }
-                    ExpandableCard("ข้อมูลของฉันที่จะแชร์", if (p.share.isEmpty()) "ส่งพิกัดอย่างเดียว" else "ส่งพิกัด + " + p.share.keys.joinToString(" · ") { SHARE_LABELS[it] ?: it }) {
-                        if (p.share.isEmpty()) Text("ส่งพิกัด + สถานการณ์เท่านั้น — คุณยังไม่ได้อนุญาตให้แชร์ข้อมูลส่วนตัว (เปลี่ยนได้ที่ ข้อมูลของฉัน)")
-                        else Text(p.share.keys.joinToString(" · ") { SHARE_LABELS[it] ?: it })
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("ข้อมูลผู้ส่ง (ผู้ช่วยเหลือเห็น)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (p.share.isEmpty()) {
+                                Text("ไม่มี — คุณยังไม่ได้กรอก \"ข้อมูลของฉัน\" หรือยังไม่ได้อนุญาตให้แชร์ ผู้ช่วยเหลือจะเห็นแค่พิกัดกับสถานการณ์")
+                                OutlinedButton({ nav.navigate(Routes.PROFILE) }, Modifier.heightIn(min = 48.dp)) { Text("กรอก/อนุญาตข้อมูลของฉัน") }
+                            } else p.share.forEach { (k, v) -> Text("${SHARE_LABELS[k] ?: k}: $v") }
+                        }
                     }
+                    Text("เข้ารหัสในเครื่องก่อนส่ง · เปิดอ่านได้เฉพาะผู้ช่วยเหลือในพื้นที่${if (contacts.any { it.keyId != null }) "และญาติที่เชื่อมไว้" else ""}", style = MaterialTheme.typography.bodyMedium)
                     if (p.lat == null) NoLocationCard(hasSmsNumbers, smsGuidanceNote) { sendFromGuidance(contacts) }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(if (sending) "กำลังส่ง..." else "กำลังจะส่งใน $countdown วินาที — กด ยกเลิก ถ้าไม่ต้องการ",
-                            fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = red, textAlign = TextAlign.Center)
-                    }
-                    BigButton("ส่งทันที", red, enabled = !busy && !sending) { scope.launch { doSend(p) } }
+                    BigButton(if (sending) "กำลังส่ง..." else "ยืนยันส่ง", red, enabled = !busy && !sending) { scope.launch { doSend(p) } }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton({ step = 1 }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("แก้ไข") }
                         OutlinedButton({ nav.popBackStack() }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("ยกเลิก") }
@@ -372,7 +384,7 @@ private fun NoLocationCard(hasSmsNumbers: Boolean, smsNote: String?, onSms: () -
 @Composable
 private fun StepDots(step: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("1 เล่าเหตุการณ์", "2 ตรวจก่อนส่ง", "3 ส่ง").forEachIndexed { i, label ->
+        listOf("1 เล่าเหตุการณ์", "2 ยืนยัน", "3 ส่ง").forEachIndexed { i, label ->
             val on = i + 1 <= step
             Box(Modifier.weight(1f).background(if (on) ModeColors.User else MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                 Text(label, color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)

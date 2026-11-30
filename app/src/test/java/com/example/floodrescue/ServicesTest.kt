@@ -1,6 +1,7 @@
 package com.example.floodrescue
 
 import com.example.floodrescue.data.ARCHIVE_KEY_ID
+import com.example.floodrescue.data.CASE_TTL_MS
 import com.example.floodrescue.data.CaseStatus
 import com.example.floodrescue.data.FamilyService
 import com.example.floodrescue.data.IncidentService
@@ -138,6 +139,23 @@ class ServicesTest {
         assertEquals(CaseStatus.ACCEPTED, revived.statuses().first().last().status)
         assertTrue(revived.cancel())
         assertTrue(be.observeIncidents(listOf(c.cell)).first().isEmpty())
+    }
+
+    @Test fun openCase_neverExpires_ownerExtendsBefore24h() = runTest {
+        var now = 1_000_000_000_000L
+        val be = DemoBackend(2) { now }
+        val rescuer = RescuerService(be, CryptoBox.newIdentity()).also { it.goOnline(hatyai.first, hatyai.second) }
+        val users = IncidentService(be, clock = { now })
+        val c = users.send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null, emptyMap(), "", false, emptyList())
+        assertFalse("ยังเหลือเกิน 12 ชม. ไม่ต้องต่อ", users.extendIfNeeded())
+        now += 13 * 3600_000L
+        assertTrue(users.extendIfNeeded())
+        assertEquals(now + CASE_TTL_MS, users.active.value!!.envelope.expiresAt)
+        now += 30 * 3600_000L                                                   // เจ้าของเคสมือถือดับ ไม่ได้ต่ออายุ
+        assertEquals("ช่วยยังไม่สำเร็จ → ผู้ช่วยเหลือยังเห็นเคส", 1, rescuer.cases().first().size)
+        rescuer.updateStatus(rescuer.cases().first().single(), CaseStatus.RESCUED)
+        assertTrue("ช่วยสำเร็จ → ลบทันที", rescuer.cases().first().isEmpty())
+        assertEquals(c.id, users.active.value!!.id)
     }
 
     @Test fun rescuerOffline_removesPresence() = runTest {

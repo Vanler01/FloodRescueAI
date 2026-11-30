@@ -23,6 +23,8 @@ import org.json.JSONObject
 import java.util.UUID
 
 const val CASE_TTL_MS = 24 * 3600_000L
+/** เหลือเวลาน้อยกว่านี้ → ต่ออายุเคสที่ยังไม่จบ */
+const val EXTEND_WHEN_LEFT_MS = 12 * 3600_000L
 
 // ======================= ฝั่งผู้ใช้ =======================
 
@@ -147,21 +149,38 @@ class IncidentService(
         _active.value = null
     }
 
-    /** เปิดแอปใหม่: กู้เคสที่ยังไม่จบ (ถ้าหมดอายุแล้วทิ้ง) */
+    /** เปิดแอปใหม่: กู้เคสที่ยังไม่จบ · เคสที่ยังไม่จบไม่หมดอายุ (ต่ออายุให้ทันทีถ้าใกล้/เลยเวลา) */
     suspend fun restore() {
         if (_active.value != null) return
         val (json, key) = runCatching { store?.load() }.getOrNull() ?: return
         val c = runCatching {
             val o = JSONObject(json)
             val env = Json.envelope(o.getJSONObject("env"))
-            if (clock() > env.expiresAt) null else {
+            run {
                 val rec = o.getJSONArray("recipientIds")
                 ActiveCase(env.id, env.cell, env.createdAt, Json.payload(o.getJSONObject("payload")), key,
                     CryptoBox.unb64(o.getString("dek")), List(rec.length()) { rec.getString(it) }.toSet(),
                     o.getInt("rescuerCount"), o.getInt("familyCount"), o.getBoolean("archived"), env)
             }
         }.getOrNull()
-        if (c == null) runCatching { store?.clear() } else _active.value = c
+        if (c == null) runCatching { store?.clear() } else { _active.value = c; runCatching { extendIfNeeded() } }
+    }
+
+    /**
+     * เคสยังไม่จบ = ยังต้องการความช่วยเหลือ → ต่ออายุอีก 24 ชม. เมื่อเหลือน้อยกว่า 12 ชม. (เรียกทุกนาทีจากหน้าสถานะ)
+     * ช่วยสำเร็จ/ยกเลิก → ซองถูกลบทันที · ซองสถานะลบเมื่อผู้ใช้ปิดเคส · คืน true ถ้าต่ออายุ
+     */
+    suspend fun extendIfNeeded(): Boolean {
+        val c = _active.value ?: return false
+        val now = clock()
+        if (c.envelope.expiresAt - now > EXTEND_WHEN_LEFT_MS) return false
+        val exp = now + CASE_TTL_MS
+        val fam = c.payload.reply.map { it.keyId }.filter { it != c.envelope.casePub.keyId && it != ARCHIVE_KEY_ID }
+        backend.extendIncident(c.cell, c.id, fam, exp)
+        val n = c.copyWith(c.recipientIds, c.rescuerCount, c.envelope.copy(expiresAt = exp))
+        _active.value = n
+        persist(n)
+        return true
     }
 
     private suspend fun persist(c: ActiveCase) {

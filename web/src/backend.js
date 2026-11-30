@@ -5,7 +5,7 @@
 import { initializeApp, deleteApp } from "firebase/app";
 import { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
 import {
-  getDatabase, ref, get, set, update, push, remove, onValue, onDisconnect, serverTimestamp, connectDatabaseEmulator,
+  getDatabase, ref, get, set, update, push, remove, onValue, onDisconnect, serverTimestamp, connectDatabaseEmulator, goOffline
 } from "firebase/database";
 import { neighbors9 } from "./frcore.js";
 
@@ -43,7 +43,7 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
   return {
     mode: "firebase",
     uid,
-    async close() { await deleteApp(app); },
+    async close() { try { goOffline(db); } catch {} await deleteApp(app); },   // node: ปิด socket ฐานข้อมูลก่อน ไม่งั้นโปรเซสค้าง
 
     // ---------- ผู้ช่วยเหลือ ----------
     async findRescuers(cell) {
@@ -86,6 +86,14 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       for (const [k, v] of Object.entries(wrapped)) updates[`incidents/${cell}/${id}/sealed/recipients/${k}`] = v;
       await withTimeout(update(ref(db), updates));
     },
+    /** เคสยังไม่จบ → เลื่อนเวลาหมดอายุ (เจ้าของเคส) · กฎยอมไม่เกิน now + 25 ชม. */
+    async extendIncident(cell, id, familyKeyIds, expiresAt) {
+      await uid();
+      const updates = {};
+      if (cell) updates[`incidents/${cell}/${id}/expiresAt`] = expiresAt;
+      for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${id}/expiresAt`] = expiresAt;
+      if (Object.keys(updates).length) await withTimeout(update(ref(db), updates));
+    },
     async closeIncident(cell, id, known = null) {
       await uid();
       if (!cell) return;
@@ -96,7 +104,7 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       const offs = cells.map((c) => listen(`incidents/${c}`, (s) => { latest[c] = s.exists() ? Object.values(s.val()) : []; emit(); }, () => { latest[c] = []; emit(); }));
       function emit() {
         const now = Date.now();
-        cb(Object.values(latest).flat().filter((e) => e && !e.closed && now <= e.expiresAt).sort((a, b) => b.createdAt - a.createdAt));
+        cb(Object.values(latest).flat().filter((e) => e && !e.closed).sort((a, b) => b.createdAt - a.createdAt));   // เคสที่ยังไม่จบไม่ซ่อนตามเวลา
       }
       return () => offs.forEach((off) => off());
     },

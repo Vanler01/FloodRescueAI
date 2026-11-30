@@ -63,6 +63,11 @@ class DemoBackend(
         d.copy(incidents = d.incidents + (incidentId to e.copy(sealed = e.sealed.copy(recipients = e.sealed.recipients + wrapped))))
     }
 
+    override suspend fun extendIncident(cell: String, incidentId: String, familyKeyIds: List<String>, expiresAt: Long) = db.update { d ->
+        val e = d.incidents[incidentId] ?: return@update d
+        d.copy(incidents = d.incidents + (incidentId to e.copy(expiresAt = expiresAt)))
+    }
+
     override suspend fun closeIncident(cell: String, incidentId: String, keepForArchive: Boolean, known: Envelope?) = db.update { d ->
         val e = d.incidents[incidentId] ?: return@update d
         // ทำแบบเดียวกับ cron: โหมดเก็บบันทึก → ย้ายเข้าคลังโดยเหลือแค่กุญแจคลัง แล้วลบ
@@ -75,7 +80,7 @@ class DemoBackend(
 
     override fun observeIncidents(cells: List<String>): Flow<List<Envelope>> = db.map { d ->
         val now = clock()
-        d.incidents.values.filter { it.cell in cells && !it.closed && now <= it.expiresAt }.sortedByDescending { it.createdAt }
+        d.incidents.values.filter { it.cell in cells && !it.closed }.sortedByDescending { it.createdAt }
     }
 
     override suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean) = db.update { d ->

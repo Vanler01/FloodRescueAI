@@ -1,5 +1,6 @@
 package com.example.floodrescue.ui.user
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,9 +57,10 @@ fun ProfileScreen(nav: NavController) {
     @Composable
     fun ShareSwitch(item: ConsentItem, label: String) {
         val on = consent?.granted?.contains(item) == true
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        // แตะได้ทั้งแถว (ข้อความ + สวิตช์) — เป้าใหญ่ กดง่ายตอนรีบ
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, enabled = consent != null) { v -> c.setConsentItem(item, v) }, verticalAlignment = Alignment.CenterVertically) {
             Text("แชร์$label กับผู้ช่วยเหลือตอน SOS: ${if (on) "เปิด" else "ปิด"}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Switch(on, { v -> c.setConsentItem(item, v) }, enabled = consent != null)
+            Switch(on, null, enabled = consent != null)
         }
     }
 

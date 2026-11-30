@@ -98,11 +98,13 @@ object Json {
         put("diseases", JSONArray(d.diseases)); put("totalPeople", d.totalPeople ?: JSONObject.NULL)
         put("totalIsEstimate", d.totalIsEstimate); put("water", d.water ?: JSONObject.NULL)
         put("waterLabel", d.waterLabel); put("landmark", d.landmark); put("source", d.source)
+        put("hazards", JSONArray(d.hazards))
     }
     fun draft(o: JSONObject) = IncidentDraft(
         o.optIntOrNull("elders"), o.optIntOrNull("children"), o.optIntOrNull("bedridden"), o.optIntOrNull("cannotSelfHelp"),
         o.getJSONArray("diseases").let { a -> List(a.length()) { a.getString(it) } }, o.optIntOrNull("totalPeople"),
         o.optBoolean("totalIsEstimate"), o.optIntOrNull("water"), o.optString("waterLabel"), o.optString("landmark"), o.optString("source"),
+        o.optJSONArray("hazards")?.let { a -> List(a.length()) { a.optString(it) } } ?: emptyList(),   // ซองเก่า (v0.2.1) ไม่มีช่องนี้
     ).validated()
 
     fun payload(p: IncidentPayload) = JSONObject().apply {

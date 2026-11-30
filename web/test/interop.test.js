@@ -30,3 +30,16 @@ test("ตัวจับคำ + สูตรคัดกรองตรงก�
   const t = fr.triage(fr.validateDraft({ elders: 1, children: 1, bedridden: 1, cannotSelfHelp: 0, diseases: ["เบาหวาน"], totalPeople: 3 }));
   assert.equal(t.score, 205); assert.equal(t.priority, "CRITICAL");
 });
+
+test("triage v2: ปุ่มลัดอันตรายตรงกับ Android (TriagePolicy.kt)", () => {
+  const base = { elders: 0, children: 0, bedridden: 0, cannotSelfHelp: 0, totalPeople: 1 };
+  assert.equal(fr.triage(fr.validateDraft(base)).score, 5);
+  const med = fr.triage(fr.validateDraft({ ...base, hazards: ["medical"] }));
+  assert.equal(med.priority, "CRITICAL"); assert.equal(med.score, 95);
+  assert.equal(fr.triage(fr.validateDraft({ ...base, hazards: ["electric"] })).priority, "HIGH");
+  assert.equal(fr.triage(fr.validateDraft({ ...base, hazards: ["snake"] })).priority, "HIGH");
+  const pet = fr.triage(fr.validateDraft({ ...base, hazards: ["pet"] }));
+  assert.equal(pet.priority, "NORMAL"); assert.equal(pet.score, 15);
+  assert.deepEqual(fr.validateDraft({ ...base, hazards: ["snake", "snake", "bogus"] }).hazards, ["snake"]);
+  assert.deepEqual(fr.validateDraft(base).hazards, []);   // ซองเก่าไม่มีช่องนี้
+});

@@ -17,6 +17,8 @@ data class IncidentDraft(
     val waterLabel: String = "",
     val landmark: String = "",
     val source: String = "manual",
+    /** ปุ่มลัดอันตราย/ความต้องการพิเศษ (ดู HAZARDS) — ซองข้ามแพลตฟอร์มใช้ id เดียวกับเว็บ */
+    val hazards: List<String> = emptyList(),
 ) {
     /** schema validation: ค่าผิดรูปแบบ → UNKNOWN */
     fun validated(): IncidentDraft {
@@ -26,9 +28,18 @@ data class IncidentDraft(
             cannotSelfHelp = ok(cannotSelfHelp), totalPeople = ok(totalPeople),
             water = water?.takeIf { it in 1..5 },
             diseases = diseases.take(10), landmark = landmark.take(120),
+            hazards = hazards.filter { it in HAZARDS }.distinct(),
         )
     }
 }
+
+/** id ปุ่มลัด → ป้ายไทย (ต้องตรงกับ HAZARDS ใน web/src/frcore.js) */
+val HAZARDS = linkedMapOf(
+    "medical" to "ต้องการการรักษาด่วน",
+    "electric" to "มีไฟฟ้ารั่ว",
+    "snake" to "งู/สัตว์เลื้อยคลานอันตราย",
+    "pet" to "สุนัข/แมว/สัตว์เลี้ยงหายหรือติดอยู่",
+)
 
 object ThaiNumbers {
     private val words = mapOf("หนึ่ง" to 1, "สอง" to 2, "สาม" to 3, "สี่" to 4, "ห้า" to 5,

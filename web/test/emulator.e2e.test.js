@@ -1,11 +1,14 @@
 // test กับ Firebase Emulator ในเครื่อง: FR_EMU=1 node --test test/emulator.e2e.test.js
 // ต้องเปิด: npx firebase-tools emulators:start --project demo-floodrescue --only auth,database
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import * as fr from "../src/frcore.js";
 import { createBackend } from "../src/backend.js";
 
 const RUN = process.env.FR_EMU === "1";
+// Firebase SDK (auth token refresh) ค้าง event loop ใน node แม้ deleteApp แล้ว → จบโปรเซสเองหลังเทสต์ครบ
+// process.exit() ไม่ใส่ค่า = ใช้ exitCode ที่ test runner ตั้งไว้ (มีเทสต์ fail ก็ยังออกเป็น fail)
+after(() => { if (RUN) setTimeout(() => process.exit(), 200); });
 const config = { apiKey: "demo-key", projectId: "demo-floodrescue", appId: "demo", databaseURL: "https://demo-floodrescue-default-rtdb.firebaseio.com" };
 const mk = (n) => createBackend({ config, name: n + Math.random(), emulator: { host: "127.0.0.1" } });
 const HATYAI = [7.00862, 100.47471];
@@ -57,4 +60,23 @@ test("กฎ: feedback ฟิลด์เกิน/ข้อความยา�
   await assert.rejects(u.submitFeedback({ category: "x", rating: 5, message: "x".repeat(1001), contact: "", appVersion: "0.2.1", mode: "user" }));
   await assert.rejects(u.submitFeedback({ category: "x", rating: 5, message: "x", contact: "", appVersion: "0.2.1", mode: "user", junk: "y" }));
   await u.close();
+});
+
+test("ต่ออายุเคสที่ยังไม่จบ: เจ้าของต่อได้ (incident + familyInbox) · คนแปลกหน้าต่อไม่ได้ · ต่อเกิน 25 ชม. ถูกปฏิเสธ", { skip: !RUN }, async () => {
+  const owner = mk("x"), stranger = mk("y"), resc = mk("z");
+  await resc.selfRegisterRescuer();
+  const cell = fr.geohash(...HATYAI);
+  const fam = await fr.newIdentity();
+  const { env } = await fr.buildIncident({ draft: { hazards: ["snake"] }, lat: HATYAI[0], lng: HATYAI[1], family: [fr.publicOf(fam)] });
+  await owner.publishIncident(env, [fam.keyId]);
+  const ne = Date.now() + fr.CASE_TTL_MS;
+  await owner.extendIncident(cell, env.id, [fam.keyId], ne);
+  const got = (await new Promise((res) => { const off = resc.observeIncidents([cell], (l) => { off(); res(l); }); })).find((e) => e.id === env.id);
+  assert.equal(got.expiresAt, ne);
+  const inbox = await new Promise((res) => { const off = owner.observeFamilyInbox(fam.keyId, (l) => { off(); res(l); }); });
+  assert.equal(inbox.find((e) => e.id === env.id).expiresAt, ne);
+  await assert.rejects(stranger.extendIncident(cell, env.id, [], ne), "คนแปลกหน้าต้องต่ออายุเคสคนอื่นไม่ได้");
+  await assert.rejects(owner.extendIncident(cell, env.id, [], Date.now() + 30 * 3600e3), "ต่อเกิน 25 ชม. ต้องถูกปฏิเสธ");
+  await owner.closeIncident(cell, env.id);
+  await owner.close(); await stranger.close(); await resc.close();
 });
