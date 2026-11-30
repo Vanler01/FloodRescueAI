@@ -25,7 +25,17 @@ const STEP_MS = Number(args.stepSec ?? 3) * 1000;
 const emulator = args.emulator ? { host: "127.0.0.1" } : null;
 const config = emulator
   ? { apiKey: "demo-key", projectId: "demo-floodrescue", appId: "demo", databaseURL: "https://demo-floodrescue-default-rtdb.firebaseio.com" }
-  : JSON.parse(readFileSync(args.config ?? "bots/firebase-config.json", "utf8"));
+  : args.config ? JSON.parse(readFileSync(args.config, "utf8")) : configFromWeb();
+
+/** อ่าน firebaseConfig จาก public/config.js (ไฟล์เดียวกับเว็บ) */
+function configFromWeb() {
+  const src = readFileSync(new URL("../public/config.js", import.meta.url), "utf8");
+  const m = src.match(/const firebaseConfig\s*=\s*(\{[\s\S]*?\});/);
+  if (!m) throw new Error("ไม่พบ firebaseConfig ใน web/public/config.js");
+  const cfg = Function(`"use strict"; return (${m[1]});`)();
+  if (Object.values(cfg).some((v) => v === "PASTE_HERE")) throw new Error("ยังไม่ได้วาง firebaseConfig ใน web/public/config.js");
+  return cfg;
+}
 
 // จุดทดสอบ (หาดใหญ่ + สุ่มไม่เกิน ~3 กม.) — ผู้ช่วยเหลืออยู่ในโซนใกล้เคียง
 const BASE = [7.00862, 100.47471];

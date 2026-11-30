@@ -40,3 +40,5 @@ web/bots/results/
 web/bots/firebase-config.json
 .firebase/
 *-debug.log
+
+web/public/config.emulator.js
