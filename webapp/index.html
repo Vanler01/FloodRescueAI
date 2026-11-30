@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodRescue AI — web ต้นแบบ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>FloodRescue AI <span class="tag">web ต้นแบบ W0</span></h1>
+    <p>จำลอง 3 เครื่องในหน้าเดียว · ทุกอย่างอยู่ในเบราว์เซอร์นี้ ไม่มีข้อมูลออกนอกเครื่อง · เข้ารหัสจริงด้วย WebCrypto</p>
+  </div>
+  <div class="sim" id="sim">
+    <label><input type="checkbox" id="simOnline" checked> มีเน็ต</label>
+    <label><input type="checkbox" id="simNano"> เครื่องรองรับ Gemini Nano</label>
+    <label><input type="checkbox" id="simCloudDown"> AI คลาวด์ล่ม</label>
+    <label>ผู้ประสบภัยอยู่ที่
+      <select id="simPlace"></select>
+    </label>
+    <span class="clock" id="simClock"></span>
+    <button data-time="3600000">+1 ชม.</button>
+    <button data-time="86400000">+24 ชม.</button>
+    <button data-time="7776000000">+90 วัน</button>
+    <button id="simCron" class="ghost">รัน cron</button>
+    <button id="simReset" class="ghost">เริ่มใหม่</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-show="victim" class="on">ผู้ประสบภัย</button>
+  <button data-show="rescuer">ผู้ช่วยเหลือ</button>
+  <button data-show="family">ครอบครัว</button>
+  <button data-show="server">ฐานข้อมูลเห็นอะไร</button>
+</nav>
+
+<main class="stage">
+  <section class="device" data-pane="victim">
+    <div class="dev-label">📱 ผู้ประสบภัย</div>
+    <div class="screen" id="victim"></div>
+  </section>
+  <section class="device" data-pane="rescuer">
+    <div class="dev-label">🚤 ผู้ช่วยเหลือ</div>
+    <div class="screen" id="rescuer"></div>
+  </section>
+  <section class="device" data-pane="family">
+    <div class="dev-label">👪 ครอบครัว</div>
+    <div class="screen" id="family"></div>
+  </section>
+  <section class="panel" data-pane="server">
+    <div class="dev-label">🗄️ ฐานข้อมูลเห็นอะไร (Firebase + คลังบันทึก)</div>
+    <div id="server"></div>
+  </section>
+</main>
+
+<footer class="foot">ต้นแบบเพื่อการศึกษา · ไม่ใช่บริการฉุกเฉินจริง — อันตรายถึงชีวิตโทร 1669 · แอปจริงใช้ Tink HPKE (X25519) ต้นแบบนี้ใช้ ECDH P-256 + HKDF + AES-GCM ของเบราว์เซอร์ · <a href="policy.html" target="_blank">นโยบายฉบับเต็ม</a></footer>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
