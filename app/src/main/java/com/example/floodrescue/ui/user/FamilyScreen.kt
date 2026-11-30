@@ -69,13 +69,29 @@ internal fun familyQrBitmap(text: String, size: Int = 640): Bitmap? = runCatchin
     Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
 }.getOrNull()
 
-/** แยก "keyId|pub" · ผิดรูปแบบ = null */
+/**
+ * QR ครอบครัว 2 แบบ: ลิงก์เว็บ "https://<project>.web.app/#pair=<keyId>.<pub แบบ base64url>"
+ * (กล้อง iPhone/iPad สแกนแล้วเปิดเว็บแอปได้เลย) หรือแบบเก่า "keyId|pub" · ผิดรูปแบบ = null
+ */
 internal fun parseFamilyQr(raw: String?): Pair<String, String>? {
-    val parts = raw?.trim()?.split("|") ?: return null
+    val t = raw?.trim() ?: return null
+    if ("#pair=" in t) {
+        val v = t.substringAfter("#pair=").substringBefore("&")
+        val id = v.substringBefore(".", ""); val pubUrl = v.substringAfter(".", "")
+        if (id.isEmpty() || pubUrl.isEmpty()) return null
+        val pub = pubUrl.replace('-', '+').replace('_', '/').let { it + "=".repeat((4 - it.length % 4) % 4) }
+        return id to pub
+    }
+    val parts = t.split("|")
     if (parts.size != 2) return null
     val id = parts[0].trim(); val pub = parts[1].trim()
     return if (id.isNotEmpty() && pub.isNotEmpty()) id to pub else null
 }
+
+/** ข้อความใน QR ของฉัน: มีเว็บ = ลิงก์ (สแกนได้ทั้ง Android และ iPhone) · ไม่มี = แบบเก่า */
+internal fun pairQrText(base: String?, keyId: String, pub: String): String =
+    if (base == null) "$keyId|$pub"
+    else "$base/#pair=$keyId." + pub.replace('+', '-').replace('/', '_').trimEnd('=')
 
 internal fun validSmsNumber(s: String): Boolean = s.length in 9..15 && s.all { it.isDigit() || it == '+' || it == '-' }
 
@@ -89,7 +105,7 @@ fun FamilyScreen(nav: NavController) {
     val contacts by c.family.contacts.collectAsState(initial = emptyList())
     val alerts by remember { c.familyService.inbox() }.collectAsState(initial = emptyList())
     val myKey = c.familyService.myKey
-    val qr = remember(myKey.keyId) { familyQrBitmap(myKey.keyId + "|" + myKey.pub) }
+    val qr = remember(myKey.keyId) { familyQrBitmap(pairQrText(c.webBaseUrl, myKey.keyId, myKey.pub)) }
 
     var error by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String, String>?>(null) }   // keyId to pub รอตั้งชื่อ

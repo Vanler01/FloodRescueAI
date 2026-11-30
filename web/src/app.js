@@ -4,11 +4,12 @@
  */
 import * as fr from "./frcore.js";
 import { createBackend } from "./backend.js";
+import qrcode from "qrcode-generator";
 
 const VERSION = "0.2.1";
 const POLICY_VERSION = 2;
 const cfg = window.FR_CONFIG || {};
-const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: location.hostname || "127.0.0.1" } : null });
+const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: cfg.emulatorHost || "127.0.0.1" } : null });
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = {
@@ -28,7 +29,7 @@ function applyTheme() {
 // ---------------- สิทธิ์ (GPS / กล้อง / ไมค์) ----------------
 async function readPerms() {
   const out = {};
-  for (const k of ["geolocation", "camera", "microphone"]) {
+  for (const k of ["geolocation"]) {
     try { out[k] = navigator.permissions ? (await navigator.permissions.query({ name: k })).state : "unsupported"; }
     catch { out[k] = k === "geolocation" && navigator.geolocation ? "prompt" : "unsupported"; }
   }
@@ -51,14 +52,66 @@ function showPermHelp(k) {
   S.permHelp = `เบราว์เซอร์ไม่อนุญาตให้เว็บเปิดหน้าตั้งค่าสิทธิ์ให้เองได้ — ${how}`;
 }
 
+// ---------------- ครอบครัว ----------------
+const b64url = (b) => b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = (u) => { const t = u.replace(/-/g, "+").replace(/_/g, "/"); return t + "=".repeat((4 - (t.length % 4)) % 4); };
+function pairLink(k) { return `${location.origin}/#pair=${k.keyId}.${b64url(k.pub)}`; }
+async function ensureFamilyKey() {
+  let k = store.get("familyKey");
+  if (!k) { k = await fr.newIdentity(); store.set("familyKey", k); }
+  S.familyKey = k;
+  return k;
+}
+async function handlePairHash() {
+  const m = location.hash.match(/#pair=([^.&]+)\.([^&]+)/);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  const key = { keyId: m[1], pub: unb64url(m[2]) };
+  if (!(await fr.isValidKey(key))) { toast("QR นี้ไม่ใช่ QR ครอบครัวของ FloodRescue"); return false; }
+  const mine = await ensureFamilyKey();
+  if (key.keyId === mine.keyId) { toast("นี่คือ QR ของคุณเอง"); return false; }
+  const label = (prompt("ตั้งชื่อญาติคนนี้ (เช่น แม่ ลูก)", "ญาติ") || "ญาติ").slice(0, 30);
+  const list = store.get("familyContacts", []).filter((c) => c.keyId !== key.keyId);
+  list.push({ label, ...key }); store.set("familyContacts", list);
+  toast(`เชื่อมกับ "${label}" แล้ว — เมื่อคุณกด SOS ${label} จะได้รับแจ้ง`);
+  S.justPaired = true;
+  return true;
+}
+function watchFamily() {
+  if (!S.familyKey || S.offFamily) return;
+  const offs = new Map();
+  S.offFamily = be.observeFamilyInbox(S.familyKey.keyId, async (envs) => {
+    const now = Date.now(); const items = [];
+    for (const e of envs) {
+      if (!e || now > e.expiresAt) continue;
+      const pt = await fr.open(e.sealed, S.familyKey); if (!pt) continue;
+      try { items.push({ id: e.id, p: JSON.parse(pt), statuses: (S.familyAlerts || []).find((x) => x.id === e.id)?.statuses || [] }); } catch {}
+      if (!offs.has(e.id)) offs.set(e.id, be.observeStatus(e.id, async (list) => {
+        const sts = []; for (const s of list) { const t = await fr.open(s, S.familyKey); if (t) try { sts.push(JSON.parse(t)); } catch {} }
+        const a = (S.familyAlerts || []).find((x) => x.id === e.id); if (a) { a.statuses = sts.sort((x, y) => x.at - y.at); if (S.screen === "family") render(); }
+      }));
+    }
+    S.familyAlerts = items.sort((a, b) => b.p.createdAt - a.p.createdAt);
+    if (S.screen === "family") render();
+  });
+}
+
 // ---------------- เริ่ม ----------------
 async function start() {
   applyTheme();
   const consent = store.get("consent");
-  const upd = await be.fetchAppConfig().catch(() => null);
-  if (upd && upd.minSupportedWeb && upd.minSupportedWeb > 21 && /^https:\/\//.test(upd.webUrl || "")) return go("force");
-  go(consent && consent.v === POLICY_VERSION ? "mode" : "consent");
+  await ensureFamilyKey();
+  // ลิงก์เชื่อมญาติ (#pair=) ทำทันทีในเครื่อง ไม่ต้องรอเซิร์ฟเวอร์
+  const paired = await handlePairHash();
+  go(consent && consent.v === POLICY_VERSION ? (paired ? "family" : "mode") : "consent");
+  if (paired) S.mode = "user";
+  window.addEventListener("hashchange", async () => { if (await handlePairHash()) go("family"); });
+  watchFamily();
   if (store.get("activeCase")) watchStatus();
+  // ตรวจเวอร์ชันเบื้องหลัง (เน็ตช้าไม่ทำให้หน้าค้าง)
+  be.fetchAppConfig().then((upd) => {
+    if (upd && upd.minSupportedWeb && upd.minSupportedWeb > 21 && /^https:\/\//.test(upd.webUrl || "")) go("force");
+  }).catch(() => {});
 }
 
 function go(screen) { S.screen = screen; clearInterval(S.timer); render(); window.scrollTo(0, 0); }
@@ -94,6 +147,7 @@ const screens = {
       <button class="btn red big" data-act="sos" data-testid="sos">SOS ขอความช่วยเหลือ</button>
       ${active ? `<button class="card link" data-act="status" data-testid="open-status">เคสของคุณกำลังดำเนินการ — แตะเพื่อดูสถานะ</button>` : ""}
       <button class="card link" data-act="status" data-testid="menu-status">สถานะเคสของฉัน</button>
+      <button class="card link" data-act="family" data-testid="menu-family">👪 ครอบครัว & ผู้ติดต่อฉุกเฉิน<br><span class="small">เชื่อมกับญาติด้วย QR · ญาติใช้ Android หรือ iPhone ก็ได้</span></button>
       <a class="card link" href="tel:1669">เบอร์ฉุกเฉิน: 1669 · 1784 · 191 · 199</a>
       <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ตั้งค่า<br><span class="small">สิทธิ์ GPS/กล้อง/ไมค์ · ความยินยอม · ธีม · แนะนำการปรับปรุง</span></button>
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ช่วยเหลือ</button></main>`;
@@ -103,6 +157,7 @@ const screens = {
     return header("ขอความช่วยเหลือ", "ขั้นที่ 1 จาก 3", "#D32F2F") + `<main>
       <h2>เกิดอะไรขึ้น?</h2>
       <textarea id="sosText" data-testid="sos-text" placeholder="เช่น ยายติดเตียง น้ำถึงเอว">${esc(S.sos.text)}</textarea>
+      <p class="small">🎤 แตะปุ่มไมค์บนคีย์บอร์ดเพื่อพูดแทนพิมพ์</p>
       <div class="chips">${chips.map(([k, t]) => `<button class="chip ${S.sos.shortcuts.has(k) ? "on" : ""}" data-act="chip" data-k="${k}" data-testid="chip-${k}">${t}</button>`).join("")}</div>
       <button class="btn red" data-act="sendNoInfo" data-testid="sos-send-now" ${S.busy ? "disabled" : ""}>ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)</button>
       <button class="btn outline" data-act="prepare" data-testid="sos-next" ${S.busy ? "disabled" : ""}>ใส่รายละเอียดก่อน →</button>
@@ -127,7 +182,7 @@ const screens = {
     const rescued = last?.status === "RESCUED";
     return header("สถานะเคสของฉัน", "", "#D32F2F") + `<main>
       <div class="card pri" style="background:${rescued ? "#2E7D32" : "#D32F2F"}" data-testid="case-status"><b>${fr.STATUS_TH[last?.status || "SENT"]}</b><br>ส่งเมื่อ ${new Date(a.createdAt).toLocaleTimeString("th-TH")}</div>
-      <div class="card small">ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน</div>
+      <div class="card small">ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน · ญาติ ${a.familyCount || 0} คน</div>
       ${a.rescuerCount === 0 && !last ? `<div class="card warn">ยังไม่มีผู้ช่วยเหลือในพื้นที่ — หน้านี้จะหาเพิ่มทุก 30 วินาที ${call1669}</div>` : ""}
       <div class="card"><b>ความคืบหน้า</b><ul>${[["SENT", a.createdAt], ...S.statuses.map((s) => [s.status, s.at])].map(([s, t]) => `<li>${new Date(t).toLocaleTimeString("th-TH")} ${fr.STATUS_TH[s]}</li>`).join("")}</ul></div>
       ${rescued ? `<button class="btn green" data-act="finish" data-testid="case-finish">ปิดเคส (ลบข้อมูลในเครื่อง)</button>` : `<button class="btn outline" data-act="cancelCase" data-testid="case-cancel">ยกเลิกเคส</button>`}
@@ -157,6 +212,26 @@ const screens = {
       <div class="card small">พิกัด ${lat}, ${lng} ${c.p.lat == null ? "(ตำแหน่งโดยประมาณ ≈5 กม.)" : ""}<br>อุปกรณ์: ${esc(c.p.equipment.join(" · "))}<br>${c.p.note ? "ข้อความ: " + esc(c.p.note) : ""}</div>
       <p class="small">Google จะรู้พิกัดปลายทาง และไม่รู้ว่าถนนไหนน้ำท่วม — ประเมินเส้นทางเอง</p></main>`;
   },
+  family() {
+    const me = S.familyKey; const contacts = store.get("familyContacts", []);
+    const link = me ? pairLink(me) : "";
+    const qr = me ? (() => { const q = qrcode(0, "M"); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); })() : "";
+    const alerts = S.familyAlerts || [];
+    return header("ครอบครัว & ผู้ติดต่อฉุกเฉิน", "เชื่อมกันครั้งเดียว ใช้ได้ทุกครั้งที่ขอความช่วยเหลือ", "#D32F2F") + `<main>
+      <div class="card"><b>QR ของฉัน</b><p class="small">ให้ญาติสแกนด้วยกล้องมือถือ (iPhone/iPad/Android) → เปิดเว็บนี้แล้วเชื่อมกันอัตโนมัติ · ญาติที่ใช้แอป Android สแกนจากเมนูครอบครัวในแอปได้เลย<br>เมื่อญาติกด SOS คุณจะได้รับแจ้งที่หน้านี้ (ข้อความเข้ารหัส อ่านได้เฉพาะเครื่องคุณ)</p>
+        <div class="qrbox" data-testid="family-qr">${qr}</div>
+        <button class="btn outline" data-act="copyPair" data-testid="family-copy-link">คัดลอกลิงก์เชื่อมกับญาติ</button></div>
+      <div class="card"><b>ญาติที่จะได้รับแจ้งเมื่อฉันกด SOS (${contacts.length})</b>
+        ${contacts.length ? contacts.map((c, i) => `<div class="other"><span>${esc(c.label)} <span class="small">· ${esc(c.keyId)}</span></span><button class="btn tonal" data-act="rmContact" data-i="${i}" data-testid="family-remove-${i}">ลบ</button></div>`).join("")
+          : `<p class="small">ยังไม่มี — สแกน QR ของญาติด้วยกล้องมือถือ หรือเปิดลิงก์ที่ญาติส่งมา</p>`}</div>
+      <div class="card"><b>แจ้งเตือนจากญาติ (${alerts.length})</b>
+        ${alerts.length ? alerts.map((a) => { const [lab, col] = TH_PRI[a.p.priority] || TH_PRI.HIGH; const last = a.statuses[a.statuses.length - 1];
+          return `<div class="case" style="border-left:6px solid ${col};padding-left:10px;margin:8px 0" data-testid="family-alert"><b style="color:${col}">ญาติขอความช่วยเหลือ · ${lab}</b><br>
+            <span class="small">${new Date(a.p.createdAt).toLocaleString("th-TH")} · ${fr.STATUS_TH[last?.status || "SENT"]}</span><br>
+            ${a.p.lat != null ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${a.p.lat},${a.p.lng}">ดูบนแผนที่</a>` : `<span class="small">ไม่มีพิกัด GPS</span>`}</div>`; }).join("")
+          : `<p class="small">ยังไม่มีแจ้งเตือน</p>`}</div>
+      <p class="small">การเชื่อมทำต่อหน้ากัน (สแกน QR) เพื่อกันคนแอบอ้าง · ลบญาติออกได้ทุกเมื่อ</p></main>`;
+  },
   settings() {
     const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
     const theme = store.get("theme", "system");
@@ -170,8 +245,7 @@ const screens = {
     return header("ตั้งค่า", "สิทธิ์ ความเป็นส่วนตัว การแสดงผล", col) + `<main>
       <h2>สิทธิ์ของเว็บ</h2><div class="card">
         ${perm("geolocation", "📍 ตำแหน่ง (GPS)", "ใช้ตอนกด SOS และตอนผู้ช่วยเหลือออนไลน์เท่านั้น ไม่ติดตามตลอดเวลา")}
-        ${perm("camera", "📷 กล้อง", "สแกน QR เชื่อมกับญาติ (ฟีเจอร์นี้มีในแอป Android · เว็บยังไม่ใช้)")}
-        ${perm("microphone", "🎤 ไมโครโฟน", "พูดแทนพิมพ์ (ฟีเจอร์นี้มีในแอป Android · เว็บยังไม่ใช้)")}
+        <p class="small">🎤 พูดแทนพิมพ์: แตะปุ่มไมค์บนคีย์บอร์ดของเครื่อง (เว็บไม่ขอสิทธิ์ไมค์ เพื่อไม่ส่งเสียงขึ้นเซิร์ฟเวอร์)<br>📷 เชื่อมกับญาติ: สแกน QR ด้วยแอปกล้องของเครื่อง (เว็บไม่ขอสิทธิ์กล้อง)</p>
         ${S.permHelp ? `<div class="card warn small" data-testid="perm-help">${S.permHelp}</div>` : ""}</div>
       <h2>ความยินยอมของฉัน</h2><div class="card">
         <p class="small">จำเป็น (ยินยอมแล้ว): นโยบาย · ข้อตกลง · ใช้ตำแหน่งตอน SOS<br>บันทึกเมื่อ ${c.at ? new Date(c.at).toLocaleString("th-TH") : "-"} · นโยบายเวอร์ชัน ${c.v ?? "-"}</p>
@@ -246,15 +320,18 @@ function locate() {
 
 async function send() {
   if (S.busy) return; S.busy = true; clearInterval(S.timer); render();
+  const stage = (x) => { S.stage = x; };
   try {
-    const p = S.prepared;
+    const p = S.prepared; stage("start");
     if (p.lat == null) throw new Error("ไม่มีตำแหน่ง — โทร 1669");
     const cell = fr.geohash(p.lat, p.lng);
-    const rescuers = await be.findRescuers(cell);
+    stage("findRescuers"); const rescuers = await be.findRescuers(cell);
     const archiveKey = store.get("consent")?.ARCHIVE_90D ? await be.archivePublicKey() : null;
-    const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, rescuers, archiveKey });
-    await be.publishIncident(env);
-    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), rescuerCount: rescuers.length, env });
+    stage("family"); const family = [];
+    for (const c of store.get("familyContacts", [])) if (await fr.isValidKey(c)) family.push({ keyId: c.keyId, pub: c.pub });
+    const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, rescuers, family, archiveKey });
+    stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
+    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), rescuerCount: rescuers.length, familyCount: family.length, env });
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
     watchStatus(); go("status");
   } catch (e) { toast("ส่งไม่สำเร็จ: " + (e.message || e)); }
@@ -355,8 +432,8 @@ document.addEventListener("click", async (e) => {
   if (b.tagName === "A") return;
   e.preventDefault(); e.stopPropagation();
   switch (act) {
-    case "back": return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : S.screen === "feedback" ? "settings" : S.screen === "settings" || S.screen === "about" ? (S.mode === "rescuer" ? "rescuer" : "userMenu") : "mode");
-    case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go("mode"); }
+    case "back": if (S.screen === "family") return go("userMenu"); return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : S.screen === "feedback" ? "settings" : S.screen === "settings" || S.screen === "about" ? (S.mode === "rescuer" ? "rescuer" : "userMenu") : "mode");
+    case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go(S.justPaired ? "family" : "mode"); }
     case "mode": return go("mode");
     case "userMenu": S.mode = "user"; return go("userMenu");
     case "settings": S.permHelp = ""; await readPerms(); S.update = await be.fetchAppConfig().catch(() => null); return go("settings");
@@ -365,6 +442,9 @@ document.addEventListener("click", async (e) => {
     case "checkUpdate": S.update = await be.fetchAppConfig().catch(() => null); toast(S.update ? "เว็บเป็นเวอร์ชันล่าสุด (โหลดหน้าใหม่ = อัปเดต)" : "ตรวจไม่ได้ ตรวจเน็ตแล้วลองใหม่"); return render();
     case "withdraw": if (confirm("ถอนความยินยอมทั้งหมด? จะใช้ SOS ไม่ได้จนกว่าจะยินยอมใหม่")) { store.del("consent"); store.del("draftConsent"); return go("consent"); } return;
     case "feedback": return go("feedback");
+    case "family": await ensureFamilyKey(); watchFamily(); return go("family");
+    case "copyPair": try { await navigator.clipboard.writeText(pairLink(S.familyKey)); toast("คัดลอกลิงก์แล้ว — ส่งให้ญาติเปิด"); } catch { prompt("คัดลอกลิงก์นี้:", pairLink(S.familyKey)); } return;
+    case "rmContact": { const l = store.get("familyContacts", []); const [x] = l.splice(Number(b.dataset.i), 1); store.set("familyContacts", l); toast(`ลบ "${x?.label}" แล้ว`); return render(); }
     case "feedbackAgain": S.fb = { category: "", rating: 0, message: "", contact: "", done: false }; return render();
     case "fbCat": S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.category = b.dataset.v; return render();
     case "fbStar": S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.rating = Number(b.dataset.v); return render();
@@ -413,4 +493,5 @@ window.addEventListener("beforeunload", () => {   // ปิดแท็บ = อ
   const on = store.get("rescuerOnline"); if (on) store.del("rescuerOnline");
 });
 
+if (cfg.emulator) window.__S = S;   // ทดสอบในเครื่องเท่านั้น
 start();

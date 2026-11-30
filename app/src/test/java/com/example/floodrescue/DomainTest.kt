@@ -165,3 +165,15 @@ class DomainTest {
         assertFalse("ใบรับไม่มีชื่อ", receipt.toString().contains("สมชาย"))
     }
 }
+
+class PairQrTest {
+    @org.junit.Test fun pairLink_roundTrip_andLegacy() {
+        val pub = "s707uK3eRrStCjIIryn+HJk0aJsSZ3zgGq/0FMq2nSU="
+        val link = com.example.floodrescue.ui.user.pairQrText("https://x.web.app", "Mu4a7yuiMp", pub)
+        org.junit.Assert.assertTrue(link.startsWith("https://x.web.app/#pair=Mu4a7yuiMp."))
+        org.junit.Assert.assertFalse("ลิงก์ต้องไม่มี + / =", link.substringAfter("#pair=").any { it in "+/=" })
+        org.junit.Assert.assertEquals("Mu4a7yuiMp" to pub, com.example.floodrescue.ui.user.parseFamilyQr(link))
+        org.junit.Assert.assertEquals("a" to "b", com.example.floodrescue.ui.user.parseFamilyQr("a|b"))
+        org.junit.Assert.assertNull(com.example.floodrescue.ui.user.parseFamilyQr("https://x.web.app/#pair=bad"))
+    }
+}

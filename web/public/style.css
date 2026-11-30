@@ -39,3 +39,4 @@ ul,ol{margin:6px 0;padding-left:22px}
 .btn.tonal{width:110px;padding:9px;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
 .stars{display:flex;gap:6px}.star{font-size:34px;background:none;border:0;color:#bbb;cursor:pointer;padding:0 4px}.star.on{color:#F9A825}
 .input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.qrbox{background:#fff;border-radius:12px;padding:10px;max-width:260px;margin:8px auto}.qrbox svg{width:100%;height:auto;display:block}

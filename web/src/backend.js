@@ -26,6 +26,12 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
     connectDatabaseEmulator(db, emulator.host, 9000);
   }
   const r = (p) => ref(db, p);
+  /** ฟังข้อมูลหลังล็อกอินแล้วเท่านั้น (กฎต้องการ auth) · คืนฟังก์ชันยกเลิก */
+  function listen(path, onData, onFail) {
+    let off = null, cancelled = false;
+    uid().then(() => { if (!cancelled) off = onValue(r(path), onData, onFail); }).catch(() => onFail && onFail());
+    return () => { cancelled = true; off && off(); };
+  }
   let uidCache = null;
   async function uid() {
     if (auth.currentUser) return auth.currentUser.uid;
@@ -87,7 +93,7 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
     },
     observeIncidents(cells, cb) {   // คืนฟังก์ชันยกเลิก
       const latest = {};
-      const offs = cells.map((c) => onValue(r(`incidents/${c}`), (s) => { latest[c] = s.exists() ? Object.values(s.val()) : []; emit(); }, () => { latest[c] = []; emit(); }));
+      const offs = cells.map((c) => listen(`incidents/${c}`, (s) => { latest[c] = s.exists() ? Object.values(s.val()) : []; emit(); }, () => { latest[c] = []; emit(); }));
       function emit() {
         const now = Date.now();
         cb(Object.values(latest).flat().filter((e) => e && !e.closed && now <= e.expiresAt).sort((a, b) => b.createdAt - a.createdAt));
@@ -99,11 +105,11 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       await withTimeout(set(push(r(`status/${id}`)), { ...sealed, owner: me }));
     },
     observeStatus(id, cb) {
-      return onValue(r(`status/${id}`), (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
+      return listen(`status/${id}`, (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
     },
     async clearStatus(id) { await uid(); await withTimeout(remove(r(`status/${id}`))).catch(() => {}); },
     observeFamilyInbox(keyId, cb) {
-      return onValue(r(`familyInbox/${keyId}`), (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
+      return listen(`familyInbox/${keyId}`, (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
     },
 
     // ---------- ค่าตั้ง / feedback ----------

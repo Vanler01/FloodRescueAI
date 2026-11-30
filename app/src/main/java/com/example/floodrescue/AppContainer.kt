@@ -61,6 +61,9 @@ class AppContainer(val context: Context) {
     /** มี google-services.json ตอน build = Firebase พร้อมใช้ */
     val firebaseAvailable: Boolean = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
 
+    /** ที่อยู่เว็บของโปรเจกต์ Firebase (ใช้ทำ QR ให้ iPhone/iPad สแกนแล้วเปิดเว็บ) · ไม่มี config = null */
+    val webBaseUrl: String? = runCatching { FirebaseApp.getApps(context).firstOrNull()?.options?.projectId }.getOrNull()?.let { "https://$it.web.app" }
+
     val demoBackend = DemoBackend(versionCode)
     /** เลือกตอนเปิดแอป: Firebase ถ้ามีไฟล์ตั้งค่าและผู้ใช้ไม่ได้ปิด · ไม่งั้นเดโม (เปลี่ยนในตั้งค่า มีผลเมื่อเปิดแอปใหม่) */
     val backend: Backend by lazy {
