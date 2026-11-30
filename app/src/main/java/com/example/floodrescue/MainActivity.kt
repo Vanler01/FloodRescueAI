@@ -1,26 +1,23 @@
 package com.example.floodrescue
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
-import com.example.floodrescue.data.local.FloodRescueDatabase
-import com.example.floodrescue.data.repository.RescueRepository
-import com.example.floodrescue.ui.FloodRescueAppScreen
-import com.example.floodrescue.ui.RescueViewModel
-import com.example.floodrescue.ui.RescueViewModelFactory
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.floodrescue.data.store.AppThemeId
+import com.example.floodrescue.ui.nav.AppNavigation
+import com.example.floodrescue.ui.theme.FloodTheme
+
 class MainActivity : ComponentActivity() {
-private val database by lazy { FloodRescueDatabase.getInstance(applicationContext) }
-private val repository by lazy { RescueRepository(database.rescueDao()) }
-private val viewModel: RescueViewModel by viewModels {
-RescueViewModelFactory(repository)
-}
-override fun onCreate(savedInstanceState: Bundle?) {
-super.onCreate(savedInstanceState)
-setContent {
-MaterialTheme {
-FloodRescueAppScreen(viewModel = viewModel)
-}
-}
-}
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val container = (application as FloodApp).container
+        setContent {
+            val theme by container.settings.theme.collectAsState(initial = AppThemeId.RESCUE_BLUE)
+            FloodTheme(theme) { AppNavigation() }
+        }
+    }
 }

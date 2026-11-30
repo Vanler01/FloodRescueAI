@@ -2,15 +2,32 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- ขอเฉพาะตอนกด SOS (ไม่ติดตามตลอดเวลา) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- พูดแทนพิมพ์: ถอดเสียงในเครื่องเท่านั้น -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- แจ้งครอบครัวทาง SMS: ขอตอนตั้งค่าครอบครัว ไม่ใช่ตอน SOS -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- allowBackup=false: ข้อมูลส่วนตัว/ความยินยอมต้องไม่ถูก backup ขึ้นคลาวด์ -->
     <application
-        android:allowBackup="true"
+        android:name=".FloodApp"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FloodRescue">
+        android:theme="@style/Theme.FloodRescue"
+        tools:replace="android:fullBackupContent">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -19,10 +36,8 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
-
 </manifest>

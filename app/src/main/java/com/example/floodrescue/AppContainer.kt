@@ -1,0 +1,119 @@
+package com.example.floodrescue
+
+import android.annotation.SuppressLint
+import android.app.Application
+import android.content.Context
+import android.location.Location
+import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.CancellationSignal
+import com.example.floodrescue.data.FamilyService
+import com.example.floodrescue.data.IncidentService
+import com.example.floodrescue.data.RescuerService
+import com.example.floodrescue.data.backend.Backend
+import com.example.floodrescue.data.backend.BackendMode
+import com.example.floodrescue.data.backend.DemoBackend
+import com.example.floodrescue.data.store.ConsentRepo
+import com.example.floodrescue.data.store.FamilyRepo
+import com.example.floodrescue.data.store.ProfileRepo
+import com.example.floodrescue.data.store.SecureStore
+import com.example.floodrescue.data.store.SettingsRepo
+import com.example.floodrescue.domain.ConsentGate
+import com.example.floodrescue.domain.ConsentItem
+import com.example.floodrescue.domain.ConsentRecord
+import com.example.floodrescue.domain.ExtractorChain
+import com.example.floodrescue.domain.MockCloudExtractor
+import com.example.floodrescue.domain.POLICY_VERSION
+import com.google.firebase.FirebaseApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+import kotlin.coroutines.resume
+
+class FloodApp : Application() {
+    lateinit var container: AppContainer
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
+
+/** ตัวรวมของที่ทุกหน้าจอใช้ — เรียกผ่าน `appContainer()` ใน Composable หรือ `(application as FloodApp).container` */
+class AppContainer(val context: Context) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val versionName: String = BuildConfig.VERSION_NAME
+    val versionCode: Int = BuildConfig.VERSION_CODE
+
+    val secure = SecureStore(context)
+    val settings = SettingsRepo(secure)
+    val profiles = ProfileRepo(secure)
+    val family = FamilyRepo(secure)
+    val consent = ConsentRepo(secure)
+
+    /** มี google-services.json ตอน build = Firebase พร้อมใช้ */
+    val firebaseAvailable: Boolean = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+
+    val demoBackend = DemoBackend(versionCode)
+    /** เลือกตอนเปิดแอป: Firebase ถ้ามีไฟล์ตั้งค่าและผู้ใช้ไม่ได้ปิด · ไม่งั้นเดโม (เปลี่ยนในตั้งค่า มีผลเมื่อเปิดแอปใหม่) */
+    val backend: Backend by lazy {
+        val wantFirebase = kotlinx.coroutines.runBlocking { settings.useFirebase.first() }
+        if (firebaseAvailable && wantFirebase) FirebaseBackendFactory.create(context) ?: demoBackend else demoBackend
+    }
+    val backendMode: BackendMode get() = backend.mode
+
+    val cloudExtractor = MockCloudExtractor()
+    val extractorChain = ExtractorChain(cloudExtractor)
+
+    val updates by lazy { com.example.floodrescue.data.UpdateManager({ backend }, versionCode) }
+
+    val incidents by lazy { IncidentService(backend) }
+    val rescuer by lazy { RescuerService(backend, secure.identity("rescuer")) }
+    val familyService by lazy { FamilyService(backend, secure.identity("family")) }
+
+    /** บันทึกความยินยอมครั้งใหม่ + ส่งใบรับแบบไม่มีชื่อ (ไม่สำเร็จ = เก็บในเครื่อง ส่งรอบหน้า) */
+    fun recordConsent(granted: Set<ConsentItem>) {
+        appScope.launch {
+            val clean = if (ConsentItem.AI_CLOUD_SCRUBBED !in granted) granted - ConsentItem.AI_CLOUD_FULL else granted
+            val r = ConsentRecord(POLICY_VERSION, clean, System.currentTimeMillis(), UUID.randomUUID().toString(), settings.installId())
+            consent.record(r)
+            runCatching { backend.submitConsentReceipt(r.installId, ConsentGate.receiptOf(r, versionName)) }
+        }
+    }
+
+    fun isOnline(): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /**
+     * ขอพิกัดครั้งเดียว (ต้องได้สิทธิ์ตำแหน่งแล้ว) · ไม่บันทึกลงดิสก์
+     * คืน null ถ้าไม่มี GPS/ไม่มีสิทธิ์ภายใน timeout
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun currentLocation(timeoutMs: Long = 8000): Location? = withTimeoutOrNull(timeoutMs) {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return@withTimeoutOrNull null
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        runCatching {
+            providers.firstNotNullOfOrNull { lm.getLastKnownLocation(it)?.takeIf { l -> System.currentTimeMillis() - l.time < 2 * 60_000 } }
+        }.getOrNull()?.let { return@withTimeoutOrNull it }
+        val p = providers.firstOrNull() ?: return@withTimeoutOrNull null
+        if (Build.VERSION.SDK_INT >= 30) suspendCancellableCoroutine { cont ->
+            val cancel = CancellationSignal()
+            cont.invokeOnCancellation { cancel.cancel() }
+            runCatching { lm.getCurrentLocation(p, cancel, context.mainExecutor) { cont.resume(it) } }.onFailure { cont.resume(null) }
+        } else runCatching { lm.getLastKnownLocation(p) }.getOrNull()
+    }
+}
+
+/** แยกไว้เพื่อให้แอป build ได้แม้ยังไม่มี FirebaseBackend (รอบ 3) */
+object FirebaseBackendFactory {
+    fun create(context: Context): Backend? = null
+}
