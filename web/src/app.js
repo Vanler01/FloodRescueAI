@@ -1,0 +1,307 @@
+/* FloodRescue AI — เว็บ v0.2.1 (ต่อ Firebase ตัวเดียวกับแอป Android)
+ * หน้าจอหลักเหมือนแอป: ยินยอม → เลือกโหมด (แดง ผู้ใช้ / ฟ้า ผู้ช่วยเหลือ) → SOS / สถานะ · พร้อมช่วยเหลือ / เคส / นำทาง
+ * ทุกปุ่มมี data-testid ให้บอทกดได้ (ดู BOT-GUIDE)
+ */
+import * as fr from "./frcore.js";
+import { createBackend } from "./backend.js";
+
+const VERSION = "0.2.1";
+const POLICY_VERSION = 2;
+const cfg = window.FR_CONFIG || {};
+const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: location.hostname || "127.0.0.1" } : null });
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get: (k, d = null) => { try { return JSON.parse(localStorage.getItem("fr:" + k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem("fr:" + k, JSON.stringify(v)),
+  del: (k) => localStorage.removeItem("fr:" + k),
+};
+const TH_PRI = { CRITICAL: ["วิกฤตสีแดง (ด่วนที่สุด)", "#D32F2F"], HIGH: ["เร่งด่วนสีส้ม", "#F57C00"], MEDIUM: ["เฝ้าระวังสีเหลือง", "#F9A825"], NORMAL: ["ทั่วไปสีเขียว", "#388E3C"] };
+const S = { screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, countdown: 0, timer: null, statuses: [], cases: [], offCases: null, offStatus: null, busy: false, msg: "" };
+
+// ---------------- เริ่ม ----------------
+async function start() {
+  const consent = store.get("consent");
+  const upd = await be.fetchAppConfig().catch(() => null);
+  if (upd && upd.minSupportedWeb && upd.minSupportedWeb > 21 && /^https:\/\//.test(upd.webUrl || "")) return go("force");
+  go(consent && consent.v === POLICY_VERSION ? "mode" : "consent");
+  if (store.get("activeCase")) watchStatus();
+}
+
+function go(screen) { S.screen = screen; clearInterval(S.timer); render(); window.scrollTo(0, 0); }
+function toast(m) { S.msg = m; render(); setTimeout(() => { if (S.msg === m) { S.msg = ""; render(); } }, 3500); }
+
+// ---------------- หน้าจอ ----------------
+const header = (title, sub, color, back = true) => `<header class="hd" style="background:${color}">
+  ${back ? `<button class="back" data-act="back" data-testid="back" aria-label="กลับ">←</button>` : ""}<div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div></header>`;
+const call1669 = `<a class="btn outline-red" href="tel:1669" data-testid="call-1669">📞 โทร 1669 (การแพทย์ฉุกเฉิน)</a>`;
+
+const screens = {
+  consent() {
+    const c = store.get("draftConsent", {});
+    const items = [["POLICY", "ยอมรับนโยบายความเป็นส่วนตัว", true], ["TERMS", "ยอมรับข้อตกลงการใช้งาน (ไม่แทนสายด่วน)", true], ["LOCATION_SOS", "ใช้ตำแหน่งตอนกดขอความช่วยเหลือ", true], ["ARCHIVE_90D", "เก็บบันทึกปิดผนึก 90 วัน (เลือกได้)", false]];
+    const ok = items.filter((x) => x[2]).every((x) => c[x[0]]);
+    return header("ความยินยอมของคุณ", "อ่านสรุปแล้วติ๊กทีละข้อ", "#1565C0", false) + `<main>
+      <div class="card warn">อันตรายถึงชีวิต? โทรได้เลยโดยไม่ต้องยินยอม ${call1669}</div>
+      <div class="card"><b>สรุป</b><ol class="small"><li>แอปนี้ไม่แทนสายด่วน</li><li>พิกัดและข้อมูลถูกเข้ารหัสในเครื่อง ส่งถึงผู้ช่วยเหลือใกล้คุณเท่านั้น</li><li>เคสจบหรือครบ 24 ชม. ลบ</li><li>เว็บทดสอบ: อย่าใส่ข้อมูลส่วนตัวจริง</li></ol>
+      <a href="policy.html" target="_blank">อ่านนโยบายฉบับเต็ม</a></div>
+      ${items.map(([k, t, req]) => `<label class="row card"><input type="checkbox" data-consent="${k}" data-testid="consent-${k}" ${c[k] ? "checked" : ""}> <span>${t}${req ? ' <em class="req">จำเป็น</em>' : ""}</span></label>`).join("")}
+      <button class="btn blue" data-act="consentDone" data-testid="consent-confirm" ${ok ? "" : "disabled"}>ยืนยัน</button></main>`;
+  },
+  mode() {
+    return `<header class="brand"><div class="logo">🛡️</div><div><h1>FloodRescue AI</h1><p>เลือกว่าคุณมาในฐานะอะไร</p></div></header><main>
+      <div class="modecard red" data-act="userMenu" data-testid="mode-user"><h2>👤 ผู้ใช้ทั่วไป</h2><p>ขอความช่วยเหลือ / ดูสถานะเคส</p>
+        <button class="btn white big" data-act="sos" data-testid="sos-quick">✱ SOS ขอความช่วยเหลือทันที</button></div>
+      <div class="modecard blue" data-act="rescuer" data-testid="mode-rescuer"><h2>🤝 ผู้ช่วยเหลือ</h2><p>รับเคส นำทาง อัปเดตสถานะ</p></div>
+      <p class="foot">เว็บ ${VERSION} · ${cfg.emulator ? "Firebase Emulator (ทดสอบในเครื่อง)" : "Firebase: " + esc(cfg.firebase?.projectId)} · <a href="#" data-act="about" data-testid="about">เกี่ยวกับ</a></p></main>`;
+  },
+  userMenu() {
+    const active = store.get("activeCase");
+    return header("โหมดผู้ใช้ทั่วไป", "ขอความช่วยเหลือ · ดูสถานะ", "#D32F2F") + `<main>
+      <button class="btn red big" data-act="sos" data-testid="sos">SOS ขอความช่วยเหลือ</button>
+      ${active ? `<button class="card link" data-act="status" data-testid="open-status">เคสของคุณกำลังดำเนินการ — แตะเพื่อดูสถานะ</button>` : ""}
+      <button class="card link" data-act="status" data-testid="menu-status">สถานะเคสของฉัน</button>
+      <a class="card link" href="tel:1669">เบอร์ฉุกเฉิน: 1669 · 1784 · 191 · 199</a>
+      <button class="card link" data-act="about" data-testid="menu-about">เกี่ยวกับ FloodRescue AI</button>
+      <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ช่วยเหลือ</button></main>`;
+  },
+  sos() {
+    const chips = [["elders", "ผู้สูงอายุ"], ["bedridden", "ติดเตียง"], ["children", "เด็ก"], ["disease", "โรคประจำตัว"]];
+    return header("ขอความช่วยเหลือ", "ขั้นที่ 1 จาก 3", "#D32F2F") + `<main>
+      <h2>เกิดอะไรขึ้น?</h2>
+      <textarea id="sosText" data-testid="sos-text" placeholder="เช่น ยายติดเตียง น้ำถึงเอว">${esc(S.sos.text)}</textarea>
+      <div class="chips">${chips.map(([k, t]) => `<button class="chip ${S.sos.shortcuts.has(k) ? "on" : ""}" data-act="chip" data-k="${k}" data-testid="chip-${k}">${t}</button>`).join("")}</div>
+      <button class="btn red" data-act="sendNoInfo" data-testid="sos-send-now" ${S.busy ? "disabled" : ""}>ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)</button>
+      <button class="btn outline" data-act="prepare" data-testid="sos-next" ${S.busy ? "disabled" : ""}>ใส่รายละเอียดก่อน →</button>
+      ${call1669}</main>`;
+  },
+  confirm() {
+    const p = S.prepared; const [lab, col] = TH_PRI[p.triage.priority];
+    const d = p.draft; const u = (v) => (v == null ? "ไม่ทราบ" : v);
+    return header("ตรวจก่อนส่ง", "ขั้นที่ 2 จาก 3", "#D32F2F") + `<main>
+      <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${p.triage.score}</div>
+      ${p.lat == null ? `<div class="card warn">ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ ${call1669}</div>` : ""}
+      <div class="card small">ผู้สูงอายุ ${u(d.elders)} · เด็ก ${u(d.children)} · ติดเตียง ${u(d.bedridden)} · ระดับน้ำ ${d.waterLabel || "ไม่ทราบ"}<br>ส่ง: พิกัด + สถานการณ์ (เข้ารหัส)</div>
+      <p class="count" data-testid="countdown">กำลังจะส่งใน ${S.countdown} วินาที — กด ยกเลิก ถ้าไม่ต้องการ</p>
+      <button class="btn red" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>ส่งทันที</button>
+      <div class="row2"><button class="btn outline" data-act="sos" data-testid="sos-edit">แก้ไข</button><button class="btn outline" data-act="cancelPrep" data-testid="sos-cancel">ยกเลิก</button></div>
+      ${call1669}</main>`;
+  },
+  status() {
+    const a = store.get("activeCase");
+    if (!a) return header("สถานะเคสของฉัน", "", "#D32F2F") + `<main><div class="card">ตอนนี้ไม่มีเคสที่กำลังดำเนินการ</div><button class="btn red" data-act="sos" data-testid="sos">SOS</button></main>`;
+    const last = S.statuses[S.statuses.length - 1];
+    const rescued = last?.status === "RESCUED";
+    return header("สถานะเคสของฉัน", "", "#D32F2F") + `<main>
+      <div class="card pri" style="background:${rescued ? "#2E7D32" : "#D32F2F"}" data-testid="case-status"><b>${fr.STATUS_TH[last?.status || "SENT"]}</b><br>ส่งเมื่อ ${new Date(a.createdAt).toLocaleTimeString("th-TH")}</div>
+      <div class="card small">ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน</div>
+      ${a.rescuerCount === 0 && !last ? `<div class="card warn">ยังไม่มีผู้ช่วยเหลือในพื้นที่ — หน้านี้จะหาเพิ่มทุก 30 วินาที ${call1669}</div>` : ""}
+      <div class="card"><b>ความคืบหน้า</b><ul>${[["SENT", a.createdAt], ...S.statuses.map((s) => [s.status, s.at])].map(([s, t]) => `<li>${new Date(t).toLocaleTimeString("th-TH")} ${fr.STATUS_TH[s]}</li>`).join("")}</ul></div>
+      ${rescued ? `<button class="btn green" data-act="finish" data-testid="case-finish">ปิดเคส (ลบข้อมูลในเครื่อง)</button>` : `<button class="btn outline" data-act="cancelCase" data-testid="case-cancel">ยกเลิกเคส</button>`}
+      ${call1669}</main>`;
+  },
+  rescuer() {
+    const online = store.get("rescuerOnline");
+    return header("โหมดผู้ช่วยเหลือ", online ? `ออนไลน์ · โซน ${online.cell}` : "ออฟไลน์", "#1565C0") + `<main>
+      ${!store.get("rescuerTerms") ? `<div class="card"><b>ข้อตกลงผู้ช่วยเหลือ</b><ol class="small"><li>ใช้ข้อมูลเพื่อช่วยเหลือเท่านั้น ห้ามแคป/ส่งต่อ</li><li>ส่งแค่โซนหยาบ ~5 กม. ลบเมื่อออฟไลน์</li><li>Google Maps ไม่รู้ว่าถนนไหนน้ำท่วม</li></ol>
+        <button class="btn blue" data-act="acceptTerms" data-testid="rescuer-accept-terms">ยอมรับข้อตกลง</button></div>` : `
+      <button class="btn ${online ? "outline" : "blue"} big" data-act="toggleOnline" data-testid="rescuer-toggle-online" ${S.busy ? "disabled" : ""}>${online ? "ออฟไลน์" : "พร้อมช่วยเหลือ (ออนไลน์)"}</button>
+      <h2>เคสใกล้ฉัน (${S.cases.length})</h2>
+      ${S.cases.length ? "" : `<p class="small">${online ? "ยังไม่มีเคส หน้านี้อัปเดตเอง" : "ออนไลน์ก่อนจึงจะเห็นเคส"}</p>`}
+      ${S.cases.map((c, i) => { const [lab, col] = TH_PRI[c.p.priority] || TH_PRI.HIGH; return `<button class="card case" style="border-left:8px solid ${col}" data-act="openCase" data-i="${i}" data-testid="case-${i}"><b style="color:${col}">${lab}</b> · คะแนน ${c.p.score}<br><span class="small">${fr.STATUS_TH[c.my] || ""} ${c.p.lat == null ? "· ตำแหน่งโดยประมาณ" : ""}</span></button>`; }).join("")}`}
+      <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ใช้</button></main>`;
+  },
+  caseDetail() {
+    const c = S.cases[S.caseIdx]; if (!c) return screens.rescuer();
+    const [lab, col] = TH_PRI[c.p.priority] || TH_PRI.HIGH; const d = c.p.draft; const u = (v) => (v == null ? "ไม่ทราบ" : v);
+    const lat = (c.p.lat ?? c.p.approxLat).toFixed(5), lng = (c.p.lng ?? c.p.approxLng).toFixed(5);
+    const nxt = fr.nextStatus(c.my);
+    return header("รายละเอียดเคส", "", "#1565C0") + `<main>
+      <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${c.p.score} · ผู้สูงอายุ ${u(d.elders)} · ติดเตียง ${u(d.bedridden)} · เด็ก ${u(d.children)}</div>
+      ${nxt ? `<button class="btn green" data-act="nextStatus" data-testid="rescuer-next-status" ${S.busy ? "disabled" : ""}>${fr.ACTION_TH[nxt]}</button>` : ""}
+      <a class="btn blue" target="_blank" rel="noopener" data-testid="rescuer-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" data-act="navWarn">นำทาง (Google Maps)</a>
+      <div class="card small">พิกัด ${lat}, ${lng} ${c.p.lat == null ? "(ตำแหน่งโดยประมาณ ≈5 กม.)" : ""}<br>อุปกรณ์: ${esc(c.p.equipment.join(" · "))}<br>${c.p.note ? "ข้อความ: " + esc(c.p.note) : ""}</div>
+      <p class="small">Google จะรู้พิกัดปลายทาง และไม่รู้ว่าถนนไหนน้ำท่วม — ประเมินเส้นทางเอง</p></main>`;
+  },
+  about() {
+    return header("เกี่ยวกับ FloodRescue AI", "", "#1565C0") + `<main><div class="card">
+      <p>แอปขอความช่วยเหลือช่วงน้ำท่วม มี 2 โหมดในแอปเดียว: ผู้ใช้ทั่วไป (แดง) และผู้ช่วยเหลือ (ฟ้า)</p>
+      <ol class="small"><li>กด SOS</li><li>ตัวจับคำในเครื่องช่วยกรอก (ไม่ส่งข้อความให้ AI คลาวด์ในเว็บนี้)</li><li>เข้ารหัส HPKE ในเครื่อง</li><li>ถึงผู้ช่วยเหลือใกล้คุณ</li><li>ลบเมื่อเคสจบ</li></ol>
+      <p class="small">เว็บ ${VERSION} · โครงการต่อยอดจากงาน 15.1a วิชา [course] · <a href="policy.html" target="_blank">นโยบาย</a></p></div></main>`;
+  },
+  force() {
+    return header("ต้องอัปเดตก่อนใช้งาน", "", "#D32F2F", false) + `<main><div class="card">เวอร์ชันนี้เก่าเกินไป กรุณาโหลดหน้าใหม่</div>${call1669}</main>`;
+  },
+};
+
+function render() {
+  $("#app").innerHTML = (screens[S.screen] || screens.mode)() + (S.msg ? `<div class="toast" data-testid="toast">${esc(S.msg)}</div>` : "");
+}
+
+// ---------------- การกระทำ ----------------
+async function prepare(withText) {
+  const text = withText ? ($("#sosText")?.value || "") : "";
+  S.sos.text = text;
+  let d = fr.validateDraft(fr.keywordExtract(text));
+  if (S.sos.shortcuts.has("elders")) d.elders = Math.max(d.elders || 0, 1);
+  if (S.sos.shortcuts.has("bedridden")) d.bedridden = Math.max(d.bedridden || 0, 1);
+  if (S.sos.shortcuts.has("children")) d.children = Math.max(d.children || 0, 1);
+  if (S.sos.shortcuts.has("disease") && !d.diseases.length) d.diseases = ["โรคประจำตัว (ไม่ระบุ)"];
+  const pos = await locate();
+  S.prepared = { draft: d, triage: fr.triage(d), lat: pos?.[0] ?? null, lng: pos?.[1] ?? null, note: text };
+}
+
+function locate() {
+  if (cfg.fixedLocation) return Promise.resolve(cfg.fixedLocation);          // ทดสอบ/บอท
+  if (cfg.allowLocationParam) {   // โปรเจกต์ทดสอบเท่านั้น: บอทกำหนดพิกัดผ่าน ?lat=&lng=
+    const q = new URLSearchParams(location.search), la = parseFloat(q.get("lat")), ln = parseFloat(q.get("lng"));
+    if (Number.isFinite(la) && Number.isFinite(ln)) return Promise.resolve([la, ln]);
+  }
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition((p) => res([p.coords.latitude, p.coords.longitude]), () => res(null), { timeout: 8000, maximumAge: 120000 });
+  });
+}
+
+async function send() {
+  if (S.busy) return; S.busy = true; clearInterval(S.timer); render();
+  try {
+    const p = S.prepared;
+    if (p.lat == null) throw new Error("ไม่มีตำแหน่ง — โทร 1669");
+    const cell = fr.geohash(p.lat, p.lng);
+    const rescuers = await be.findRescuers(cell);
+    const archiveKey = store.get("consent")?.ARCHIVE_90D ? await be.archivePublicKey() : null;
+    const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, rescuers, archiveKey });
+    await be.publishIncident(env);
+    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), rescuerCount: rescuers.length, env });
+    S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
+    watchStatus(); go("status");
+  } catch (e) { toast("ส่งไม่สำเร็จ: " + (e.message || e)); }
+  finally { S.busy = false; render(); }
+}
+
+function watchStatus() {
+  const a = store.get("activeCase"); if (!a) return;
+  S.offStatus?.();
+  S.offStatus = be.observeStatus(a.id, async (list) => {
+    const out = [];
+    for (const s of list) { const pt = await fr.open(s, a.caseKey); if (pt) out.push(JSON.parse(pt)); }
+    const merged = [...S.statuses, ...out].filter((x, i, arr) => arr.findIndex((y) => y.status === x.status && y.at === x.at) === i).sort((x, y) => x.at - y.at);
+    S.statuses = merged; if (S.screen === "status") render();
+  });
+  // P15: หาผู้ช่วยเหลือที่เข้ามาใหม่ทุก 30 วินาที แล้วห่อกุญแจเพิ่ม
+  clearInterval(S.refresh);
+  S.refresh = setInterval(async () => {
+    const c = store.get("activeCase"); if (!c || !c.cell) return;
+    const fresh = (await be.findRescuers(c.cell).catch(() => [])).filter((r) => !c.recipientIds.includes(r.keyId));
+    if (!fresh.length) return;
+    const wrapped = {}; for (const r of fresh) wrapped[r.keyId] = await fr.wrapDek(fr.unb64(c.dek), r);
+    await be.addRecipients(c.cell, c.id, wrapped).catch(() => {});
+    c.recipientIds.push(...Object.keys(wrapped)); c.rescuerCount += fresh.length; store.set("activeCase", c);
+    toast(`เพิ่มผู้ช่วยเหลือแล้ว ${fresh.length} คน`);
+  }, 30000);
+}
+
+async function finishCase(cancel) {
+  const a = store.get("activeCase"); if (!a) return;
+  try {
+    if (cancel) {
+      await be.postStatus(a.id, await fr.seal(JSON.stringify({ status: "CANCELLED", at: Date.now(), by: "user", note: "" }), [fr.publicOf(a.caseKey)]));
+      await be.closeIncident(a.cell, a.id);
+    }
+    await be.clearStatus(a.id);
+  } catch { toast("ปิดเคสในเครื่องแล้ว แต่ยังแจ้งเซิร์ฟเวอร์ไม่ได้"); }
+  S.offStatus?.(); clearInterval(S.refresh); store.del("activeCase"); S.statuses = []; go("status");
+}
+
+async function rescuerIdentity() {
+  let id = store.get("rescuerKey");
+  if (!id) { id = await fr.newIdentity(); store.set("rescuerKey", id); }
+  return id;
+}
+
+async function toggleOnline() {
+  if (S.busy) return; S.busy = true; render();
+  try {
+    const id = await rescuerIdentity();
+    const on = store.get("rescuerOnline");
+    if (on) {
+      S.offCases?.(); S.cases = [];
+      await be.setRescuerPresence(on.cell, fr.publicOf(id), false); store.del("rescuerOnline");
+    } else {
+      const pos = await locate(); if (!pos) throw new Error("ไม่พบตำแหน่ง เปิด GPS แล้วลองใหม่");
+      await be.selfRegisterRescuer().catch(() => {});   // โปรเจกต์ทดสอบเท่านั้น (จริง: ผู้ดูแลเพิ่ม allowlist)
+      const cell = fr.geohash(pos[0], pos[1]);
+      await be.setRescuerPresence(cell, fr.publicOf(id), true);
+      store.set("rescuerOnline", { cell });
+      listenCases(cell, id);
+    }
+  } catch (e) { toast("ทำไม่สำเร็จ: " + (e.message || e)); }
+  finally { S.busy = false; render(); }
+}
+
+function listenCases(cell, id) {
+  S.offCases?.();
+  const mine = store.get("rescuerStatus", {});
+  S.offCases = be.observeIncidents(fr.neighbors9(cell), async (list) => {
+    const out = [];
+    for (const env of list) {
+      const pt = await fr.open(env.sealed, id); if (!pt) continue;
+      try { out.push({ env, p: JSON.parse(pt), my: mine[env.id] || "SENT" }); } catch { /* ซองเสีย = ข้าม */ }
+    }
+    S.cases = out.sort((a, b) => b.p.score - a.p.score);
+    if (S.screen === "rescuer" || S.screen === "caseDetail") render();
+  });
+}
+
+async function nextStatus() {
+  const c = S.cases[S.caseIdx]; if (!c || S.busy) return;
+  const nxt = fr.nextStatus(c.my); if (!nxt) return;
+  S.busy = true; render();
+  try {
+    const id = await rescuerIdentity();
+    await be.postStatus(c.env.id, await fr.seal(JSON.stringify({ status: nxt, at: Date.now(), by: id.keyId, note: "" }), c.p.reply));
+    const mine = store.get("rescuerStatus", {}); mine[c.env.id] = nxt; store.set("rescuerStatus", mine); c.my = nxt;
+    if (nxt === "RESCUED") { await be.closeIncident(c.env.cell, c.env.id); toast("ปิดเคสแล้ว — ลบข้อมูลเคสออกจากเครื่อง"); go("rescuer"); }
+  } catch (e) { toast("ส่งไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่"); }
+  finally { S.busy = false; render(); }
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (b.tagName === "A" && act === "navWarn") { if (!store.get("navWarned")) { if (!confirm("Google จะรู้พิกัดปลายทาง และไม่รู้ว่าถนนไหนน้ำท่วม\nไปต่อ?")) e.preventDefault(); else store.set("navWarned", true); } return; }
+  if (b.tagName === "A") return;
+  e.preventDefault(); e.stopPropagation();
+  switch (act) {
+    case "back": return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : "mode");
+    case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go("mode"); }
+    case "mode": return go("mode");
+    case "userMenu": return go("userMenu");
+    case "rescuer": { const on = store.get("rescuerOnline"); if (on && !S.offCases) listenCases(on.cell, await rescuerIdentity()); return go("rescuer"); }
+    case "about": return go("about");
+    case "status": return go("status");
+    case "sos": return go("sos");
+    case "chip": { S.sos.text = $("#sosText")?.value || S.sos.text; const k = b.dataset.k; S.sos.shortcuts.has(k) ? S.sos.shortcuts.delete(k) : S.sos.shortcuts.add(k); return render(); }
+    case "sendNoInfo": S.busy = true; render(); await prepare(false); S.busy = false; return send();
+    case "prepare": S.busy = true; render(); await prepare(true); S.busy = false; S.countdown = 5; go("confirm");
+      S.timer = setInterval(() => { if (S.screen !== "confirm") return clearInterval(S.timer); S.countdown--; if (S.countdown <= 0) { clearInterval(S.timer); send(); } else render(); }, 1000); return;
+    case "send": return send();
+    case "cancelPrep": return go("userMenu");
+    case "cancelCase": if (confirm("ยกเลิกเคสนี้?")) return finishCase(true); return;
+    case "finish": return finishCase(false);
+    case "acceptTerms": store.set("rescuerTerms", true); return render();
+    case "toggleOnline": return toggleOnline();
+    case "openCase": S.caseIdx = Number(b.dataset.i); return go("caseDetail");
+    case "nextStatus": return nextStatus();
+  }
+});
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset.consent; if (!k) return;
+  const c = store.get("draftConsent", {}); c[k] = e.target.checked; store.set("draftConsent", c); render();
+});
+window.addEventListener("beforeunload", () => {   // ปิดแท็บ = ออฟไลน์ (onDisconnect ลบตำแหน่งอีกชั้น)
+  const on = store.get("rescuerOnline"); if (on) store.del("rescuerOnline");
+});
+
+start();

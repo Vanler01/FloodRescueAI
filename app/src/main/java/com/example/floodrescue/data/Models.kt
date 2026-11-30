@@ -18,7 +18,7 @@ data class Envelope(
     val casePub: RecipientKey,        // กุญแจชั่วคราวของเคส ใช้เข้ารหัสสถานะตอบกลับ
     val sealed: Sealed,
     val closed: Boolean = false,
-    val env: Int = 1,
+    val env: Int = com.example.floodrescue.data.crypto.CryptoBox.ENV_VERSION,
     val schema: String = "incident/1",
     val suite: String = com.example.floodrescue.data.crypto.CryptoBox.SUITE,
 ) {

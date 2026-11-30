@@ -32,3 +32,11 @@ service-account*.json
 
 # APK (ไฟล์ใหญ่ — ส่งผ่านช่องทางอื่น)
 apk/
+
+# web (v0.2.1)
+web/node_modules/
+web/public/config.js
+web/bots/results/
+web/bots/firebase-config.json
+.firebase/
+*-debug.log

@@ -64,7 +64,7 @@ class SecureStore(private val context: Context) {
     /** กุญแจระยะยาว (ผู้ช่วยเหลือ / ครอบครัว) — Tink keyset ห่อด้วย Keystore */
     fun identity(name: String): Identity = Identity(
         AndroidKeysetManager.Builder()
-            .withSharedPref(context, "fr_id_$name", "fr_keys")
+            .withSharedPref(context, "fr_id2_$name", "fr_keys")   // id2 = กุญแจ HPKE ดิบ (ซองเวอร์ชัน 2)
             .withKeyTemplate(CryptoBox.template())
             .withMasterKeyUri(MASTER_KEY)
             .build().keysetHandle,

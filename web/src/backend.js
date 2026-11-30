@@ -1,0 +1,118 @@
+/* ชั้นเชื่อม Firebase ฝั่งเว็บ/บอท — ผังข้อมูลเดียวกับ app/.../data/backend/FirebaseBackend.kt
+ * /rescuers/{cell}/{keyId} · /incidents/{cell}/{id} · /status/{id}/{push} · /familyInbox/{keyId}/{id}
+ * /appConfig/android · /config/selfRegister (โปรเจกต์ทดสอบเท่านั้น) · /feedback · /consentReceipts
+ */
+import { initializeApp, deleteApp } from "firebase/app";
+import { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
+import {
+  getDatabase, ref, get, set, update, push, remove, onValue, onDisconnect, serverTimestamp, connectDatabaseEmulator,
+} from "firebase/database";
+import { neighbors9 } from "./frcore.js";
+
+const withTimeout = (p, ms = 10000, what = "timeout") =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
+
+/**
+ * @param config  firebaseConfig ของเว็บ (จาก Firebase console) — ไม่ใช่ความลับ แต่ใส่ไว้ใน config.js เท่านั้น
+ * @param name    ชื่อ app instance (บอทแต่ละตัวต้องไม่ซ้ำ)
+ * @param emulator { host } ถ้าทดสอบกับ Firebase Emulator ในเครื่อง
+ */
+export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
+  const app = initializeApp(config, name);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  if (emulator) {
+    connectAuthEmulator(auth, `http://${emulator.host}:9099`, { disableWarnings: true });
+    connectDatabaseEmulator(db, emulator.host, 9000);
+  }
+  const r = (p) => ref(db, p);
+  let uidCache = null;
+  async function uid() {
+    if (auth.currentUser) return auth.currentUser.uid;
+    const c = await withTimeout(signInAnonymously(auth), 10000, "sign-in timeout");
+    uidCache = c.user.uid;
+    return uidCache;
+  }
+
+  return {
+    mode: "firebase",
+    uid,
+    async close() { await deleteApp(app); },
+
+    // ---------- ผู้ช่วยเหลือ ----------
+    async findRescuers(cell) {
+      await uid();
+      const now = Date.now();
+      const snaps = await Promise.all(neighbors9(cell).map((c) => withTimeout(get(r(`rescuers/${c}`)), 6000).catch(() => null)));
+      const out = [];
+      for (const s of snaps) if (s && s.exists()) for (const v of Object.values(s.val())) {
+        if (v && v.keyId && v.pub && now - (v.seenAt || 0) <= 30 * 60e3) out.push(v);
+      }
+      out.sort((a, b) => b.seenAt - a.seenAt);
+      return out.filter((v, i, a) => a.findIndex((x) => x.keyId === v.keyId) === i).slice(0, 30).map((v) => ({ keyId: v.keyId, pub: v.pub }));
+    },
+    async selfRegisterRescuer() {   // โปรเจกต์ทดสอบที่เปิด /config/selfRegister เท่านั้น
+      const me = await uid();
+      await withTimeout(set(r(`rescuerAllowlist/${me}`), true));
+    },
+    async setRescuerPresence(cell, key, online) {
+      const me = await uid();
+      const p = r(`rescuers/${cell}/${key.keyId}`);
+      if (online) {
+        await onDisconnect(p).remove();
+        await withTimeout(set(p, { keyId: key.keyId, pub: key.pub, uid: me, seenAt: serverTimestamp() }));
+      } else await withTimeout(remove(p)).catch(() => {});
+    },
+
+    // ---------- เคส ----------
+    async publishIncident(env, familyKeyIds = []) {
+      const me = await uid();
+      const data = { ...env, owner: me };
+      const updates = {};
+      if (env.cell) updates[`incidents/${env.cell}/${env.id}`] = data;
+      for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${env.id}`] = data;
+      if (!Object.keys(updates).length) throw new Error("no destination");
+      await withTimeout(update(ref(db), updates));
+    },
+    async addRecipients(cell, id, wrapped) {
+      await uid();
+      const updates = {};
+      for (const [k, v] of Object.entries(wrapped)) updates[`incidents/${cell}/${id}/sealed/recipients/${k}`] = v;
+      await withTimeout(update(ref(db), updates));
+    },
+    async closeIncident(cell, id, known = null) {
+      await uid();
+      if (!cell) return;
+      await withTimeout(update(ref(db), { [`incidents/${cell}/${id}`]: null }));
+    },
+    observeIncidents(cells, cb) {   // คืนฟังก์ชันยกเลิก
+      const latest = {};
+      const offs = cells.map((c) => onValue(r(`incidents/${c}`), (s) => { latest[c] = s.exists() ? Object.values(s.val()) : []; emit(); }, () => { latest[c] = []; emit(); }));
+      function emit() {
+        const now = Date.now();
+        cb(Object.values(latest).flat().filter((e) => e && !e.closed && now <= e.expiresAt).sort((a, b) => b.createdAt - a.createdAt));
+      }
+      return () => offs.forEach((off) => off());
+    },
+    async postStatus(id, sealed) {
+      const me = await uid();
+      await withTimeout(set(push(r(`status/${id}`)), { ...sealed, owner: me }));
+    },
+    observeStatus(id, cb) {
+      return onValue(r(`status/${id}`), (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
+    },
+    async clearStatus(id) { await uid(); await withTimeout(remove(r(`status/${id}`))).catch(() => {}); },
+    observeFamilyInbox(keyId, cb) {
+      return onValue(r(`familyInbox/${keyId}`), (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
+    },
+
+    // ---------- ค่าตั้ง / feedback ----------
+    async fetchAppConfig() { try { const s = await withTimeout(get(r("appConfig/android")), 6000); return s.exists() ? s.val() : null; } catch { return null; } },
+    async archivePublicKey() { try { await uid(); const s = await withTimeout(get(r("config/archivePub")), 6000); return s.exists() ? { keyId: "archive-v1", pub: s.val().pub } : null; } catch { return null; } },
+    async submitFeedback(fb) {
+      await uid();
+      await withTimeout(set(push(r("feedback")), { ...fb, at: serverTimestamp() }));
+      return true;
+    },
+  };
+}

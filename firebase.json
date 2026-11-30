@@ -1,0 +1,18 @@
+{
+  "database": { "rules": "firebase/database.rules.json" },
+  "hosting": {
+    "public": "web/public",
+    "ignore": ["**/.*"],
+    "headers": [{ "source": "**", "headers": [
+      { "key": "Cache-Control", "value": "no-cache" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app http://127.0.0.1:9000 ws://127.0.0.1:9000 http://127.0.0.1:9099; frame-ancestors 'none'" }
+    ]}]
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "database": { "port": 9000 },
+    "hosting": { "port": 5050 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

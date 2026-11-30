@@ -43,7 +43,7 @@ class DemoBackend(
 
     /** ค่าจำลองจาก server สำหรับทดสอบการอัปเดต (ตั้งได้จากหน้าตั้งค่าในโหมดเดโม) */
     var appConfig = AppConfig(
-        latestVersionName = "0.2.0", latestVersionCode = versionCode, minSupportedVersionCode = 1,
+        latestVersionName = "0.2.1", latestVersionCode = versionCode, minSupportedVersionCode = 1,
         criticalVersionCode = 0, changelog = "เวอร์ชันแรกของแอป Android: 2 โหมด ผู้ใช้/ผู้ช่วยเหลือ",
     )
 

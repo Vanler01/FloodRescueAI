@@ -1,0 +1,16 @@
+{
+  "name": "floodrescue-web",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "description": "FloodRescue AI web client + test bots (talks to the same Firebase as the Android app)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bots": "node bots/run-bots.js"
+  },
+  "dependencies": {
+    "@hpke/core": "^1.7.5",
+    "@hpke/dhkem-x25519": "^1.6.4",
+    "firebase": "^11.10.0"
+  }
+}
