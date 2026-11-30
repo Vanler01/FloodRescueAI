@@ -1,0 +1,16 @@
+{
+  "appConfig": {
+    "android": {
+      "latestVersionName": "0.2.1",
+      "latestVersionCode": 3,
+      "minSupportedVersionCode": 3,
+      "criticalVersionCode": 0,
+      "criticalMessage": "",
+      "downloadUrl": "",
+      "changelog": "0.2.1: ซองเวอร์ชัน 2 ใช้ร่วมกับเว็บได้ · แอปเดียว 2 โหมด (ผู้ใช้ทั่วไป / ผู้ช่วยเหลือ)"
+    }
+  },
+  "config": {
+    "selfRegister": true
+  }
+}
