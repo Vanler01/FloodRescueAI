@@ -17,6 +17,7 @@ import com.example.floodrescue.ui.consent.MyConsentScreen
 import com.example.floodrescue.ui.feedback.FeedbackScreen
 import com.example.floodrescue.ui.onboarding.ConsentScreen
 import com.example.floodrescue.ui.onboarding.ModeChooserScreen
+import com.example.floodrescue.ui.onboarding.PermissionsOnboardingScreen
 import com.example.floodrescue.ui.onboarding.SplashScreen
 import com.example.floodrescue.ui.rescuer.RescuerCaseDetailScreen
 import com.example.floodrescue.ui.rescuer.RescuerCasesScreen
@@ -62,6 +63,7 @@ fun AppNavigation(nav: NavHostController = rememberNavController()) {
         // worker A
         composable(Routes.SPLASH) { SplashScreen(nav) }
         composable(Routes.CONSENT) { ConsentScreen(nav) }
+        composable(Routes.PERMISSIONS) { PermissionsOnboardingScreen(nav) }
         composable(Routes.MODE) { ModeChooserScreen(nav) }
         composable(Routes.MY_CONSENT) { MyConsentScreen(nav) }
         // worker B

@@ -143,7 +143,7 @@ fun ConsentScreen(nav: NavController) {
         ) { Text("ยอมรับที่จำเป็นทั้งหมด", style = MaterialTheme.typography.titleMedium) }
         BigButton("ยืนยัน", color = ModeColors.Ok, enabled = scrolledToEnd && allRequired) {
             c.recordConsent(checked)
-            nav.goClear(Routes.MODE)
+            nav.goClear(Routes.PERMISSIONS)
         }
         if (!allRequired) Text("ต้องติ๊กข้อ \"จำเป็น\" ให้ครบก่อนจึงจะยืนยันได้", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))

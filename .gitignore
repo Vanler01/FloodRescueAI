@@ -35,6 +35,7 @@ apk/
 
 # web (v0.2.1)
 web/node_modules/
+tools/node_modules/
 web/public/config.js
 web/bots/results/
 web/bots/firebase-config.json

@@ -1,0 +1,9 @@
+{
+  "name": "floodrescue-tools",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Server-side maintenance scripts (retention dry-run). Runs in GitHub Actions with a service account; never shipped to users.",
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

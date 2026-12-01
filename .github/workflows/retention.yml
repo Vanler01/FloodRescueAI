@@ -1,0 +1,42 @@
+name: retention
+# Hourly retention scan. DRY-RUN ONLY: counts what would be deleted, deletes nothing.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retention
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Install
+        working-directory: tools
+        run: npm ci
+      - name: Retention (dry-run, count only)
+        working-directory: tools
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
+        run: node retention.js
+      # To actually delete, the maintainer replaces the step above with this one (both switches are required):
+      # - name: Retention (DELETE)
+      #   working-directory: tools
+      #   env:
+      #     FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      #     FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
+      #     RETENTION_DELETE: "1"
+      #   run: node retention.js --delete

@@ -5,6 +5,7 @@ object Routes {
     const val SPLASH = "splash"
     const val CONSENT = "consent"            // หน้ายินยอมแบบแอปธนาคาร (ครั้งแรก / นโยบายเปลี่ยน)
     const val MODE = "mode"                  // เลือกโหมด: การ์ดแดงผู้ใช้ / การ์ดฟ้าผู้ช่วยเหลือ
+    const val PERMISSIONS = "permissions"    // ขอสิทธิ์แบบแอปธนาคาร (หลังยินยอม แสดงครั้งเดียว)
     const val FORCE_UPDATE = "force_update"
 
     // โหมดผู้ใช้
