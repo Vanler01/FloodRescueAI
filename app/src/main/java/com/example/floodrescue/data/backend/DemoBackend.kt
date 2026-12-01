@@ -95,6 +95,8 @@ class DemoBackend(
 
     override fun observeStatus(incidentId: String): Flow<List<Sealed>> = db.map { it.status[incidentId].orEmpty() }
 
+    override suspend fun markStatus(incidentId: String, familyKeyIds: List<String>, closedAt: Long?, expiresAt: Long) = Unit   // โหมดเดโม: ไม่มีกฎสิทธิ์ให้ป้องกัน
+
     override suspend fun clearStatus(incidentId: String) = db.update { it.copy(status = it.status - incidentId) }
 
     override fun observeFamilyInbox(familyKeyId: String): Flow<List<Envelope>> = db.map { d ->

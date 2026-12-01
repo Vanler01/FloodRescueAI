@@ -45,7 +45,11 @@
     "status": {
       "$id": {
         ".read": "auth != null",
-        ".write": "auth != null && !newData.exists()",
+        ".write": "auth != null && !newData.exists() && (!data.child('_meta').exists() || data.child('_meta/owner').val() === auth.uid || root.child('rescuerAllowlist').child(auth.uid).val() === true || (data.child('_meta/closedAt').isNumber() && data.child('_meta/expiresAt').val() < now))",
+        "_meta": {
+          ".write": "auth != null && (!data.exists() || data.child('owner').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['owner','expiresAt']) && newData.child('owner').val() === auth.uid && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() <= now + 90000000 && (!newData.child('closedAt').exists() || newData.child('closedAt').isNumber())"
+        },
         "$sid": {
           ".write": "auth != null && !data.exists()",
           ".validate": "newData.hasChildren(['iv','ct','recipients']) && newData.child('ct').isString() && newData.child('ct').val().length < 20000"

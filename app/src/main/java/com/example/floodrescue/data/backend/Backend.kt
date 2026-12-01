@@ -34,6 +34,12 @@ interface Backend {
     fun observeStatus(incidentId: String): Flow<List<Sealed>>
     /** ลบซองสถานะของเคส — เรียกเมื่อผู้ขอความช่วยเหลือปิดเคสแล้ว (ปิดเคสฝั่งผู้ช่วยเหลือไม่ลบ เพื่อให้สถานะไปถึงผู้ใช้ก่อน) */
     suspend fun clearStatus(incidentId: String)
+    /**
+     * v0.3.0 (ข้อ a/d): ผู้ใช้ปิดเคส → ไม่ลบสถานะทันที ครอบครัวยังเห็น "จบแล้ว" อีก 24 ชม.
+     * เขียน status/{id}/_meta {owner, closedAt?, expiresAt} — กฎ: ลบได้เฉพาะเจ้าของ/ผู้ช่วยเหลือ allowlist/หลังหมดอายุ
+     * closedAt = null → แค่จองความเป็นเจ้าของ (เรียกหลังส่งเคสสำเร็จ ไม่อยู่ในเส้นทางส่ง)
+     */
+    suspend fun markStatus(incidentId: String, familyKeyIds: List<String>, closedAt: Long?, expiresAt: Long)
 
     fun observeFamilyInbox(familyKeyId: String): Flow<List<Envelope>>
 

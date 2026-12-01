@@ -183,6 +183,14 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         awaitClose { ref.removeEventListener(l) }
     }
 
+    override suspend fun markStatus(incidentId: String, familyKeyIds: List<String>, closedAt: Long?, expiresAt: Long) {
+        val me = uid()
+        val updates = HashMap<String, Any?>()
+        updates["status/$incidentId/_meta"] = hashMapOf<String, Any?>("owner" to me, "closedAt" to closedAt, "expiresAt" to expiresAt)
+        if (closedAt != null) familyKeyIds.filter { k -> k.none { it in ".#$[]/" } }.forEach { updates["familyInbox/$it/$incidentId/expiresAt"] = expiresAt }
+        root.updateChildren(updates).awaitW()
+    }
+
     override suspend fun clearStatus(incidentId: String) {
         runCatching { uid(); root.child("status").child(incidentId).removeValue().awaitW() }
     }

@@ -98,6 +98,7 @@ class IncidentService(
         val c = ActiveCase(id, cell, now, payload, caseKey, dek, sealed.recipients.keys, rescuers.size, goodFamily.size, archiveKey != null, env)
         _active.value = c
         persist(c)
+        scope?.launch { runCatching { backend.markStatus(id, emptyList(), null, env.expiresAt) } }   // v0.3.0 (ข้อ d): จองความเป็นเจ้าของสถานะ · ไม่อยู่ในเส้นทางส่ง
         c
     }
 
@@ -134,16 +135,22 @@ class IncidentService(
         val ok = runCatching {
             backend.postStatus(c.id, CryptoBox.seal(Json.status(StatusUpdate(CaseStatus.CANCELLED, clock(), "user")).toString().toByteArray(), c.payload.reply))
             backend.closeIncident(c.cell, c.id, keepForArchive = c.archived, known = c.envelope)
-            backend.clearStatus(c.id)
         }.isSuccess
         finish()
         return ok
     }
 
-    /** เคสจบ: ลบซองสถานะบน server · ทิ้งกุญแจเคส DEK และสำเนาในเครื่อง */
+    /** ครอบครัวที่ได้รับเคสนี้ (ไม่รวมกุญแจเคสและคลัง) */
+    private fun familyIds(c: ActiveCase) = c.payload.reply.map { it.keyId }.filter { it != c.envelope.casePub.keyId && it != ARCHIVE_KEY_ID }
+
+    /**
+     * เคสจบ: ทิ้งกุญแจเคส DEK และสำเนาในเครื่อง · v0.3.0: ซองสถานะ **ไม่ลบทันที** — ครอบครัวเห็นสถานะสุดท้ายอีก 24 ชม.
+     * (ติดป้าย _meta ให้หมดอายุ แล้วตัวลบตามเวลา/เครื่องครอบครัวลบภายหลัง)
+     */
     fun finish() {
         val c = _active.value ?: return
-        scope?.launch { runCatching { backend.clearStatus(c.id) }; runCatching { store?.clear() } }
+        val now = clock()
+        scope?.launch { runCatching { backend.markStatus(c.id, familyIds(c), now, now + CASE_TTL_MS) }; runCatching { store?.clear() } }
         c.dek.fill(0)
         seen.value = emptyList()
         _active.value = null
@@ -175,8 +182,7 @@ class IncidentService(
         val now = clock()
         if (c.envelope.expiresAt - now > EXTEND_WHEN_LEFT_MS) return false
         val exp = now + CASE_TTL_MS
-        val fam = c.payload.reply.map { it.keyId }.filter { it != c.envelope.casePub.keyId && it != ARCHIVE_KEY_ID }
-        backend.extendIncident(c.cell, c.id, fam, exp)
+        backend.extendIncident(c.cell, c.id, familyIds(c), exp)
         val n = c.copyWith(c.recipientIds, c.rescuerCount, c.envelope.copy(expiresAt = exp))
         _active.value = n
         persist(n)

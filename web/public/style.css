@@ -59,3 +59,7 @@ ul,ol{margin:6px 0;padding-left:22px}
 .cf-text{font-size:1.15rem;font-weight:600;white-space:pre-wrap;word-break:break-word}
 .cf-hz{color:#D32F2F;font-weight:700}
 .modal .linkbtn{color:inherit;text-decoration:underline;padding:0 4px}
+
+/* v0.3.0: ป้าย "จบแล้ว" ฝั่งครอบครัว */
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#E8F5E9;color:#1B5E20;font-size:.85em;font-weight:600}
+@media (prefers-color-scheme:dark){.badge{background:#1B5E20;color:#E8F5E9}}

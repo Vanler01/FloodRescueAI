@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -368,11 +369,16 @@ private fun NoLocationCard(hasSmsNumbers: Boolean, smsNote: String?, onSms: () -
 
 @Composable
 private fun StepDots(step: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("1 เล่าเหตุการณ์", "2 ยืนยัน", "3 ส่ง").forEachIndexed { i, label ->
+    // v0.3.0: วงกลมเลข + ป้ายสั้นใต้วง บรรทัดเดียว (เดิมป้ายยาวในแถบ ตัดบรรทัดบนจอแคบ/ตัวอักษรใหญ่)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+        listOf("เล่า", "ตรวจ", "ส่ง").forEachIndexed { i, label ->
             val on = i + 1 <= step
-            Box(Modifier.weight(1f).background(if (on) ModeColors.User else MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(32.dp).background(if (on) ModeColors.User else MaterialTheme.colorScheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", color = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                }
+                Text(label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

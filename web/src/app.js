@@ -288,7 +288,8 @@ const screens = {
     const me = S.familyKey; const contacts = store.get("familyContacts", []);
     const link = me ? pairLink(me) : "";
     const qr = me ? (() => { const q = qrcode(0, "M"); q.addData(link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); })() : "";
-    const alerts = S.familyAlerts || [];
+    const acked = new Set(store.get("familyAcked", []));
+    const alerts = (S.familyAlerts || []).filter((a) => !acked.has(a.id));
     return header("ครอบครัว & ผู้ติดต่อฉุกเฉิน", "เชื่อมกันครั้งเดียว ใช้ได้ทุกครั้งที่ขอความช่วยเหลือ", "#D32F2F") + `<main>
       <div class="card"><b>QR ของฉัน</b><p class="small">ให้ญาติสแกนด้วยกล้องมือถือ (iPhone/iPad/Android) → เปิดเว็บนี้แล้วเชื่อมกันอัตโนมัติ · ญาติที่ใช้แอป Android สแกนจากเมนูครอบครัวในแอปได้เลย<br>เมื่อญาติกด SOS คุณจะได้รับแจ้งที่หน้านี้ (ข้อความเข้ารหัส อ่านได้เฉพาะเครื่องคุณ)</p>
         <div class="qrbox" data-testid="family-qr">${qr}</div>
@@ -298,8 +299,10 @@ const screens = {
           : `<p class="small">ยังไม่มี — สแกน QR ของญาติด้วยกล้องมือถือ หรือเปิดลิงก์ที่ญาติส่งมา</p>`}</div>
       <div class="card"><b>แจ้งเตือนจากญาติ (${alerts.length})</b>
         ${alerts.length ? alerts.map((a) => { const [lab, col] = TH_PRI[a.p.priority] || TH_PRI.HIGH; const last = a.statuses[a.statuses.length - 1];
-          return `<div class="case" style="border-left:6px solid ${col};padding-left:10px;margin:8px 0" data-testid="family-alert"><b style="color:${col}">ญาติขอความช่วยเหลือ · ${lab}</b><br>
-            <span class="small">${new Date(a.p.createdAt).toLocaleString("th-TH")} · ${fr.STATUS_TH[last?.status || "SENT"]}</span><br>
+          const done = last && (last.status === "RESCUED" || last.status === "CANCELLED");   // v0.3.0 ข้อ a: เห็นสถานะสุดท้ายหลังญาติปิดเคส
+          return `<div class="case" style="border-left:6px solid ${col};padding-left:10px;margin:8px 0" data-testid="family-alert"><b style="color:${col}">ญาติขอความช่วยเหลือ · ${lab}</b>${done ? ` <span class="badge" data-testid="family-done">✅ จบแล้ว</span>` : ""}<br>
+            <span class="small">${new Date(a.p.createdAt).toLocaleString("th-TH")} · ${fr.STATUS_TH[last?.status || "SENT"]}${last ? ` (${new Date(last.at).toLocaleTimeString("th-TH")})` : ""}</span><br>
+            ${done ? `<button class="btn tonal" data-act="ackAlert" data-id="${esc(a.id)}" data-testid="family-ack">รับทราบ (ซ่อน)</button><br>` : ""}
             ${a.p.lat != null ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${a.p.lat},${a.p.lng}">ดูบนแผนที่</a>` : `<span class="small">ไม่มีพิกัด GPS</span>`}</div>`; }).join("")
           : `<p class="small">ยังไม่มีแจ้งเตือน</p>`}</div>
       <p class="small">การเชื่อมทำต่อหน้ากัน (สแกน QR) เพื่อกันคนแอบอ้าง · ลบญาติออกได้ทุกเมื่อ</p></main>`;
@@ -410,6 +413,7 @@ async function send() {
     const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, profile: p.profile || {}, rescuers, family, archiveKey });
     stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
     store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
+    be.markStatus(env.id, [], null, env.expiresAt).catch(() => {});   // v0.3.0 (ข้อ d): จองความเป็นเจ้าของสถานะ · ไม่รอ ไม่อยู่ในเส้นทางส่ง
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
     watchStatus(); go("status");
   } catch (e) {
@@ -455,7 +459,8 @@ async function finishCase(cancel) {
       await be.postStatus(a.id, await fr.seal(JSON.stringify({ status: "CANCELLED", at: Date.now(), by: "user", note: "" }), [fr.publicOf(a.caseKey)]));
       await be.closeIncident(a.cell, a.id);
     }
-    await be.clearStatus(a.id);
+    const now = Date.now();
+    await be.markStatus(a.id, a.familyIds || [], now, now + 24 * 3600_000);   // v0.3.0: ครอบครัวยังเห็นสถานะสุดท้าย 24 ชม.
   } catch { toast("ปิดเคสในเครื่องแล้ว แต่ยังแจ้งเซิร์ฟเวอร์ไม่ได้"); }
   S.offStatus?.(); clearInterval(S.refresh); store.del("activeCase"); S.statuses = []; go("status");
 }
@@ -533,6 +538,7 @@ document.addEventListener("click", async (e) => {
     case "feedback": return go("feedback");
     case "family": await ensureFamilyKey(); watchFamily(); return go("family");
     case "copyPair": try { await navigator.clipboard.writeText(pairLink(S.familyKey)); toast("คัดลอกลิงก์แล้ว — ส่งให้ญาติเปิด"); } catch { prompt("คัดลอกลิงก์นี้:", pairLink(S.familyKey)); } return;
+    case "ackAlert": { store.set("familyAcked", [...new Set([...store.get("familyAcked", []), b.dataset.id])].slice(-200)); return render(); }
     case "rmContact": { const l = store.get("familyContacts", []); const [x] = l.splice(Number(b.dataset.i), 1); store.set("familyContacts", l); toast(`ลบ "${x?.label}" แล้ว`); return render(); }
     case "feedbackAgain": S.fb = { category: "", rating: 0, message: "", contact: "", done: false }; return render();
     case "fbCat": S.fb.message = $("#fbMsg")?.value ?? S.fb.message; S.fb.category = b.dataset.v; return render();

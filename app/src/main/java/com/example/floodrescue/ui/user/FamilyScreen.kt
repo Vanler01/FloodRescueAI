@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.user
 
+import androidx.compose.foundation.layout.heightIn
+
+import com.example.floodrescue.data.CaseStatus
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -103,7 +107,9 @@ fun FamilyScreen(nav: NavController) {
     val ctx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val contacts by c.family.contacts.collectAsState(initial = emptyList())
-    val alerts by remember { c.familyService.inbox() }.collectAsState(initial = emptyList())
+    val allAlerts by remember { c.familyService.inbox() }.collectAsState(initial = emptyList())
+    val acked by c.family.acked.collectAsState(initial = emptySet())
+    val alerts = allAlerts.filter { it.envelope.id !in acked }
     val myKey = c.familyService.myKey
     val qr = remember(myKey.keyId) { familyQrBitmap(pairQrText(c.webBaseUrl, myKey.keyId, myKey.pub)) }
 
@@ -182,7 +188,7 @@ fun FamilyScreen(nav: NavController) {
 
         ExpandableCard("แจ้งเตือนที่ได้รับ", if (alerts.isEmpty()) "ยังไม่มี" else "${alerts.size} รายการ", initiallyOpen = alerts.isNotEmpty()) {
             if (alerts.isEmpty()) Text("เมื่อคนที่จับคู่กับคุณกด SOS จะแสดงที่นี่", style = MaterialTheme.typography.bodyMedium)
-            alerts.forEach { AlertCard(it) }
+            alerts.forEach { a -> AlertCard(a, onAck = { scope.launch { c.family.ack(a.envelope.id) } }) }
         }
     }
 
@@ -214,7 +220,7 @@ private fun ContactRow(name: String, detail: String, onDelete: () -> Unit) {
 }
 
 @Composable
-private fun AlertCard(a: FamilyAlert) {
+private fun AlertCard(a: FamilyAlert, onAck: () -> Unit) {
     val ctx = LocalContext.current
     val p = a.payload
     val col = Color(p.priority.colorHex)
@@ -227,6 +233,12 @@ private fun AlertCard(a: FamilyAlert) {
             else Text("ไม่มีพิกัด GPS", style = MaterialTheme.typography.bodySmall)
             if (a.statuses.isEmpty()) Text("สถานะ: รอผู้ช่วยเหลือ", style = MaterialTheme.typography.bodyMedium)
             a.statuses.sortedBy { it.at }.forEach { Text("${fmtTime(it.at)} · ${it.status.labelTh}", style = MaterialTheme.typography.bodyMedium) }
+            // v0.3.0 ข้อ a: ญาติปิดเคสแล้ว → เห็นสถานะสุดท้าย + ป้าย "จบแล้ว" · กดรับทราบ = ซ่อนในเครื่องนี้
+            val last = a.statuses.maxByOrNull { it.at }?.status
+            if (last == CaseStatus.RESCUED || last == CaseStatus.CANCELLED) {
+                Text("✅ จบแล้ว", color = Color(0xFF2E7D32), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                TextButton(onAck, Modifier.heightIn(min = 48.dp)) { Text("รับทราบ (ซ่อน)") }
+            }
         }
     }
 }

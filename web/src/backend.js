@@ -118,6 +118,15 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
     observeStatus(id, cb) {
       return listen(`status/${id}`, (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));
     },
+    /** v0.3.0 (ข้อ a/d): ตรงกับ markStatus ใน Kotlin — ไม่ลบสถานะทันที ครอบครัวเห็นสถานะสุดท้าย 24 ชม. */
+    async markStatus(id, familyKeyIds, closedAt, expiresAt) {
+      const me = await uid();
+      const updates = { [`status/${id}/_meta`]: { owner: me, closedAt: closedAt ?? null, expiresAt } };
+      if (closedAt != null) for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${id}/expiresAt`] = expiresAt;
+      await withTimeout(update(ref(db), updates));
+    },
+    /** เหมือน clearStatus แต่ไม่กลืน error (ใช้ในเทสต์กฎ + ตัวลบฝั่งครอบครัว) */
+    async clearStatusStrict(id) { await uid(); await withTimeout(remove(r(`status/${id}`))); },
     async clearStatus(id) { await uid(); await withTimeout(remove(r(`status/${id}`))).catch(() => {}); },
     observeFamilyInbox(keyId, cb) {
       return listen(`familyInbox/${keyId}`, (s) => cb(s.exists() ? Object.values(s.val()) : []), () => cb([]));

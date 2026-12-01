@@ -152,6 +152,10 @@ class FamilyRepo(private val s: SecureStore) {
     suspend fun save(list: List<FamilyContact>) = s.put("family", JSONArray(list.map {
         JSONObject().put("label", it.label).put("keyId", it.keyId ?: "").put("pub", it.pub ?: "").put("sms", it.smsNumber ?: "")
     }).toString())
+
+    /** v0.3.0 ข้อ a: เคสที่ครอบครัวกด "รับทราบ" แล้ว (ซ่อนในเครื่องนี้เท่านั้น) */
+    val acked: Flow<Set<String>> = s.flow("familyAcked").map { v -> v?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet() }
+    suspend fun ack(id: String) = s.put("familyAcked", (acked.first() + id).toList().takeLast(200).joinToString(","))
 }
 
 // ---------------- บันทึกความยินยอม (ประวัติทั้งหมดในเครื่อง) ----------------
