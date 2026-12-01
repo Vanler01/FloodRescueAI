@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "ห่าง {km} กม.",
+  "f.case.assigned_badge": "ผู้ประสานงานมอบเคสนี้ให้คุณ",
+  "f.track.title": "ผู้ช่วยเหลือกำลังมาหาคุณ",
+  "f.track.eta": "ห่าง {km} กม. · ถึงในราว {min} นาที",
+  "f.track.eta_now": "ห่าง {km} กม. · ใกล้ถึงแล้ว",
+  "f.track.stale": "อัปเดตล่าสุด {min} นาทีที่แล้ว",
+  "f.track.moving": "กำลังเดินทาง",
+  "f.track.progress_desc": "ความคืบหน้าการเดินทางของผู้ช่วยเหลือ",
+  "f.share.line": "ส่งทาง LINE",
+  "f.share.messenger": "ส่งทาง Messenger",
+  "f.share.system": "แชร์",
+  "f.share.note": "ต้องใช้เน็ต · ไม่มีเน็ตใช้ SMS",
+  "f.share.intro": "ขอความช่วยเหลือ · {prio}",
+  "f.share.people": "จำนวนคน: {n}",
+  "f.share.footer": "ส่งจาก FloodRescue AI"
+}

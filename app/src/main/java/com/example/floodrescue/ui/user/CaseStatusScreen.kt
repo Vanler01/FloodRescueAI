@@ -5,6 +5,19 @@ import androidx.compose.ui.res.stringResource
 import com.example.floodrescue.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Card
+import androidx.compose.runtime.produceState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.floodrescue.data.ShareMessage
+import com.example.floodrescue.data.Tracking
+import com.example.floodrescue.data.TrackPos
+import com.example.floodrescue.ui.common.safeStart
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -55,6 +68,44 @@ object SosSession {
 
 private fun hhmm(t: Long) = SimpleDateFormat("HH:mm", Locale.US).format(Date(t))
 
+/** การ์ดติดตามผู้ช่วยเหลือ (ข้อ e) — แสดงเมื่อสถานะล่าสุด EN_ROUTE · ใช้ร่วมกับหน้าครอบครัว
+ *  ไม่มีตำแหน่ง/ไม่รู้พิกัดเคส = จุดเคลื่อนไหว "กำลังเดินทาง" ไม่มีตัวเลข */
+@Composable
+internal fun TrackCard(caseKey: String, pos: TrackPos?, meLat: Double?, meLng: Double?) {
+    var first by remember(caseKey) { mutableStateOf<Double?>(null) }
+    val now by produceState(System.currentTimeMillis()) { while (true) { delay(15_000); value = System.currentTimeMillis() } }
+    val v = Tracking.view(pos, meLat, meLng, first, now)
+    LaunchedEffect(v.firstKm, pos == null) { if (pos == null) first = null else if (first == null) first = v.firstKm }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (v.km == null || v.eta == null || v.progress == null) {
+                val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dots")
+                val phase by t.animateFloat(0f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing)), label = "p")
+                Row(Modifier.testTag("track-animating"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(R.string.f_track_moving), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    (0..2).forEach { i ->
+                        Text(" \u25CF", color = MaterialTheme.colorScheme.primary.copy(alpha = if (phase.toInt() == i) 1f else .25f))
+                    }
+                }
+            } else {
+                Text(stringResource(R.string.f_track_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                val km = Tracking.fmtKm(v.km)
+                Text(if (v.eta == 0) stringResource(R.string.f_track_eta_now, km) else stringResource(R.string.f_track_eta, km, v.eta),
+                    Modifier.testTag("track-eta"), style = MaterialTheme.typography.bodyLarge)
+                val desc = stringResource(R.string.f_track_progress_desc)
+                LinearProgressIndicator(progress = { v.progress.toFloat() }, Modifier.fillMaxWidth().testTag("track-progress").semantics { contentDescription = desc })
+                v.staleMin?.let { Text(stringResource(R.string.f_track_stale, it), Modifier.testTag("track-stale"), style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
+
+/** ส่งข้อความไปแอปที่ระบุ (LINE/Messenger) · ไม่มีแอป/เปิดไม่ได้ = เปิดแผ่นแชร์ของระบบแทน */
+internal fun shareToPackage(ctx: android.content.Context, pkg: String, text: String) {
+    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text).setPackage(pkg)
+    if (!safeStart(ctx, i)) shareText(ctx, text)
+}
+
 @Composable
 fun CaseStatusScreen(nav: NavController) {
     val ctx = LocalContext.current
@@ -66,6 +117,7 @@ fun CaseStatusScreen(nav: NavController) {
     var added by remember { mutableIntStateOf(0) }
     var confirmCancel by remember { mutableStateOf(false) }
 
+    val track by remember { c.incidents.track() }.collectAsState(initial = null)
     val caseId = active?.id
     // ค้นหาผู้ช่วยเหลือเพิ่มทุก 60 วินาทีขณะเปิดหน้านี้
     LaunchedEffect(caseId) {
@@ -106,6 +158,8 @@ fun CaseStatusScreen(nav: NavController) {
         SosSession.cancelNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ModeColors.Warn, fontWeight = FontWeight.Bold) }
         if (added > 0) Text(stringResource(R.string.u_case_added, added), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
 
+        if (latest == CaseStatus.EN_ROUTE) TrackCard(a.id, track, a.payload.lat, a.payload.lng)
+
         if (a.rescuerCount == 0 && sorted.isEmpty()) {
             Column(Modifier.fillMaxWidth().background(red.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(16.dp)) {
                 Text(stringResource(R.string.u_case_no_rescuer), style = MaterialTheme.typography.titleMedium, color = red, fontWeight = FontWeight.Bold)
@@ -130,10 +184,17 @@ fun CaseStatusScreen(nav: NavController) {
         }
 
         SectionTitle(stringResource(R.string.u_case_options))
-        OutlinedButton({
-            val where = if (a.payload.lat != null && a.payload.lng != null) " https://maps.google.com/?q=${a.payload.lat},${a.payload.lng}" else ""
-            shareText(ctx, ctx.getString(R.string.u_case_share_text, Lang.prio(ctx, a.payload.priority), where, hhmm(a.createdAt)))
-        }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.u_case_share), style = MaterialTheme.typography.titleMedium) }
+        val msg = ShareMessage.build(
+            Lang.prio(ctx, a.payload.priority).let { ctx.getString(R.string.f_share_intro, it) },
+            a.payload.draft.totalPeople?.let { ctx.getString(R.string.f_share_people, it) } ?: "",
+            ShareMessage.mapsUrl(a.payload.lat, a.payload.lng), ctx.getString(R.string.f_share_footer))
+        OutlinedButton({ shareToPackage(ctx, "jp.naver.line.android", msg) }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("share-line"), shape = RoundedCornerShape(14.dp)) {
+            Text(stringResource(R.string.f_share_line), style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton({ shareToPackage(ctx, "com.facebook.orca", msg) }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("share-messenger"), shape = RoundedCornerShape(14.dp)) {
+            Text(stringResource(R.string.f_share_messenger), style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton({ shareText(ctx, msg) }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("share-system"), shape = RoundedCornerShape(14.dp)) {
+            Text(stringResource(R.string.f_share_system), style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(R.string.f_share_note), style = MaterialTheme.typography.bodySmall)
         if (latest != CaseStatus.RESCUED && latest != CaseStatus.CANCELLED)
             OutlinedButton({ confirmCancel = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
                 Text(stringResource(R.string.u_case_cancel), style = MaterialTheme.typography.titleMedium, color = red)

@@ -233,6 +233,12 @@ private fun AlertCard(a: FamilyAlert, onAck: () -> Unit) {
             if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodyMedium)
             if (p.hasGps) TextButton({ openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}") }) { Text(stringResource(R.string.u_family_open_map)) }
             else Text(stringResource(R.string.u_family_no_gps), style = MaterialTheme.typography.bodySmall)
+            val lastNow = a.statuses.maxByOrNull { it.at }?.status
+            if (lastNow == CaseStatus.EN_ROUTE) {
+                val fs = appContainer().familyService
+                val tr by remember(a.envelope.id) { fs.track(a.envelope.id) }.collectAsState(initial = null)
+                TrackCard(a.envelope.id, tr, p.lat, p.lng)
+            }
             if (a.statuses.isEmpty()) Text(stringResource(R.string.u_family_status_waiting), style = MaterialTheme.typography.bodyMedium)
             a.statuses.sortedBy { it.at }.forEach { Text("${fmtTime(it.at)} · ${Lang.status(ctx, it.status)}", style = MaterialTheme.typography.bodyMedium) }
             // v0.3.0 ข้อ a: ญาติปิดเคสแล้ว → เห็นสถานะสุดท้าย + ป้าย จบแล้ว · กดรับทราบ = ซ่อนในเครื่องนี้

@@ -19,7 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +65,22 @@ fun RescuerCaseDetailScreen(nav: NavController, id: String) {
     val cs = cases?.firstOrNull { it.envelope.id == id }
     val closedMsg = stringResource(R.string.r_detail_closed_toast)
     val copiedMsg = stringResource(R.string.r_detail_coords_copied)
+    val me by rememberOwnPos()
+    // v0.3.0 ข้อ e: ระหว่าง EN_ROUTE และหน้านี้เปิดอยู่ → ส่งตำแหน่งตัวเอง (เข้ารหัส) ทุก 20 วินาที · ไม่มีสิทธิ์ตำแหน่ง = ไม่ส่งอะไร
+    val enRoute = cs?.myStatus == CaseStatus.EN_ROUTE
+    LaunchedEffect(id, enRoute) {
+        if (!enRoute) return@LaunchedEffect
+        while (true) {
+            if (hasLocationPermission(ctx)) {
+                val fix = runCatching { c.currentLocation() }.getOrNull()
+                val now = cases?.firstOrNull { it.envelope.id == id }
+                if (fix != null && now != null) runCatching { c.rescuer.postTrack(now, fix.latitude, fix.longitude) }
+            }
+            kotlinx.coroutines.delay(com.example.floodrescue.data.TRACK_EVERY_MS)
+        }
+    }
+    // ARRIVED/RESCUED หรือออกจากหน้านี้ = ลบตำแหน่ง (ใช้ scope ของแอป ไม่ถูกยกเลิกตอนออกจากหน้า)
+    DisposableEffect(id, enRoute) { onDispose { if (enRoute) c.appScope.launch { c.rescuer.clearTrack(id) } } }
 
     AppScreen(stringResource(R.string.r_detail_title), onBack = { nav.popBackStack() }, headerColor = ModeColors.Rescuer) {
         if (cs == null) {
@@ -81,6 +100,10 @@ fun RescuerCaseDetailScreen(nav: NavController, id: String) {
         }
         if (p.incomplete) Text(stringResource(R.string.r_detail_incomplete), color = ModeColors.Warn, style = MaterialTheme.typography.titleMedium)
 
+        distanceKm(me, p)?.let { km ->
+            Text(stringResource(R.string.f_case_distance, com.example.floodrescue.data.Tracking.fmtKm(km)), Modifier.testTag("case-distance"),
+                style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        }
         val coords = "%.5f, %.5f".format(p.navLat, p.navLng)
         val next = cs.myStatus.next()
         if (cs.myStatus != CaseStatus.SENT) Text(stringResource(R.string.r_detail_my_status, Lang.status(ctx, cs.myStatus)), style = MaterialTheme.typography.titleMedium)

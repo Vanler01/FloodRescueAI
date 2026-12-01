@@ -129,6 +129,12 @@ class IncidentService(
         }
     }
 
+    /** v0.3.0 ข้อ e: ตำแหน่งผู้ช่วยเหลือ ถอดด้วยกุญแจเคส · null = ไม่มี/ถอดไม่ได้ */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun track(): Flow<TrackPos?> = _active.flatMapLatest { c ->
+        if (c == null) flowOf(null) else backend.observeTrack(c.id).map { s -> s?.let { openTrack(it, c.caseKey) } }
+    }
+
     /** ยกเลิกเคส: ไม่ว่าเน็ตจะล่มหรือไม่ กุญแจในเครื่องถูกทิ้งเสมอ · คืน false ถ้าแจ้ง server ไม่สำเร็จ */
     suspend fun cancel(): Boolean {
         val c = _active.value ?: return true
@@ -250,6 +256,25 @@ class RescuerService(
         }
     }
 
+    /** v0.3.0 ข้อ k: เคสซ้ำ (dupOf) ถูกซ่อน · mine = ซองมอบหมายเปิดได้ด้วยกุญแจของเรา และ rescuerKeyId ตรง */
+    fun assignInfo(): Flow<Map<String, AssignInfo>> = backend.observeAssign().map { m ->
+        m.mapValues { (_, a) ->
+            val mine = a.sealed?.let { s ->
+                runCatching { CryptoBox.open(s, me)?.let { JSONObject(String(it)).optString("rescuerKeyId") == keyId } }.getOrNull()
+            } ?: false
+            AssignInfo(dup = a.dupOf != null, mine = mine)
+        }
+    }
+
+    /** v0.3.0 ข้อ e: ส่งตำแหน่งตัวเองแบบเข้ารหัสถึง payload.reply (ไม่รวมคลังถาวร) */
+    suspend fun postTrack(case: RescuerCase, lat: Double, lng: Double) {
+        val to = trackRecipients(case.payload.reply)
+        if (to.isEmpty()) return
+        val body = JSONObject().put("lat", lat).put("lng", lng).put("at", clock())
+        backend.postTrack(case.envelope.id, CryptoBox.seal(body.toString().toByteArray(), to))
+    }
+    suspend fun clearTrack(incidentId: String) { runCatching { backend.clearTrack(incidentId) } }
+
     /** ส่งสถานะ (เข้ารหัสถึงกุญแจเคส + ครอบครัว + คลัง) · RESCUED = ปิดเคส */
     private val statusLock = kotlinx.coroutines.sync.Mutex()
     suspend fun updateStatus(case: RescuerCase, status: CaseStatus, note: String = "") = statusLock.withLock {
@@ -271,6 +296,9 @@ data class FamilyAlert(val envelope: Envelope, val payload: IncidentPayload, val
 class FamilyService(private val backend: Backend, private val me: Identity) {
     val myKey: RecipientKey get() = me.publicKey
 
+    /** v0.3.0 ข้อ e: ตำแหน่งผู้ช่วยเหลือของเคสที่ครอบครัวได้รับ (ถอดด้วยกุญแจครอบครัว) */
+    fun track(incidentId: String): Flow<TrackPos?> = backend.observeTrack(incidentId).map { s -> s?.let { openTrack(it, me) } }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun inbox(): Flow<List<FamilyAlert>> = backend.observeFamilyInbox(me.publicKey.keyId).flatMapLatest { envs ->
         if (envs.isEmpty()) return@flatMapLatest flowOf(emptyList())
@@ -284,3 +312,47 @@ class FamilyService(private val backend: Backend, private val me: Identity) {
     }
 }
 
+
+// ======================= v0.3.0 ข้อ e/m: ติดตามผู้ช่วยเหลือ + ข้อความแชร์ (ฟังก์ชันล้วน ทดสอบได้) =======================
+
+data class AssignInfo(val dup: Boolean, val mine: Boolean)
+
+/** ตำแหน่งผู้ช่วยเหลือที่ถอดแล้ว · at = เวลาที่ผู้ช่วยเหลือวัดตำแหน่ง (ms) */
+data class TrackPos(val lat: Double, val lng: Double, val at: Long)
+
+/** คลังถาวรไม่ควรได้ตำแหน่งสด */
+fun trackRecipients(reply: List<RecipientKey>): List<RecipientKey> = reply.filter { it.keyId != ARCHIVE_KEY_ID }
+
+fun openTrack(s: com.example.floodrescue.data.crypto.Sealed, me: Identity): TrackPos? = runCatching {
+    val o = JSONObject(String(CryptoBox.open(s, me) ?: return null))
+    val lat = o.getDouble("lat"); val lng = o.getDouble("lng")
+    if (lat.isNaN() || lng.isNaN()) null else TrackPos(lat, lng, o.optLong("at", 0L))
+}.getOrNull()
+
+const val TRACK_STALE_MS = 90_000L
+const val TRACK_EVERY_MS = 20_000L
+
+/** km/eta/progress = null ถ้าไม่รู้พิกัดเคสหรือไม่มีตำแหน่ง · staleMin = null ถ้ายังสด (≤ 90 วินาที) */
+data class TrackView(val km: Double?, val eta: Int?, val progress: Double?, val staleMin: Int?, val firstKm: Double?)
+
+object Tracking {
+    fun view(pos: TrackPos?, meLat: Double?, meLng: Double?, firstKm: Double?, now: Long): TrackView {
+        var km: Double? = null; var eta: Int? = null; var prog: Double? = null; var first = firstKm
+        if (pos != null && meLat != null && meLng != null) {
+            val k = com.example.floodrescue.domain.Eta.roadKm(pos.lat, pos.lng, meLat, meLng)
+            first = firstKm ?: k
+            km = k; eta = com.example.floodrescue.domain.Eta.etaMin(k); prog = com.example.floodrescue.domain.Eta.progress(first, k)
+        }
+        val stale = if (pos != null && pos.at > 0 && now - pos.at > TRACK_STALE_MS) maxOf(1, ((now - pos.at) / 60_000).toInt()) else null
+        return TrackView(km, eta, prog, stale, first)
+    }
+    /** 4.2 → "4.2" · 12.7 → "13" (เหมือน fmtKm ของเว็บ) */
+    fun fmtKm(km: Double): String = if (km < 10) String.format(java.util.Locale.US, "%.1f", km) else Math.round(km).toString()
+}
+
+object ShareMessage {
+    /** ลำดับบรรทัดคงที่: intro, people, maps, footer (ข้ามที่ว่าง) — ตรงกับ buildShareText ของเว็บ */
+    fun build(intro: String, people: String, mapsUrl: String, footer: String): String =
+        listOf(intro, people, mapsUrl, footer).filter { it.isNotBlank() }.joinToString("\n")
+    fun mapsUrl(lat: Double?, lng: Double?): String = if (lat == null || lng == null) "" else "https://maps.google.com/?q=$lat,$lng"
+}

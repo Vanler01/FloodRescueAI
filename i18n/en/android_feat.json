@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "{km} km away",
+  "f.case.assigned_badge": "The coordinator assigned this case to you",
+  "f.track.title": "A rescuer is on the way",
+  "f.track.eta": "{km} km away · arriving in about {min} min",
+  "f.track.eta_now": "{km} km away · almost there",
+  "f.track.stale": "Last updated {min} min ago",
+  "f.track.moving": "On the way",
+  "f.track.progress_desc": "Rescuer travel progress",
+  "f.share.line": "Send via LINE",
+  "f.share.messenger": "Send via Messenger",
+  "f.share.system": "Share",
+  "f.share.note": "Needs internet · no internet: use SMS",
+  "f.share.intro": "Asking for help · {prio}",
+  "f.share.people": "People: {n}",
+  "f.share.footer": "Sent from FloodRescue AI"
+}
