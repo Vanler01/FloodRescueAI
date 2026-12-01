@@ -29,6 +29,18 @@ interface Backend {
     fun observeIncidents(cells: List<String>): Flow<List<Envelope>>
 
     suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean)
+    /** v0.3.0 ข้อ k: role = "coordinator" สำหรับผู้ประสานงาน (ทะเบียนเดียวกับผู้ช่วยเหลือ) */
+    suspend fun setPresence(cell: String, key: RecipientKey, online: Boolean, role: String?) = setRescuerPresence(cell, key, online)
+
+    // ---------- v0.3.0 ข้อ e: ตำแหน่งผู้ช่วยเหลือระหว่างเดินทาง (ซองเข้ารหัสถึง payload.reply) ----------
+    suspend fun postTrack(incidentId: String, sealed: Sealed) {}
+    fun observeTrack(incidentId: String): Flow<Sealed?> = kotlinx.coroutines.flow.flowOf(null)
+    suspend fun clearTrack(incidentId: String) {}
+    // ---------- v0.3.0 ข้อ k: มอบเคส / รวมเคสซ้ำ ----------
+    suspend fun setAssign(incidentId: String, a: Assign) {}
+    fun observeAssign(): Flow<Map<String, Assign>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+    /** ทะเบียนผู้ช่วยเหลือ/ผู้ประสานงานใน 9 ช่อง (ไม่มี uid/pub) */
+    suspend fun rescuerCounts(cell: String): List<PresenceInfo> = emptyList()
 
     suspend fun postStatus(incidentId: String, sealed: Sealed)
     fun observeStatus(incidentId: String): Flow<List<Sealed>>
@@ -48,3 +60,8 @@ interface Backend {
     suspend fun submitConsentReceipt(installId: String, receipt: ConsentReceipt): Boolean
     suspend fun fetchAppConfig(): AppConfig?
 }
+
+/** ข้อ k: by = keyId ผู้ประสานงาน · dupOf = รหัสเคสหลักเมื่อรวมเคสซ้ำ · sealed = {rescuerKeyId, note} ถึงผู้ช่วยเหลือที่มอบ + กุญแจเคส */
+data class Assign(val by: String, val at: Long = 0, val dupOf: String? = null, val sealed: Sealed? = null)
+data class PresenceInfo(val cell: String, val keyId: String, val role: String, val seenAt: Long)
+

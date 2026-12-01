@@ -324,3 +324,16 @@ export function clampAutoSend(v) {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(AUTO_SEND.max, Math.max(AUTO_SEND.min, n)) : AUTO_SEND.def;
 }
+
+// ---------------- v0.3.0 ข้อ e: ระยะทาง/เวลาถึงของผู้ช่วยเหลือ (ตรงกับ domain/Eta.kt · เทสต์ร่วม test/vectors/eta.json) ----------------
+/** ระยะทางถนนโดยประมาณ = เส้นตรง × 1.3 (กม. ปัด 3 ตำแหน่ง) — ไม่ใช้ API แผนที่เสียเงิน */
+export function roadKm(lat1, lng1, lat2, lng2) {
+  const R = 6371.0088, rad = (x) => (x * Math.PI) / 180;
+  const dp = rad(lat2 - lat1), dl = rad(lng2 - lng1);
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dl / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 1.3 * 1000) / 1000;
+}
+/** นาทีที่จะถึง (ความเร็วช่วงน้ำท่วม ~20 กม./ชม.) · ≤ 50 ม. = 0 (ถึงแล้ว) */
+export const etaMin = (km) => (km <= 0.05 ? 0 : Math.max(1, Math.ceil((km / 20) * 60)));
+/** ความคืบหน้า 0–1 เทียบระยะครั้งแรก */
+export const progress = (firstKm, nowKm) => (firstKm <= 0 ? 1 : Math.min(1, Math.max(0, 1 - nowKm / firstKm)));

@@ -94,14 +94,18 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         return out.sortedByDescending { it.second }.map { it.first }.distinctBy { it.keyId }.take(30)
     }
 
-    override suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean) {
+    override suspend fun setRescuerPresence(cell: String, key: RecipientKey, online: Boolean) = setPresence(cell, key, online, null)
+
+    override suspend fun setPresence(cell: String, key: RecipientKey, online: Boolean, role: String?) {
         val me = uid()
         val ref = root.child("rescuers").child(cell).child(key.keyId)
         if (online) {
             // โปรเจกต์ทดสอบที่เปิด /config/selfRegister: ลงทะเบียนเป็นผู้ช่วยเหลือเอง · ตัวจริง: กฎปฏิเสธ (ผู้ดูแลเพิ่ม allowlist เอง)
             runCatching { root.child("rescuerAllowlist").child(me).setValue(true).awaitW(6000) }
             ref.onDisconnect().removeValue()
-            ref.setValue(mapOf("keyId" to key.keyId, "pub" to key.pub, "uid" to me, "seenAt" to ServerValue.TIMESTAMP)).awaitW()
+            val m = mutableMapOf<String, Any>("keyId" to key.keyId, "pub" to key.pub, "uid" to me, "seenAt" to ServerValue.TIMESTAMP)
+            if (role != null) m["role"] = role
+            ref.setValue(m).awaitW()
         } else {
             runCatching { ref.removeValue().awaitW() }   // ไม่มีเน็ต: onDisconnect จะลบให้เองเมื่อหลุด
         }
@@ -189,6 +193,57 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         updates["status/$incidentId/_meta"] = hashMapOf<String, Any?>("owner" to me, "closedAt" to closedAt, "expiresAt" to expiresAt)
         if (closedAt != null) familyKeyIds.filter { k -> k.none { it in ".#$[]/" } }.forEach { updates["familyInbox/$it/$incidentId/expiresAt"] = expiresAt }
         root.updateChildren(updates).awaitW()
+    }
+
+    override suspend fun postTrack(incidentId: String, sealed: Sealed) {
+        val me = uid()
+        root.child("track").child(incidentId).setValue(toFb(Json.sealed(sealed).put("uid", me)).let { (it as Map<*, *>) + ("at" to ServerValue.TIMESTAMP) }).awaitW()
+    }
+
+    override fun observeTrack(incidentId: String): Flow<Sealed?> = callbackFlow {
+        val ref = root.child("track").child(incidentId)
+        val l = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) { trySend(snapObj(s)?.let { runCatching { Json.sealed(it) }.getOrNull() }) }
+            override fun onCancelled(e: DatabaseError) { trySend(null) }
+        }
+        runCatching { uid() }
+        ref.addValueEventListener(l)
+        awaitClose { ref.removeEventListener(l) }
+    }
+
+    override suspend fun clearTrack(incidentId: String) { runCatching { uid(); root.child("track").child(incidentId).removeValue().awaitW() } }
+
+    override suspend fun setAssign(incidentId: String, a: Assign) {
+        uid()
+        val m = mutableMapOf<String, Any?>("by" to a.by, "at" to ServerValue.TIMESTAMP)
+        a.dupOf?.let { m["dupOf"] = it }
+        a.sealed?.let { m.putAll(toFb(Json.sealed(it)) as Map<String, Any?>) }
+        root.child("assign").child(incidentId).setValue(m).awaitW()
+    }
+
+    override fun observeAssign(): Flow<Map<String, Assign>> = callbackFlow {
+        val ref = root.child("assign")
+        val l = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                trySend(s.children.mapNotNull { c ->
+                    val o = snapObj(c) ?: return@mapNotNull null
+                    c.key!! to Assign(o.optString("by"), o.optLong("at"), o.optString("dupOf").ifBlank { null },
+                        if (o.has("ct")) runCatching { Json.sealed(o) }.getOrNull() else null)
+                }.toMap())
+            }
+            override fun onCancelled(e: DatabaseError) { trySend(emptyMap()) }
+        }
+        runCatching { uid() }
+        ref.addValueEventListener(l)
+        awaitClose { ref.removeEventListener(l) }
+    }
+
+    override suspend fun rescuerCounts(cell: String): List<PresenceInfo> {
+        uid()
+        return com.example.floodrescue.domain.Geohash.neighbors9(cell).flatMap { c ->
+            val s = withTimeoutOrNull(6000) { runCatching { root.child("rescuers").child(c).get().await() }.getOrNull() } ?: return@flatMap emptyList()
+            s.children.mapNotNull { v -> snapObj(v)?.let { PresenceInfo(c, it.optString("keyId"), it.optString("role").ifBlank { "rescuer" }, it.optLong("seenAt")) } }
+        }
     }
 
     override suspend fun clearStatus(incidentId: String) {

@@ -97,3 +97,19 @@ test("v0.3.0 ข้อ a/d: ปิดเคสแล้วสถานะยั�
   await user.close(); await stranger.close();
 });
 
+
+test("v0.3.0 ข้อ e/k: ตำแหน่งผู้ช่วยเหลือ + มอบเคส — เฉพาะผู้ช่วยเหลือ allowlist เขียนได้ · ผู้ใช้ทั่วไปเขียนไม่ได้", { skip: !RUN }, async () => {
+  const resc = mk("r"), user = mk("u");
+  await resc.selfRegisterRescuer();
+  const caseKey = await fr.newIdentity();
+  const sealed = await fr.seal(JSON.stringify({ lat: 7.01, lng: 100.47, at: Date.now() }), [fr.publicOf(caseKey)]);
+  await resc.postTrack("c0123456789", sealed);
+  const got = await new Promise((res) => { const off = user.observeTrack("c0123456789", (v) => { if (v) { off(); res(v); } }); });
+  assert.equal(JSON.parse(await fr.open(got, caseKey)).lat, 7.01);
+  await assert.rejects(user.postTrack("c0123456789", sealed), "ผู้ใช้ทั่วไปต้องเขียนตำแหน่งไม่ได้");
+  await resc.setAssign("c0123456789", { by: "k1", dupOf: "cabcdef0123" });
+  await assert.rejects(user.setAssign("c0123456789", { by: "k1" }), "ผู้ใช้ทั่วไปต้องมอบเคสไม่ได้");
+  await assert.rejects(resc.setAssign("c0123456789", { by: "k1", dupOf: "not-a-case" }), "dupOf ผิดรูปแบบต้องถูกปฏิเสธ");
+  await resc.clearTrack("c0123456789");
+  await resc.close(); await user.close();
+});

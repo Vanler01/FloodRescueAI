@@ -61,12 +61,13 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       const me = await uid();
       await withTimeout(set(r(`rescuerAllowlist/${me}`), true));
     },
-    async setRescuerPresence(cell, key, online) {
+    /** role = "coordinator" สำหรับผู้ประสานงาน (ข้อ k) · ผู้ใช้ห่อกุญแจเคสถึงทุกคนในทะเบียนนี้อยู่แล้ว */
+    async setRescuerPresence(cell, key, online, role = null) {
       const me = await uid();
       const p = r(`rescuers/${cell}/${key.keyId}`);
       if (online) {
         await onDisconnect(p).remove();
-        await withTimeout(set(p, { keyId: key.keyId, pub: key.pub, uid: me, seenAt: serverTimestamp() }));
+        await withTimeout(set(p, { keyId: key.keyId, pub: key.pub, uid: me, seenAt: serverTimestamp(), ...(role ? { role } : {}) }));
       } else await withTimeout(remove(p)).catch(() => {});
     },
 
@@ -124,6 +125,23 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       const updates = { [`status/${id}/_meta`]: { owner: me, closedAt: closedAt ?? null, expiresAt } };
       if (closedAt != null) for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${id}/expiresAt`] = expiresAt;
       await withTimeout(update(ref(db), updates));
+    },
+    // ---------- v0.3.0 ข้อ e: ตำแหน่งผู้ช่วยเหลือระหว่างเดินทาง (เข้ารหัสถึงเจ้าของเคส + ญาติ) ----------
+    async postTrack(id, sealed) { const me = await uid(); await withTimeout(set(r(`track/${id}`), { ...sealed, at: serverTimestamp(), uid: me })); },
+    observeTrack(id, cb) { return listen(`track/${id}`, (s) => cb(s.exists() ? s.val() : null), () => cb(null)); },
+    async clearTrack(id) { await uid(); await withTimeout(remove(r(`track/${id}`))).catch(() => {}); },
+    // ---------- v0.3.0 ข้อ k: ผู้ประสานงานมอบเคส / รวมเคสซ้ำ ----------
+    async setAssign(id, data) { await uid(); await withTimeout(set(r(`assign/${id}`), { ...data, at: serverTimestamp() })); },
+    observeAssign(cb) { return listen(`assign`, (s) => cb(s.exists() ? s.val() : {}), () => cb({})); },
+    /** ผู้ช่วยเหลือทั้งหมดใน 9 ช่องรอบ cell (รวมผู้ประสานงาน) สำหรับแดชบอร์ด: [{cell, keyId, role, seenAt}] — ไม่คืน uid/pub */
+    async rescuerCounts(cell) {
+      await uid();
+      const out = [];
+      for (const c of neighbors9(cell)) {
+        const s = await withTimeout(get(r(`rescuers/${c}`)), 6000).catch(() => null);
+        if (s && s.exists()) for (const v of Object.values(s.val())) if (v && v.keyId) out.push({ cell: c, keyId: v.keyId, role: v.role || "rescuer", seenAt: v.seenAt || 0 });
+      }
+      return out;
     },
     /** เหมือน clearStatus แต่ไม่กลืน error (ใช้ในเทสต์กฎ + ตัวลบฝั่งครอบครัว) */
     async clearStatusStrict(id) { await uid(); await withTimeout(remove(r(`status/${id}`))); },

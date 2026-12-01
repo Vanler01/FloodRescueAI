@@ -1,0 +1,92 @@
+{
+ "note": "e \u2014 rescuer distance. roadKm = haversine(R=6371.0088 km) x 1.3, rounded to 3 decimals; etaMin = 0 if roadKm <= 0.05 else max(1, ceil(roadKm / 20 km/h * 60)); progress = clamp(1 - now/first, 0, 1), first<=0 -> 1. Shared by Kotlin + web.",
+ "distance": [
+  {
+   "from": [
+    7.00862,
+    100.47471
+   ],
+   "to": [
+    7.00862,
+    100.47471
+   ],
+   "roadKm": 0.0,
+   "etaMin": 0
+  },
+  {
+   "from": [
+    7.00862,
+    100.47471
+   ],
+   "to": [
+    7.0175,
+    100.4747
+   ],
+   "roadKm": 1.284,
+   "etaMin": 4
+  },
+  {
+   "from": [
+    7.00862,
+    100.47471
+   ],
+   "to": [
+    7.05,
+    100.52
+   ],
+   "roadKm": 8.832,
+   "etaMin": 27
+  },
+  {
+   "from": [
+    13.7563,
+    100.5018
+   ],
+   "to": [
+    13.7367,
+    100.5231
+   ],
+   "roadKm": 4.12,
+   "etaMin": 13
+  },
+  {
+   "from": [
+    7.00862,
+    100.47471
+   ],
+   "to": [
+    7.2,
+    100.6
+   ],
+   "roadKm": 32.99,
+   "etaMin": 99
+  }
+ ],
+ "progress": [
+  {
+   "first": 10,
+   "now": 10,
+   "p": 0
+  },
+  {
+   "first": 10,
+   "now": 5,
+   "p": 0.5
+  },
+  {
+   "first": 10,
+   "now": 0,
+   "p": 1
+  },
+  {
+   "first": 10,
+   "now": 12,
+   "p": 0
+  },
+  {
+   "first": 0,
+   "now": 0,
+   "p": 1
+  }
+ ]
+}
