@@ -3,6 +3,7 @@
  * ทุกปุ่มมี data-testid ให้บอทกดได้ (ดู BOT-GUIDE)
  */
 import * as fr from "./frcore.js";
+import * as ft from "./features.js";
 import { createBackend } from "./backend.js";
 import qrcode from "qrcode-generator";
 import { t, setLang, detectLang, lang, LANGS } from "./i18n.js";
@@ -36,7 +37,7 @@ function shareableProfile() {
 }
 const PRI_COL = { CRITICAL: "#D32F2F", HIGH: "#F57C00", MEDIUM: "#F9A825", NORMAL: "#388E3C" };
 const priOf = (p) => { const k = PRI_COL[p] ? p : "HIGH"; return [t("prio." + k), PRI_COL[k]]; };   // [ป้าย, สี]
-const S = { mode: "user", update: null, fb: { category: "", rating: 0, message: "", contact: "", done: false }, screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, timer: null, statuses: [], cases: [], offCases: null, offStatus: null, busy: false, msg: "" };
+const S = { mode: "user", update: null, fb: { category: "", rating: 0, message: "", contact: "", done: false }, screen: "", sos: { text: "", shortcuts: new Set() }, prepared: null, timer: null, statuses: [], cases: [], allCases: [], assignInfo: {}, tracks: {}, firstKm: {}, myPos: null, coord: { cases: [], counts: [], assign: {}, pick: null }, offCases: null, offStatus: null, busy: false, msg: "" };
 
 // ---------------- ธีม ----------------
 function applyTheme() {
@@ -104,11 +105,14 @@ function watchFamily() {
       if (!e || now > e.expiresAt) continue;
       const pt = await fr.open(e.sealed, S.familyKey); if (!pt) continue;
       try { items.push({ id: e.id, p: JSON.parse(pt), statuses: (S.familyAlerts || []).find((x) => x.id === e.id)?.statuses || [] }); } catch {}
+      if (!offs.has(e.id + "#t")) offs.set(e.id + "#t", watchTrack(e.id, S.familyKey));
       if (!offs.has(e.id)) offs.set(e.id, be.observeStatus(e.id, async (list) => {
         const sts = []; for (const s of list) { const t = await fr.open(s, S.familyKey); if (t) try { sts.push(JSON.parse(t)); } catch {} }
         const a = (S.familyAlerts || []).find((x) => x.id === e.id); if (a) { a.statuses = sts.sort((x, y) => x.at - y.at); if (S.screen === "family") render(); }
       }));
     }
+    if (S.famSeen) for (const it of items) if (!S.famSeen.has(it.id)) notify(t("w.notify.family", { prio: priOf(it.p.priority)[0] }));   // ข้อ f: รอบแรกไม่แจ้ง (ของเก่า)
+    S.famSeen = new Set(items.map((x) => x.id));
     S.familyAlerts = items.sort((a, b) => b.p.createdAt - a.p.createdAt);
     if (S.screen === "family") render();
   });
@@ -126,7 +130,8 @@ async function start() {
   // ผู้ใช้ใหม่ (ยังไม่ยินยอม และยังไม่เคยเลือกภาษา) → หน้าเลือกภาษาก่อนหน้ายินยอม
   if (first === "consent" && !store.get("lang")) { S.langFrom = "consent"; S.langFirst = true; go("lang"); } else go(first);
   if (paired) S.mode = "user";
-  window.addEventListener("hashchange", async () => { if (await handlePairHash()) go("family"); });
+  window.addEventListener("hashchange", async () => { if (await handlePairHash()) go("family"); else if (location.hash === "#coord" && store.get("consent")) enterCoord(); });
+  if (location.hash === "#coord" && first === "mode") enterCoord();
   watchFamily();
   if (store.get("activeCase")) watchStatus();
   // ตรวจเวอร์ชันเบื้องหลัง (เน็ตช้าไม่ทำให้หน้าค้าง)
@@ -158,8 +163,79 @@ function watchNet() {   // ต่อเมื่อเข้าหน้า SOS 
   if (S.offNet || !be.onConnected) return;
   S.offNet = be.onConnected((v) => { S.online = v; const el = $("[data-testid=net-status]"); if (el) el.outerHTML = netPill(); });
 }
-function go(screen) { if (screen === "sos" || screen === "confirm") watchNet(); S.screen = screen; clearInterval(S.timer); S.left = null; if (screen === "confirm") startAutoSend(); render(); window.scrollTo(0, 0); }
+function go(screen) { if (S.trackFor && screen !== "caseDetail") stopTrack(); if (screen === "status") locate().then((p) => { if (p) S.lastPos = p; }); if (screen === "sos" || screen === "confirm") watchNet(); S.screen = screen; clearInterval(S.timer); S.left = null; if (screen === "confirm") startAutoSend(); render(); window.scrollTo(0, 0); }
 function toast(m) { S.msg = m; render(); setTimeout(() => { if (S.msg === m) { S.msg = ""; render(); } }, 3500); }
+
+
+// ---------------- v0.3.0 ข้อ f: แจ้งเตือนขณะเปิดแท็บ (ข้อความสั้น ไม่มีชื่อ/ข้อความ/ตำแหน่ง) ----------------
+function notify(text) {
+  try {
+    if (!store.get("notify") || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    new Notification(text, { tag: "fr-" + text, icon: "icon-192.png" });
+  } catch { /* เบราว์เซอร์บางตัวห้าม new Notification — ข้าม */ }
+}
+
+// ---------------- v0.3.0 ข้อ e: ติดตามผู้ช่วยเหลือ ----------------
+const TRACK_MS = 20000;
+const distHtml = (c) => {   // "ห่าง X กม." จาก GPS ของผู้ช่วยเหลือเอง ถึงพิกัดที่ถอดรหัสแล้ว
+  const la = c.p.lat ?? c.p.approxLat, ln = c.p.lng ?? c.p.approxLng;
+  if (!S.myPos || la == null || ln == null) return "";
+  return `<span data-testid="case-distance">${t("w.case.distance", { km: ft.fmtKm(fr.roadKm(S.myPos[0], S.myPos[1], la, ln)) })}</span>`;
+};
+const assignedBadge = (c) => (S.assignInfo[c.env.id]?.mine ? `<div class="badge" data-testid="case-assigned-badge">🧭 ${t("w.case.assigned_badge")}</div>` : "");
+/** การ์ดติดตามฝั่งผู้ใช้/ญาติ: แสดงเมื่อสถานะล่าสุดเป็น EN_ROUTE เท่านั้น · me = [lat,lng] ของเคส */
+function trackCard(id, me, status) {
+  if (status !== "EN_ROUTE") return "";
+  const tr = S.tracks[id];
+  const v = tr?.pos ? ft.trackView({ pos: tr.pos, at: tr.at, me, firstKm: S.firstKm[id] }) : null;
+  if (!v || v.km == null) return `<div class="card track" data-testid="track-animating"><b>${t("w.track.moving")}</b> <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
+  S.firstKm[id] ??= v.firstKm;
+  const km = ft.fmtKm(v.km), pct = Math.round(v.progress * 100);
+  return `<div class="card track"><b>${t("w.track.title")}</b>
+    <p data-testid="track-eta">${v.eta === 0 ? t("w.track.eta_now", { km }) : t("w.track.eta", { km, min: v.eta })}</p>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" data-testid="track-progress"><span style="width:${pct}%"></span></div>
+    ${v.staleMin != null ? `<p class="small" data-testid="track-stale">${t("w.track.stale", { min: v.staleMin })}</p>` : ""}</div>`;
+}
+/** ฟังตำแหน่งของผู้ช่วยเหลือ แล้วถอดด้วยกุญแจ (ผู้ใช้ = caseKey · ญาติ = familyKey) */
+function watchTrack(id, key) {
+  return be.observeTrack(id, async (tr) => {
+    if (!tr) { delete S.tracks[id]; delete S.firstKm[id]; }
+    else {
+      let pos = null;
+      try { const j = JSON.parse(await fr.open(tr, key)); if (Number.isFinite(j.lat) && Number.isFinite(j.lng)) pos = { lat: j.lat, lng: j.lng }; } catch { /* เปิดไม่ได้ = ไม่แสดงตัวเลข */ }
+      S.tracks[id] = { pos, at: typeof tr.at === "number" ? tr.at : Date.now() };
+    }
+    if (S.screen === "status" || S.screen === "family") render();
+  });
+}
+async function trackTick() {
+  const c = S.allCases.find((x) => x.env.id === S.trackFor);
+  if (S.screen !== "caseDetail" || !c || c.my !== "EN_ROUTE") return stopTrack();
+  const pos = await locate(); if (!pos) return;   // ไม่มี GPS = ไม่ส่งอะไร
+  if (S.trackFor !== c.env.id || c.my !== "EN_ROUTE") return;
+  const to = (c.p.reply || []).filter((r) => r.keyId !== "archive-v1");   // คลังเก็บถาวรไม่ควรได้ตำแหน่งสด
+  try { await be.postTrack(c.env.id, await fr.seal(JSON.stringify({ lat: pos[0], lng: pos[1], at: Date.now() }), to)); } catch { /* รอบหน้าลองใหม่ */ }
+}
+function startTrack(c) { stopTrack(false); S.trackFor = c.env.id; S.trackTimer = setInterval(trackTick, TRACK_MS); trackTick(); }
+function stopTrack(clear = true) {
+  clearInterval(S.trackTimer); S.trackTimer = null;
+  const id = S.trackFor; S.trackFor = null;
+  if (id && clear) be.clearTrack(id).catch(() => {});
+}
+setInterval(() => { if ((S.screen === "status" || S.screen === "family") && Object.keys(S.tracks).length) render(); }, 15000);   // ให้ "อัปเดตล่าสุด" เดินต่อ
+
+// ---------------- v0.3.0 ข้อ m: แชร์ทาง LINE / Messenger ----------------
+function shareMessage() {
+  const a = store.get("activeCase"); if (!a) return "";
+  const pos = S.lastPos || (a.lat != null ? [a.lat, a.lng] : null);
+  return ft.buildShareText({
+    intro: t("w.share.intro", { prio: t("prio." + (PRI_COL[a.priority] ? a.priority : "HIGH")) }),
+    people: a.people ? t("w.share.people", { n: a.people }) : "",
+    mapsUrl: pos ? ft.mapsLink(pos[0], pos[1]) : "", footer: t("w.share.footer") });
+}
+async function shareNative(text) {
+  try { await navigator.share({ text }); } catch (e) { if (e?.name !== "AbortError") toast(t("w.share.failed")); }
+}
 
 // ---------------- หน้าจอ ----------------
 const header = (title, sub, color, back = true, extra = "") => `<header class="hd" style="background:${color}">
@@ -190,6 +266,7 @@ const screens = {
       <div class="modecard red" data-act="userMenu" data-testid="mode-user"><h2>👤 ${t("w.mode.user")}</h2><p>${t("w.mode.user_sub")}</p>
         <button class="btn white big" data-act="sos" data-testid="sos-quick">✱ ${t("w.mode.sos_quick")}</button></div>
       <div class="modecard blue" data-act="rescuer" data-testid="mode-rescuer"><h2>🤝 ${t("w.mode.rescuer")}</h2><p>${t("w.mode.rescuer_sub")}</p></div>
+      <div class="modecard violet" data-act="coordinator" data-testid="mode-coordinator"><h2>🧭 ${t("w.mode.coordinator")}</h2><p>${t("w.mode.coordinator_sub")}</p></div>
       <p class="foot">${cfg.emulator ? t("w.mode.foot_emu", { ver: VERSION }) : t("w.mode.foot", { ver: VERSION, project: esc(cfg.firebase?.projectId) })} · <a href="#" data-act="about" data-testid="about">${t("w.mode.about")}</a></p></main>`;
   },
   userMenu() {
@@ -267,8 +344,14 @@ const screens = {
     return header(t("w.menu.status"), "", "#D32F2F") + `<main>
       <div class="card pri" style="background:${rescued ? "#2E7D32" : "#D32F2F"}" data-testid="case-status"><b>${t("status." + (last?.status || "SENT"))}</b><br>${t("w.status.sent_at", { time: new Date(a.createdAt).toLocaleTimeString(loc()) })}</div>
       <div class="card small" data-testid="case-saved">✅ ${t("w.status.saved")}${a.savedAt ? ` ${new Date(a.savedAt).toLocaleTimeString(loc())}` : ""} · ${t("w.status.case_id", { id: `<code>${esc(a.id)}</code>` })}<br>${t("w.status.sent_to", { r: a.rescuerCount, f: a.familyCount || 0 })}</div>
+      ${trackCard(a.id, a.lat != null ? [a.lat, a.lng] : null, last?.status)}
       ${a.rescuerCount === 0 && !last ? `<div class="card warn">${t("w.status.no_rescuers")} ${call1669()}</div>` : ""}
       <div class="card"><b>${t("w.status.progress")}</b><ul>${[["SENT", a.createdAt], ...S.statuses.map((s) => [s.status, s.at])].map(([s, ts]) => `<li>${new Date(ts).toLocaleTimeString(loc())} ${t("status." + s)}</li>`).join("")}</ul></div>
+      <div class="card"><b>${t("w.share.title")}</b>
+        <button class="btn outline" data-act="shareLine" data-testid="share-line">${t("w.share.line")}</button>
+        <button class="btn outline" data-act="shareMessenger" data-testid="share-messenger">${t("w.share.messenger")}</button>
+        ${navigator.share ? `<button class="btn outline" data-act="shareSystem" data-testid="share-system">${t("w.share.system")}</button>` : ""}
+        <p class="small">${t("w.share.note")}</p></div>
       ${rescued ? `<button class="btn green" data-act="finish" data-testid="case-finish">${t("w.status.finish")}</button>` : `<button class="btn outline" data-act="cancelCase" data-testid="case-cancel">${t("w.status.cancel")}</button>`}
       ${call1669()}</main>`;
   },
@@ -280,9 +363,35 @@ const screens = {
       <button class="btn ${online ? "outline" : "blue"} big" data-act="toggleOnline" data-testid="rescuer-toggle-online" ${S.busy ? "disabled" : ""}>${online ? t("w.rescuer.offline") : t("w.rescuer.go_online")}</button>
       <h2>${t("w.rescuer.cases", { n: S.cases.length })}</h2>
       ${S.cases.length ? "" : `<p class="small">${online ? t("w.rescuer.no_cases") : t("w.rescuer.go_online_first")}</p>`}
-      ${S.cases.map((c, i) => { const [lab, col] = priOf(c.p.priority); return `<button class="card case" style="border-left:8px solid ${col}" data-act="openCase" data-i="${i}" data-testid="case-${i}"><b style="color:${col}">${lab}</b> · ${t("w.case.score", { n: c.p.score })}<br><span class="small">${c.my ? t("status." + c.my) : ""} ${c.p.lat == null ? "· " + t("w.case.approx_short") : ""}</span></button>`; }).join("")}`}
+      ${S.cases.map((c, i) => { const [lab, col] = priOf(c.p.priority); return `<button class="card case" style="border-left:8px solid ${col}" data-act="openCase" data-i="${i}" data-testid="case-${i}"><b style="color:${col}">${lab}</b> · ${t("w.case.score", { n: c.p.score })}<br><span class="small">${c.my ? t("status." + c.my) : ""} ${c.p.lat == null ? "· " + t("w.case.approx_short") : ""} ${distHtml(c)}</span>${assignedBadge(c)}</button>`; }).join("")}`}
       <button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ${t("w.menu.settings")}<br><span class="small">${t("w.rescuer.settings_sub")}</span></button>
       <button class="linkbtn" data-act="mode">${t("w.rescuer.switch_user")}</button></main>`;
+  },
+  coord() {
+    const on = store.get("coordOnline"), C = S.coord;
+    const head = header(t("w.coord.title"), on ? t("w.coord.online_zone", { cell: esc(on.cell) }) : t("w.coord.offline"), "#4527A0");
+    const toggle = `<button class="btn ${on ? "outline" : "blue"} big" data-act="coordToggle" data-testid="coord-toggle-online" ${S.busy ? "disabled" : ""}>${on ? t("w.coord.go_offline") : t("w.coord.go_online")}</button>`;
+    const settingsBtn = `<button class="card link" data-act="settings" data-testid="menu-settings">⚙️ ${t("w.menu.settings")}</button>`;
+    if (!on) return head + `<main class="coord">${toggle}<p class="small">${t("w.coord.need_online")}</p>${settingsBtn}</main>`;
+    const sorted = ft.sortCoordCases(C.cases), avail = ft.availableByCell(C.counts), now = Date.now();
+    const cell = (c) => {
+      const rows = sorted.map((x, i) => [x, i]).filter(([x]) => x.env.cell === c);
+      return `<section class="card coord-cell"><h3>${t("w.coord.cell", { cell: esc(c) })} · <span data-testid="coord-rescuers">${t("w.coord.rescuers", { n: avail[c] || 0 })}</span></h3>
+        ${rows.length ? rows.map(([x, i]) => {
+          if (!x.p) return `<div class="crow" data-testid="coord-case-${i}"><span class="small">${t("w.coord.no_key")}</span></div>`;
+          const [lab, col] = priOf(x.p.priority), a = C.assign[x.env.id];
+          const state = a?.dupOf ? t("w.coord.dup_of", { id: esc(a.dupOf) }) : a?.by ? t("w.coord.assigned_to") : "";
+          return `<div class="crow ${a?.dupOf ? "dim" : ""}" style="border-left:6px solid ${col}" data-testid="coord-case-${i}">
+            <div><b style="color:${col}">${lab}</b> · ${t("w.case.score", { n: x.p.score })} · <span class="small">${t("w.coord.age", { min: Math.max(0, Math.floor((now - x.env.createdAt) / 60000)) })}</span>${state ? `<br><span class="small">${state}</span>` : ""}</div>
+            <div class="acts"><button class="btn tonal" data-act="coordAssign" data-i="${i}" data-testid="coord-assign-${i}">${t("w.coord.assign")}</button><button class="btn tonal" data-act="coordDup" data-i="${i}" data-testid="coord-dup-${i}">${t("w.coord.dup")}</button></div></div>`;
+        }).join("") : `<p class="small">${t("w.coord.no_cases")}</p>`}</section>`;
+    };
+    const pk = C.pick;
+    const pick = !pk ? "" : `<div class="modal-back" data-testid="coord-pick"><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><h2>${pk.kind === "assign" ? t("w.coord.pick_rescuer") : t("w.coord.pick_dup")}</h2>
+      ${pk.list.length ? pk.list.map((x, j) => `<button class="btn outline" style="margin:6px 0" data-act="coordPick" data-j="${j}" data-testid="coord-pick-${j}">${pk.kind === "assign" ? "🤝 " + esc(x.keyId) : esc(x.label)}</button>`).join("")
+        : `<p class="small">${pk.kind === "assign" ? t("w.coord.none_rescuers") : t("w.coord.none_dup")}</p>`}</div>
+      <div class="modal-foot"><button class="btn outline" data-act="coordPickCancel" data-testid="coord-pick-cancel">${t("common.cancel")}</button></div></div></div>`;
+    return head + `<main class="coord">${toggle}<div class="coord-grid" data-testid="coord-grid">${fr.neighbors9(on.cell).map(cell).join("")}</div>${settingsBtn}</main>${pick}`;
   },
   caseDetail() {
     const c = S.cases[S.caseIdx]; if (!c) return screens.rescuer();
@@ -292,7 +401,8 @@ const screens = {
     const lat = (c.p.lat ?? c.p.approxLat).toFixed(5), lng = (c.p.lng ?? c.p.approxLng).toFixed(5);
     const nxt = fr.nextStatus(c.my);
     return header(t("w.case.title"), "", "#1565C0") + `<main>
-      <div class="card pri" style="background:${col}"><b>${lab}</b><br>${t("w.case.summary", { score: c.p.score, elders: u(d.elders), bed: u(d.bedridden), children: u(d.children) })}</div>
+      <div class="card pri" style="background:${col}"><b>${lab}</b><br>${t("w.case.summary", { score: c.p.score, elders: u(d.elders), bed: u(d.bedridden), children: u(d.children) })}<br>${distHtml(c)}</div>
+      ${assignedBadge(c)}
       ${nxt ? `<button class="btn green" data-act="nextStatus" data-testid="rescuer-next-status" ${S.busy ? "disabled" : ""}>${t("action." + nxt)}</button>` : ""}
       <a class="btn blue" target="_blank" rel="noopener" data-testid="rescuer-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" data-act="navWarn">${t("w.case.navigate")}</a>
       ${(d.hazards || []).length ? `<div class="card warn" data-testid="case-hazards"><b>${t("w.case.hazards")} ${d.hazards.map((h) => esc(hzLabel(h))).join(" · ")}</b></div>` : ""}
@@ -320,13 +430,14 @@ const screens = {
           const done = last && (last.status === "RESCUED" || last.status === "CANCELLED");   // v0.3.0 ข้อ a: เห็นสถานะสุดท้ายหลังญาติปิดเคส
           return `<div class="case" style="border-left:6px solid ${col};padding-left:10px;margin:8px 0" data-testid="family-alert"><b style="color:${col}">${t("w.family.alert_title")} · ${lab}</b>${done ? ` <span class="badge" data-testid="family-done">✅ ${t("w.family.done")}</span>` : ""}<br>
             <span class="small">${new Date(a.p.createdAt).toLocaleString(loc())} · ${t("status." + (last?.status || "SENT"))}${last ? ` (${new Date(last.at).toLocaleTimeString(loc())})` : ""}</span><br>
+            ${trackCard(a.id, a.p.lat != null ? [a.p.lat, a.p.lng] : null, last?.status)}
             ${done ? `<button class="btn tonal" data-act="ackAlert" data-id="${esc(a.id)}" data-testid="family-ack">${t("w.family.ack")}</button><br>` : ""}
             ${a.p.lat != null ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${a.p.lat},${a.p.lng}">${t("w.family.map")}</a>` : `<span class="small">${t("w.family.no_gps")}</span>`}</div>`; }).join("")
           : `<p class="small">${t("w.family.no_alerts")}</p>`}</div>
       <p class="small">${t("w.family.foot")}</p></main>`;
   },
   settings() {
-    const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
+    const col = S.mode !== "user" ? "#1565C0" : "#D32F2F";
     const theme = store.get("theme", "system");
     const c = store.get("consent", {});
     const u = S.update; const P = S.perms || {};
@@ -345,10 +456,13 @@ const screens = {
         ${opt.map(([k, t]) => `<label class="row"><input type="checkbox" data-consent-live="${k}" data-testid="settings-consent-${k}" ${c[k] ? "checked" : ""}> ${t}</label>`).join("")}
         <p class="small">${t("w.settings.data_out")}</p>
         <button class="btn outline" data-act="withdraw" data-testid="consent-withdraw">${t("w.settings.withdraw")}</button></div>
-      ${S.mode !== "rescuer" ? `<h2>${t("w.settings.auto")}</h2><div class="card">
+      ${S.mode === "user" ? `<h2>${t("w.settings.auto")}</h2><div class="card">
         <label class="fld">${t("w.settings.auto_after", { n: `<b data-testid="auto-send-value">${autoSendSec()}</b>` })}
           <input type="range" min="${AUTO_SEND.min}" max="${AUTO_SEND.max}" step="1" value="${autoSendSec()}" data-auto-send data-testid="auto-send-range"></label>
         <p class="small">${t("w.settings.auto_hint", { min: AUTO_SEND.min, max: AUTO_SEND.max, def: AUTO_SEND.def, stop: t("w.confirm.pause") })}</p></div>` : ""}
+      <div class="card">
+        <label class="row"><input type="checkbox" data-notify data-testid="notify-toggle" ${store.get("notify") ? "checked" : ""}> ${t("w.notify.toggle")}</label>
+        <p class="small">${t("w.notify.hint")}</p></div>
       <h2>${t("w.settings.language")}</h2><div class="card"><div class="other"><span>🌐 ${t("lang.title")}</span><button class="btn tonal" data-act="openLang" data-testid="open-lang">${esc((LANGS.find(([c]) => c === lang()) || [])[1] || lang())}</button></div></div>
       <h2>${t("w.settings.display")}</h2><div class="card">${[["system", t("w.settings.theme_system")], ["light", t("w.settings.theme_light")], ["dark", t("w.settings.theme_dark")]].map(([k, tx]) => `<label class="row"><input type="radio" name="theme" data-theme-pick="${k}" data-testid="theme-${k}" ${theme === k ? "checked" : ""}> ${tx}</label>`).join("")}</div>
       <h2>${t("w.settings.update")}</h2><div class="card">
@@ -362,7 +476,7 @@ const screens = {
         <p class="small">${t("w.settings.foot", { ver: VERSION })}</p></div></main>`;
   },
   feedback() {
-    const col = S.mode === "rescuer" ? "#1565C0" : "#D32F2F";
+    const col = S.mode !== "user" ? "#1565C0" : "#D32F2F";
     const f = S.fb; const canContact = !!store.get("consent", {}).FEEDBACK_CONTACT;
     if (f.done) return header(t("w.menu.feedback"), "", col) + `<main><div class="card">${t("w.fb.thanks")} 🙏</div><button class="btn outline" data-act="feedbackAgain" data-testid="feedback-again">${t("w.fb.again")}</button></main>`;
     const cats = FB_CATS.map((k) => thWeb["w.fb.cat_" + k]);   // ค่าที่เก็บ/ส่งเป็นไทยเสมอ (เหมือน Android) · ป้ายที่เห็นแปลตามภาษา
@@ -432,7 +546,7 @@ async function send() {
     for (const c of store.get("familyContacts", [])) if (await fr.isValidKey(c)) family.push({ keyId: c.keyId, pub: c.pub });
     const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, profile: p.profile || {}, rescuers, family, archiveKey });
     stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
-    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
+    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), lat: p.lat, lng: p.lng, priority: p.triage.priority, people: p.triage.total, rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
     be.markStatus(env.id, [], null, env.expiresAt).catch(() => {});   // v0.3.0 (ข้อ d): จองความเป็นเจ้าของสถานะ · ไม่รอ ไม่อยู่ในเส้นทางส่ง
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
     watchStatus(); go("status");
@@ -445,12 +559,16 @@ async function send() {
 
 function watchStatus() {
   const a = store.get("activeCase"); if (!a) return;
-  S.offStatus?.();
+  S.offStatus?.(); S.offTrack?.(); S.statusReady = false;
+  S.offTrack = watchTrack(a.id, a.caseKey);
   S.offStatus = be.observeStatus(a.id, async (list) => {
     const out = [];
     for (const s of list) { const pt = await fr.open(s, a.caseKey); if (pt) out.push(JSON.parse(pt)); }
     const merged = [...S.statuses, ...out].filter((x, i, arr) => arr.findIndex((y) => y.status === x.status && y.at === x.at) === i).sort((x, y) => x.at - y.at);
+    const grew = merged.length > S.statuses.length;
     S.statuses = merged; if (S.screen === "status") render();
+    if (S.statusReady && grew) notify(t("status." + merged[merged.length - 1].status));   // ข้อ f: เฉพาะชื่อสถานะ
+    S.statusReady = true;
   });
   // P15: หาผู้ช่วยเหลือที่เข้ามาใหม่ทุก 30 วินาที แล้วห่อกุญแจเพิ่ม
   clearInterval(S.refresh);
@@ -484,12 +602,18 @@ async function finishCase(cancel) {
     const now = Date.now();
     await be.markStatus(a.id, a.familyIds || [], now, now + 24 * 3600_000);   // v0.3.0: ครอบครัวยังเห็นสถานะสุดท้าย 24 ชม.
   } catch { toast(t("w.status.close_offline")); }
-  S.offStatus?.(); clearInterval(S.refresh); store.del("activeCase"); S.statuses = []; go("status");
+  S.offStatus?.(); S.offTrack?.(); clearInterval(S.refresh); store.del("activeCase"); S.statuses = []; go("status");
 }
 
 async function rescuerIdentity() {
   let id = store.get("rescuerKey");
   if (!id) { id = await fr.newIdentity(); store.set("rescuerKey", id); }
+  return id;
+}
+
+async function coordIdentity() {   // กุญแจแยกจากผู้ช่วยเหลือ: ทะเบียน /rescuers/{cell}/{keyId} ต้องไม่ชนกันเมื่อเปิดสองโหมดในเครื่องเดียว
+  let id = store.get("coordKey");
+  if (!id) { id = await fr.newIdentity(); store.set("coordKey", id); }
   return id;
 }
 
@@ -499,7 +623,7 @@ async function toggleOnline() {
     const id = await rescuerIdentity();
     const on = store.get("rescuerOnline");
     if (on) {
-      S.offCases?.(); S.cases = [];
+      S.offCases?.(); S.offAssign?.(); clearInterval(S.posTimer); S.cases = []; S.allCases = []; S.myPos = null; stopTrack();
       await be.setRescuerPresence(on.cell, fr.publicOf(id), false); store.del("rescuerOnline");
     } else {
       const pos = await locate(); if (!pos) { S.busy = false; await readPerms(); if (S.perms.geolocation === "denied") showPermHelp("geolocation"); toast(t("w.rescuer.no_location")); return go("settings"); }
@@ -507,6 +631,8 @@ async function toggleOnline() {
       const cell = fr.geohash(pos[0], pos[1]);
       await be.setRescuerPresence(cell, fr.publicOf(id), true);
       store.set("rescuerOnline", { cell });
+      S.myPos = pos; clearInterval(S.posTimer);
+      S.posTimer = setInterval(async () => { const q = await locate(); if (q) { S.myPos = q; if (S.screen === "rescuer" || S.screen === "caseDetail") render(); } }, 60000);
       listenCases(cell, id);
     }
   } catch (e) { toast(t("w.rescuer.failed", { err: e.message || e })); }
@@ -514,17 +640,102 @@ async function toggleOnline() {
 }
 
 function listenCases(cell, id) {
-  S.offCases?.();
-  const mine = store.get("rescuerStatus", {});
+  S.offCases?.(); S.offAssign?.(); S.seenCases = null;
+  S.offAssign = be.observeAssign(async (map) => {   // ข้อ k: เคสซ้ำถูกซ่อน · เคสที่มอบให้เรามีป้าย
+    const info = {};
+    for (const [cid, a] of Object.entries(map || {})) {
+      if (!a) continue;
+      const e = { dup: !!a.dupOf, mine: false };
+      if (a.ct && a.recipients) { try { const pt = await fr.open(a, id); e.mine = !!pt && JSON.parse(pt).rescuerKeyId === id.keyId; } catch { /* ซองเสีย = ไม่ใช่ของเรา */ } }
+      info[cid] = e;
+    }
+    S.assignInfo = info; applyCases();
+    if (S.screen === "rescuer" || S.screen === "caseDetail") render();
+  });
   S.offCases = be.observeIncidents(fr.neighbors9(cell), async (list) => {
+    const mine = store.get("rescuerStatus", {});   // อ่านใหม่ทุกครั้ง: สถานะที่เพิ่งกดต้องไม่ย้อนกลับเมื่อรายการรีเฟรช
     const out = [];
     for (const env of list) {
       const pt = await fr.open(env.sealed, id); if (!pt) continue;
       try { out.push({ env, p: JSON.parse(pt), my: mine[env.id] || "SENT" }); } catch { /* ซองเสีย = ข้าม */ }
     }
-    S.cases = out.sort((a, b) => b.p.score - a.p.score);
+    if (S.seenCases) for (const c of out) if (!S.seenCases.has(c.env.id) && c.my === "SENT") notify(t("w.notify.case", { prio: priOf(c.p.priority)[0] }));
+    S.seenCases = new Set(out.map((c) => c.env.id));
+    S.allCases = out.sort((a, b) => b.p.score - a.p.score);
+    applyCases();
     if (S.screen === "rescuer" || S.screen === "caseDetail") render();
   });
+}
+function applyCases() {
+  S.cases = S.allCases.filter((c) => !S.assignInfo[c.env.id]?.dup);
+  if (S.curCaseId) { const i = S.cases.findIndex((c) => c.env.id === S.curCaseId); if (i >= 0) S.caseIdx = i; }
+}
+
+// ---------------- v0.3.0 ข้อ k: ผู้ประสานงาน ----------------
+async function enterCoord() {
+  S.mode = "coordinator";
+  if (!store.get("rescuerTerms")) { S.afterTerms = "coord"; return go("rescuer"); }   // ข้อตกลงเดียวกับผู้ช่วยเหลือ
+  const on = store.get("coordOnline");
+  if (on && !S.offCases) listenCoord(on.cell, await coordIdentity());
+  return go("coord");
+}
+async function toggleCoord() {
+  if (S.busy) return; S.busy = true; render();
+  try {
+    const id = await coordIdentity(), on = store.get("coordOnline");
+    if (on) {
+      S.offCases?.(); S.offAssign?.(); S.offCases = S.offAssign = null; clearInterval(S.coordTimer);
+      S.coord.cases = []; S.coord.counts = []; S.coord.assign = {};
+      await be.setRescuerPresence(on.cell, fr.publicOf(id), false); store.del("coordOnline");
+    } else {
+      const pos = await locate(); if (!pos) { S.busy = false; await readPerms(); if (S.perms.geolocation === "denied") showPermHelp("geolocation"); toast(t("w.rescuer.no_location")); return go("settings"); }
+      await be.selfRegisterRescuer().catch(() => {});   // โปรเจกต์ทดสอบเท่านั้น
+      const cell = fr.geohash(pos[0], pos[1]);
+      await be.setRescuerPresence(cell, fr.publicOf(id), true, "coordinator");
+      store.set("coordOnline", { cell });
+      listenCoord(cell, id);
+    }
+  } catch (e) { toast(t("w.coord.failed", { err: e.message || e })); }
+  finally { S.busy = false; render(); }
+}
+function listenCoord(cell, id) {
+  S.offCases?.(); S.offAssign?.(); clearInterval(S.coordTimer);
+  S.coordId = id;
+  S.offCases = be.observeIncidents(fr.neighbors9(cell), async (list) => {
+    const out = [];
+    for (const env of list) {
+      let p = null;
+      try { const pt = await fr.open(env.sealed, id); if (pt) p = JSON.parse(pt); } catch { /* ซองเสีย = แสดงเป็นยังไม่ได้รับกุญแจ */ }
+      out.push({ env, p });
+    }
+    S.coord.cases = out; if (S.screen === "coord") render();
+  });
+  S.offAssign = be.observeAssign((m) => { S.coord.assign = m || {}; if (S.screen === "coord") render(); });
+  const refresh = async () => { try { S.coord.counts = await be.rescuerCounts(cell); if (S.screen === "coord") render(); } catch { /* รอบหน้า */ } };
+  refresh(); S.coordTimer = setInterval(refresh, 30000);
+}
+async function coordOpenPick(kind, i) {
+  const x = ft.sortCoordCases(S.coord.cases)[i]; if (!x?.p) return;
+  if (kind === "assign") {
+    let list = [];
+    try { list = ft.pickableRescuers(await be.findRescuers(x.env.cell), S.coord.counts); } catch { /* ไม่มีรายชื่อ */ }
+    S.coord.pick = { kind, id: x.env.id, env: x.env, list };
+  } else {
+    const others = ft.sortCoordCases(S.coord.cases).filter((o) => o.p && o.env.id !== x.env.id)
+      .map((o) => ({ id: o.env.id, label: `${priOf(o.p.priority)[0]} · ${o.env.id}` }));
+    S.coord.pick = { kind, id: x.env.id, env: x.env, list: others };
+  }
+  render();
+}
+async function coordPick(j) {
+  const pk = S.coord.pick, tgt = pk?.list[j]; if (!tgt) return;
+  S.coord.pick = null;
+  try {
+    const by = S.coordId.keyId;
+    if (pk.kind === "assign") await be.setAssign(pk.id, { by, ...(await fr.seal(JSON.stringify({ rescuerKeyId: tgt.keyId, note: "" }), [tgt, pk.env.casePub])) });
+    else await be.setAssign(pk.id, { by, dupOf: tgt.id });
+    toast(pk.kind === "assign" ? t("w.coord.done_assign") : t("w.coord.done_dup"));
+  } catch (e) { toast(t("w.coord.failed", { err: e.message || e })); }
 }
 
 async function nextStatus() {
@@ -535,6 +746,7 @@ async function nextStatus() {
     const id = await rescuerIdentity();
     await be.postStatus(c.env.id, await fr.seal(JSON.stringify({ status: nxt, at: Date.now(), by: id.keyId, note: "" }), c.p.reply));
     const mine = store.get("rescuerStatus", {}); mine[c.env.id] = nxt; store.set("rescuerStatus", mine); c.my = nxt;
+    if (nxt === "EN_ROUTE") startTrack(c); else if (nxt === "ARRIVED" || nxt === "RESCUED") stopTrack();   // ข้อ e
     if (nxt === "RESCUED") { await be.closeIncident(c.env.cell, c.env.id); toast(t("w.case.closed")); go("rescuer"); }
   } catch (e) { toast(t("w.case.send_failed")); }
   finally { S.busy = false; render(); }
@@ -549,7 +761,7 @@ document.addEventListener("click", async (e) => {
   switch (act) {
     case "back": if (S.screen === "lang") return go(S.langFrom || "mode");
       if (S.screen === "family") return go("userMenu");
-      if (S.screen === "profile") return go(S.profileFrom === "confirm" && S.prepared ? "confirm" : "userMenu"); return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : S.screen === "feedback" ? "settings" : S.screen === "settings" || S.screen === "about" ? (S.mode === "rescuer" ? "rescuer" : "userMenu") : "mode");
+      if (S.screen === "profile") return go(S.profileFrom === "confirm" && S.prepared ? "confirm" : "userMenu"); return go(S.screen === "caseDetail" ? "rescuer" : S.screen === "confirm" ? "sos" : S.screen === "feedback" ? "settings" : S.screen === "settings" || S.screen === "about" ? (S.mode === "rescuer" ? "rescuer" : S.mode === "coordinator" ? "coord" : "userMenu") : "mode");
     case "consentDone": { const c = store.get("draftConsent", {}); store.set("consent", { ...c, v: POLICY_VERSION, at: Date.now() }); return go(S.justPaired ? "family" : "mode"); }
     case "openLang": S.langFrom = S.screen; S.langFirst = false; S.langNote = false; return go("lang");
     case "pickLang": {
@@ -582,7 +794,7 @@ document.addEventListener("click", async (e) => {
       S.busy = true; render();
       try {
         await be.submitFeedback({ category: S.fb.category, rating: S.fb.rating, message: S.fb.message.trim().slice(0, 1000),
-          contact: canContact ? S.fb.contact.trim().slice(0, 100) : "", appVersion: "web-" + VERSION, mode: S.mode });
+          contact: canContact ? S.fb.contact.trim().slice(0, 100) : "", appVersion: "web-" + VERSION, mode: S.mode === "user" ? "user" : "rescuer" });
         S.fb.done = true;
       } catch { toast(t("w.fb.failed")); }
       finally { S.busy = false; render(); }
@@ -610,9 +822,22 @@ document.addEventListener("click", async (e) => {
     case "cancelPrep": return go("userMenu");
     case "cancelCase": if (confirm(t("w.status.cancel_confirm"))) return finishCase(true); return;
     case "finish": return finishCase(false);
-    case "acceptTerms": store.set("rescuerTerms", true); return render();
+    case "acceptTerms": store.set("rescuerTerms", true); if (S.afterTerms === "coord") { S.afterTerms = null; return enterCoord(); } return render();
+    case "coordinator": return enterCoord();
+    case "coordToggle": return toggleCoord();
+    case "coordAssign": case "coordDup": return coordOpenPick(act === "coordAssign" ? "assign" : "dup", Number(b.dataset.i));
+    case "coordPick": return coordPick(Number(b.dataset.j));
+    case "coordPickCancel": S.coord.pick = null; return render();
+    case "shareLine": { const tx = shareMessage(); if (tx) window.open(ft.lineShareUrl(tx), "_blank", "noopener"); return; }
+    case "shareMessenger": {
+      const tx = shareMessage(); if (!tx) return;
+      if (navigator.share) return shareNative(tx);
+      try { await navigator.clipboard.writeText(tx); toast(t("w.share.copied")); } catch { prompt(t("w.family.copy_prompt"), tx); }
+      return;
+    }
+    case "shareSystem": { const tx = shareMessage(); if (tx) return shareNative(tx); return; }
     case "toggleOnline": return toggleOnline();
-    case "openCase": S.caseIdx = Number(b.dataset.i); return go("caseDetail");
+    case "openCase": { S.caseIdx = Number(b.dataset.i); const c = S.cases[S.caseIdx]; S.curCaseId = c?.env.id; go("caseDetail"); if (c?.my === "EN_ROUTE") startTrack(c); return; }
     case "nextStatus": return nextStatus();
   }
 });
@@ -627,7 +852,16 @@ document.addEventListener("input", (e) => {   // นับตัวอักษ�
   if (e.target.id === "fbMsg") { S.fb.message = e.target.value; const n = e.target.nextElementSibling; if (n) n.textContent = t("w.fb.counter", { n: S.fb.message.length });
     const btn = document.querySelector("[data-testid=fb-send]"); if (btn) btn.disabled = !(S.fb.category && S.fb.rating && S.fb.message.trim()); }
 });
-document.addEventListener("change", (e) => {
+document.addEventListener("change", async (e) => {
+  if (e.target.dataset.notify !== undefined) {   // ข้อ f: ขอสิทธิ์เฉพาะตอนผู้ใช้แตะสวิตช์
+    if (!e.target.checked) { store.set("notify", false); return render(); }
+    if (typeof Notification === "undefined") { store.set("notify", false); toast(t("w.notify.unsupported")); return; }
+    let perm = Notification.permission;
+    if (perm === "default") { try { perm = await Notification.requestPermission(); } catch { perm = "denied"; } }
+    store.set("notify", perm === "granted");
+    if (perm !== "granted") toast(t("w.notify.denied")); else render();
+    return;
+  }
   if (e.target.dataset.themePick) { store.set("theme", e.target.dataset.themePick); applyTheme(); return; }
   if (e.target.dataset.consentLive) { const c = store.get("consent", {}); c[e.target.dataset.consentLive] = e.target.checked; c.at = Date.now(); store.set("consent", c); toast(t("w.common.saved")); return; }
   const k = e.target.dataset.consent; if (!k) return;
@@ -635,6 +869,8 @@ document.addEventListener("change", (e) => {
 });
 window.addEventListener("beforeunload", () => {   // ปิดแท็บ = ออฟไลน์ (onDisconnect ลบตำแหน่งอีกชั้น)
   const on = store.get("rescuerOnline"); if (on) store.del("rescuerOnline");
+  if (store.get("coordOnline")) store.del("coordOnline");
+  if (S.trackFor) be.clearTrack(S.trackFor);   // ปิดแท็บ = เลิกส่งตำแหน่ง (ลบเท่าที่ทัน)
 });
 
 if (cfg.emulator) window.__S = S;   // ทดสอบในเครื่องเท่านั้น
