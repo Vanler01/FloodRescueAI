@@ -106,3 +106,9 @@ test("v0.3.0: stale rescuer position (>2h) and orphan assignment (>24h, case gon
   const paths = r.deletions.map((d) => d.path).sort();
   assert.deepEqual(paths, ["assign/cgone", "track/told"]);
 });
+
+test("online: sessions older than 24h deleted, fresh kept, no timestamp skipped", () => {
+  const r = plan({ online: { old: { t: NOW - 25 * H }, fresh: { t: NOW - H }, none: { p: "web" } } }, NOW);
+  assert.deepEqual(paths(r), ["online/old"]);
+  assert.equal(summarize(r, "dry-run", NOW).counts.online, 1);
+});

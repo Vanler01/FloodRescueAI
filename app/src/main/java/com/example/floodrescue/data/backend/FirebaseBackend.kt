@@ -293,4 +293,56 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
     override suspend fun fetchAppConfig(): AppConfig? = runCatching {
         withTimeoutOrNull(6000) { root.child("appConfig").child("android").get().await() }?.let(::snapObj)?.let(Json::appConfig)
     }.getOrNull()
+
+    // ---------- สถิติออนไลน์ไม่ระบุตัวตน ----------
+    private var pSid: String? = null
+    private var pVer = ""
+    private var pLang = ""
+    private var pZone: String? = null
+    private var pListener: ValueEventListener? = null
+
+    override fun startPresence(version: String, lang: String) {
+        runCatching {
+            pVer = version; pLang = lang
+            if (pListener != null) return
+            if (pSid == null) pSid = OnlinePayload.newSid()
+            val l = object : ValueEventListener {
+                override fun onDataChange(s: DataSnapshot) { if (s.getValue(Boolean::class.java) == true) writePresence() }
+                override fun onCancelled(e: DatabaseError) {}
+            }
+            pListener = l
+            db.getReference(".info/connected").addValueEventListener(l)
+        }
+    }
+
+    private fun writePresence() {
+        runCatching {
+            val sid = pSid ?: return
+            val go = {
+                runCatching {
+                    val ref = root.child("online").child(sid)
+                    ref.onDisconnect().removeValue()
+                    ref.setValue(OnlinePayload.build(pVer, pLang, pZone, ServerValue.TIMESTAMP))
+                }
+            }
+            if (auth.currentUser != null) go() else auth.signInAnonymously().addOnSuccessListener { go() }
+        }
+    }
+
+    override fun updatePresenceZone(zone: String) {
+        runCatching {
+            val z = zone.take(3)
+            if (z == pZone) return
+            pZone = z
+            if (pListener != null) pSid?.let { sid -> if (auth.currentUser != null) root.child("online").child(sid).updateChildren(mapOf("z" to z, "t" to ServerValue.TIMESTAMP)) }
+        }
+    }
+
+    override fun stopPresence() {
+        runCatching {
+            pListener?.let { db.getReference(".info/connected").removeEventListener(it) }
+            pListener = null
+            pSid?.let { if (auth.currentUser != null) root.child("online").child(it).removeValue() }
+        }
+    }
 }

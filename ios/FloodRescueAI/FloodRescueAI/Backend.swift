@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Firebase over REST only (no SDK): anonymous sign-in + Realtime Database `.json?auth=`.
 /// Paths mirror web/src/backend.js: /rescuers/{cell}/{keyId} · /incidents/{cell}/{id} · /status/{id}/{push} · /familyInbox/{keyId}/{id}
@@ -117,5 +118,36 @@ actor Backend {
     func closeIncident(cell: String, id: String) async throws {
         guard !cell.isEmpty else { return }
         try await call("DELETE", "incidents/\(cell)/\(id)")
+    }
+
+    // MARK: anonymous usage statistics (/online/{sid}) — fields p,v,l,z?,t only; failures ignored silently
+    private var presSid: String?
+    private var presZone: String?
+
+    /// Pure payload builder (also used by tests): zone cut to 3 chars, no other fields.
+    nonisolated static func presencePayload(version: String, lang: String, zone: String?) -> [String: Any] {
+        var o: [String: Any] = ["p": "ios", "v": String(version.prefix(20)), "l": String(lang.prefix(8))]
+        if let z = zone?.prefix(3), z.count == 3, z.allSatisfy({ "0123456789bcdefghjkmnpqrstuvwxyz".contains($0) }) { o["z"] = String(z) }
+        o["t"] = [".sv": "timestamp"]
+        return o
+    }
+    nonisolated static func newSid() -> String {
+        var b = [UInt8](repeating: 0, count: 10)
+        _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
+        return b.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Foreground (and every 5 min while foreground): PUT. The sid is new per app launch and never stored.
+    func presencePut(version: String, lang: String) async {
+        if presSid == nil { presSid = Backend.newSid() }
+        guard let sid = presSid else { return }
+        _ = try? await call("PUT", "online/\(sid)", body: Backend.presencePayload(version: version, lang: lang, zone: presZone))
+    }
+    /// Only called when the app already has a location fix (never requests permission).
+    func presenceSetZone(_ geohash: String) { presZone = String(geohash.prefix(3)) }
+    /// Background: DELETE (no onDisconnect over REST; stale entries are removed by retention after 24 h).
+    func presenceStop() async {
+        guard let sid = presSid else { return }
+        _ = try? await call("DELETE", "online/\(sid)")
     }
 }

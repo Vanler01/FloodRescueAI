@@ -128,8 +128,13 @@ class AppContainer(val context: Context) {
      * ขอพิกัดครั้งเดียว (ต้องได้สิทธิ์ตำแหน่งแล้ว) · ไม่บันทึกลงดิสก์
      * คืน null ถ้าไม่มี GPS/ไม่มีสิทธิ์ภายใน timeout
      */
+    suspend fun currentLocation(timeoutMs: Long = 8000): Location? = currentLocationRaw(timeoutMs)?.also {
+        // สถิติออนไลน์: ส่งเขตหยาบ (geohash 3 ตัว) เฉพาะเมื่อแอปมีพิกัดอยู่แล้ว — ไม่ขอสิทธิ์เพิ่ม ล้มเหลวเงียบ ๆ
+        runCatching { backend.updatePresenceZone(com.example.floodrescue.domain.Geohash.encode(it.latitude, it.longitude, 3)) }
+    }
+
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(timeoutMs: Long = 8000): Location? = withTimeoutOrNull(timeoutMs) {
+    private suspend fun currentLocationRaw(timeoutMs: Long): Location? = withTimeoutOrNull(timeoutMs) {
         val lm = context.getSystemService(LocationManager::class.java) ?: return@withTimeoutOrNull null
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
         runCatching {

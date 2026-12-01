@@ -122,6 +122,9 @@ function watchFamily() {
 async function start() {
   applyTheme();
   await setLang(detectLang(store.get("lang")));   // ภาษาที่เลือกไว้ → ภาษาเครื่อง → ไทย
+  be.startPresence?.({ version: VERSION, lang: lang() });
+  window.addEventListener("pagehide", () => be.stopPresence?.());
+  window.addEventListener("pageshow", (e) => { if (e.persisted) be.startPresence?.({ version: VERSION, lang: lang() }); });
   const consent = store.get("consent");
   await ensureFamilyKey();
   // ลิงก์เชื่อมญาติ (#pair=) ทำทันทีในเครื่อง ไม่ต้องรอเซิร์ฟเวอร์
@@ -519,7 +522,9 @@ async function prepare(withText) {
   S.prepared = { draft: d, triage: fr.triage(d), lat: pos?.[0] ?? null, lng: pos?.[1] ?? null, note: text, profile: shareableProfile() };
 }
 
-function locate() {
+/** สถิติออนไลน์: ส่งเขตหยาบ (geohash 3 ตัว ≈150 กม.) เฉพาะเมื่อแอปมีพิกัดอยู่แล้ว — ไม่ขอสิทธิ์เพิ่ม */
+function locate() { return locateRaw().then((p) => { if (p) be.updatePresence?.({ zone: fr.geohash(p[0], p[1], 3) }); return p; }); }
+function locateRaw() {
   if (cfg.fixedLocation) return Promise.resolve(cfg.fixedLocation);          // ทดสอบ/บอท
   if (cfg.allowLocationParam) {   // โปรเจกต์ทดสอบเท่านั้น: บอทกำหนดพิกัดผ่าน ?lat=&lng=
     const q = new URLSearchParams(location.search), la = parseFloat(q.get("lat")), ln = parseFloat(q.get("lng"));
@@ -766,7 +771,7 @@ document.addEventListener("click", async (e) => {
     case "pickLang": {
       const code = b.dataset.k;
       if (!(await setLang(code))) return toast(t("w.lang.offline"));   // โหลดไม่ได้ (ออฟไลน์) → คงภาษาเดิม
-      store.set("lang", code); S.langNote = true;
+      store.set("lang", code); S.langNote = true; be.updatePresence?.({ lang: lang() });
       if (code === "th" || code === "en") { S.langNote = false; return go(S.langFrom || "mode"); }
       return render();   // ภาษาแปลด้วยเครื่อง → แสดงหมายเหตุหนึ่งครั้ง แล้วให้กด "ไปต่อ"
     }

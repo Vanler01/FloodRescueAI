@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 const HOUR = 3600_000;
 export const PRESENCE_MAX_AGE = 24 * HOUR;
 export const BATCH = 500;
-const ALLOWED = /^(incidents\/[^/]+\/[^/]+|status\/[^/]+|familyInbox\/[^/]+\/[^/]+|archive\/[^/]+|rescuers\/[^/]+\/[^/]+|track\/[^/]+|assign\/[^/]+)$/;
+const ALLOWED = /^(incidents\/[^/]+\/[^/]+|status\/[^/]+|familyInbox\/[^/]+\/[^/]+|archive\/[^/]+|rescuers\/[^/]+\/[^/]+|track\/[^/]+|assign\/[^/]+|online\/[^/]+)$/;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const obj = (v) => (v && typeof v === "object" ? v : {});
 
@@ -58,13 +58,17 @@ export function plan(snapshot, now) {
   for (const [id, e] of Object.entries(obj(s.assign))) {
     if (!incidentIds.has(id) && isNum(obj(e).at) && e.at < now - ASSIGN_MAX_AGE) add("assign", `assign/${id}`, id, "case gone, older than 24h");
   }
+  // v0.3.0: anonymous /online sessions — normally removed by onDisconnect; stale (t older than 24h) = delete
+  for (const [sid, e] of Object.entries(obj(s.online))) {
+    if (isNum(obj(e).t) && e.t < now - PRESENCE_MAX_AGE) add("online", `online/${sid}`, sid, "online session older than 24h");
+  }
   return { deletions, openPastExpiry, legacyOrphan, rescuersNoTimestamp };
 }
 
 const hash8 = (s) => createHash("sha256").update(s).digest("hex").slice(0, 8);
 
 export function summarize(result, mode, now) {
-  const kinds = ["incidentsClosedExpired", "status", "familyInbox", "archive", "rescuers", "track", "assign"];
+  const kinds = ["incidentsClosedExpired", "status", "familyInbox", "archive", "rescuers", "track", "assign", "online"];
   const counts = Object.fromEntries(kinds.map((k) => [k, 0]));
   const sampleIds = Object.fromEntries([...kinds, "openPastExpiry", "legacyOrphan"].map((k) => [k, []]));
   for (const d of result.deletions) {
@@ -115,7 +119,7 @@ export async function main(env = process.env, argv = process.argv.slice(2)) {
   const db = await connect(env, argv);
   const now = Date.now();
   const snapshot = {};
-  for (const k of ["incidents", "status", "familyInbox", "archive", "rescuers", "track", "assign"]) snapshot[k] = (await db.ref(k).get()).val();
+  for (const k of ["incidents", "status", "familyInbox", "archive", "rescuers", "track", "assign", "online"]) snapshot[k] = (await db.ref(k).get()).val();
   const result = plan(snapshot, now);
   const del = deleteEnabled(env, argv);
   const out = summarize(result, del ? "delete" : "dry-run", now);

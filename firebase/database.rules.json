@@ -138,6 +138,19 @@
         }
       }
     },
+    "online": {
+      ".read": false,
+      "$sid": {
+        ".write": "auth != null && $sid.matches(/^[0-9a-f]{20}$/)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['p','v','l','t']) && newData.child('p').val().matches(/^(android|ios|web)$/) && newData.child('v').isString() && newData.child('v').val().length <= 20 && newData.child('l').isString() && newData.child('l').val().length <= 8 && (!newData.child('z').exists() || newData.child('z').val().matches(/^[0-9b-hjkmnp-z]{3}$/)))",
+        "p": { ".validate": true },
+        "v": { ".validate": true },
+        "l": { ".validate": true },
+        "z": { ".validate": true },
+        "t": { ".validate": true },
+        "$other": { ".validate": false }
+      }
+    },
     "track": {
       "$id": {
         ".read": "auth != null",

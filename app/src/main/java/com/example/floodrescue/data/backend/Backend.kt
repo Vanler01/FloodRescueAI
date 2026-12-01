@@ -59,6 +59,29 @@ interface Backend {
     suspend fun submitFeedback(fb: Feedback): Boolean
     suspend fun submitConsentReceipt(installId: String, receipt: ConsentReceipt): Boolean
     suspend fun fetchAppConfig(): AppConfig?
+
+    // ---------- v0.3.0 สถิติออนไลน์แบบไม่ระบุตัวตน (/online/{sid}) — ล้มเหลวเงียบ ๆ ไม่กระทบ SOS ----------
+    /** แอปอยู่หน้าจอ: เขียน {p,v,l,t} เมื่อต่อเซิร์ฟเวอร์ติด + onDisconnect ลบเอง */
+    fun startPresence(version: String, lang: String) {}
+    /** มีพิกัดอยู่แล้วเท่านั้น (ไม่ขอสิทธิ์เพิ่ม) · zone = geohash 3 ตัว */
+    fun updatePresenceZone(zone: String) {}
+    fun stopPresence() {}
+}
+
+/** ข้อมูลที่ขึ้นเซิร์ฟเวอร์เป็นสถิติออนไลน์ — มีเท่านี้: p,v,l,z?,t · ไม่มี uid/IP/device id/พิกัดละเอียด */
+object OnlinePayload {
+    /** 20 ตัวฐานสิบหก สุ่มด้วย SecureRandom ใหม่ทุกครั้งที่เปิดแอป ไม่เก็บลงเครื่อง */
+    fun newSid(random: java.security.SecureRandom = java.security.SecureRandom()): String {
+        val b = ByteArray(10); random.nextBytes(b)
+        return b.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+    fun build(version: String, lang: String, zone: String?, t: Any): Map<String, Any> {
+        val o = linkedMapOf<String, Any>("p" to "android", "v" to version.take(20), "l" to lang.take(8))
+        val z = zone?.take(3)
+        if (z != null && Regex("^[0-9b-hjkmnp-z]{3}$").matches(z)) o["z"] = z
+        o["t"] = t
+        return o
+    }
 }
 
 /** ข้อ k: by = keyId ผู้ประสานงาน · dupOf = รหัสเคสหลักเมื่อรวมเคสซ้ำ · sealed = {rescuerKeyId, note} ถึงผู้ช่วยเหลือที่มอบ + กุญแจเคส */

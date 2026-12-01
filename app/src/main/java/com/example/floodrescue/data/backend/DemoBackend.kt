@@ -107,6 +107,10 @@ class DemoBackend(
     override suspend fun submitFeedback(fb: Feedback): Boolean { feedbackLog += fb; return true }
     override suspend fun submitConsentReceipt(installId: String, receipt: ConsentReceipt): Boolean { receiptLog += installId to receipt; return true }
     override suspend fun fetchAppConfig() = appConfig
+    // สถิติออนไลน์: โหมดเดโมไม่ส่งอะไรออกจากเครื่อง
+    override fun startPresence(version: String, lang: String) {}
+    override fun updatePresenceZone(zone: String) {}
+    override fun stopPresence() {}
 
     /** สำหรับ test/หน้าเดโม */
     fun archivedIds(): Set<String> = db.value.archive.keys

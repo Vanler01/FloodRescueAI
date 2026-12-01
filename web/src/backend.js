@@ -12,6 +12,18 @@ import { neighbors9 } from "./frcore.js";
 const withTimeout = (p, ms = 10000, what = "timeout") =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 
+/** v0.3.0 สถิติออนไลน์แบบไม่ระบุตัวตน — /online/{sid}: เฉพาะ p,v,l,z(geohash 3 ตัว),t · ไม่มี uid/IP/device id */
+export function newSid(rand = globalThis.crypto) {
+  return Array.from(rand.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("");   // 20 hex
+}
+export function presencePayload({ platform = "web", version, lang, zone = null, t }) {
+  const o = { p: platform, v: String(version).slice(0, 20), l: String(lang).slice(0, 8) };
+  const z = typeof zone === "string" ? zone.slice(0, 3) : "";
+  if (/^[0-9b-hjkmnp-z]{3}$/.test(z)) o.z = z;
+  o.t = t;
+  return o;
+}
+
 /**
  * @param config  firebaseConfig ของเว็บ (จาก Firebase console) — ไม่ใช่ความลับ แต่ใส่ไว้ใน config.js เท่านั้น
  * @param name    ชื่อ app instance (บอทแต่ละตัวต้องไม่ซ้ำ)
@@ -40,8 +52,35 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
     return uidCache;
   }
 
+  // ---- สถิติออนไลน์ไม่ระบุตัวตน: ล้มเหลวเงียบ ๆ ไม่กระทบ SOS ----
+  const pres = { sid: null, info: null, active: false, off: null };
+  const presRef = () => r(`online/${pres.sid}`);
+  const presData = () => presencePayload({ ...pres.info, t: serverTimestamp() });
+
   return {
     mode: "firebase",
+    /** info = { version, lang, zone? } — เรียกครั้งเดียวต่อการเปิดแอป · sid สุ่มใหม่ทุกครั้ง ไม่เก็บลงเครื่อง */
+    startPresence(info) {
+      try {
+        if (pres.active) return; pres.active = true; pres.sid = newSid(); pres.info = { ...info };
+        pres.off = onValue(ref(db, ".info/connected"), (s) => {
+          if (s.val() !== true || !pres.active) return;
+          uid().then(async () => { await onDisconnect(presRef()).remove(); await withTimeout(set(presRef(), presData())); }).catch(() => {});
+        }, () => {});
+      } catch {}
+    },
+    /** zone = geohash ยาว >= 3 (ตัดเหลือ 3) — เรียกเมื่อมีพิกัดอยู่แล้วเท่านั้น */
+    updatePresence(patch) {
+      try {
+        if (!pres.active) return;
+        pres.info = { ...pres.info, ...patch };
+        const d = presData(); const up = { l: d.l, t: d.t }; if (d.z) up.z = d.z;
+        update(presRef(), up).catch(() => {});
+      } catch {}
+    },
+    stopPresence() {
+      try { if (!pres.active) return; pres.active = false; pres.off && pres.off(); remove(presRef()).catch(() => {}); } catch {}
+    },
     uid,
     async close() { try { goOffline(db); } catch {} await deleteApp(app); },   // node: ปิด socket ฐานข้อมูลก่อน ไม่งั้นโปรเซสค้าง
 

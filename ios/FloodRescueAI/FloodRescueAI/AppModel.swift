@@ -45,6 +45,7 @@ final class AppModel: NSObject, ObservableObject {
         activeCase = Store.get("activeCase", ActiveCase.self)
         super.init()
         locMgr.delegate = self
+        startPresenceWatch()
         if lang == nil { fromLangFirst = true; path = [.lang] }
         else if consent.v != Config.policyVersion { path = [.consent] } else { path = [.mode] }
         #if DEBUG
@@ -98,7 +99,42 @@ final class AppModel: NSObject, ObservableObject {
         sendError = ""; showConfirm = true
     }
 
+    // MARK: anonymous usage statistics — foreground: PUT now + every 5 min · background: DELETE · never blocks SOS
+    private var presTimer: Task<Void, Never>?
+    private func presLang() -> String { UserDefaults.standard.string(forKey: "fr.lang") ?? "th" }
+    private func startPresenceWatch() {
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.presenceOn() } }
+        nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.presenceOff() } }
+    }
+    private func presenceOn() {
+        presTimer?.cancel()
+        presTimer = Task { [backend] in
+            while !Task.isCancelled {
+                await backend.presencePut(version: Config.version, lang: self.presLang())
+                try? await Task.sleep(nanoseconds: 300_000_000_000)
+            }
+        }
+    }
+    private func presenceOff() {
+        presTimer?.cancel(); presTimer = nil
+        var bg = UIBackgroundTaskIdentifier.invalid
+        bg = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bg) }
+        Task { [backend] in await backend.presenceStop(); UIApplication.shared.endBackgroundTask(bg) }
+    }
+
     func locate() async -> (Double, Double)? {
+        let r = await locateRaw()
+        if let r, presTimer != nil {
+            let lang = presLang()
+            Task { [backend] in
+                await backend.presenceSetZone(Geohash.encode(lat: r.0, lng: r.1, precision: 3))
+                await backend.presencePut(version: Config.version, lang: lang)
+            }
+        }
+        return r
+    }
+    private func locateRaw() async -> (Double, Double)? {
         if Config.useEmulator, let f = Config.fixedLocation { return (f.lat, f.lng) }
         switch locMgr.authorizationStatus {
         case .notDetermined: locMgr.requestWhenInUseAuthorization(); try? await Task.sleep(nanoseconds: 1_500_000_000)

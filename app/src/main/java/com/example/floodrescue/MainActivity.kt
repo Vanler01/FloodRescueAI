@@ -15,6 +15,19 @@ class MainActivity : ComponentActivity() {
     /** v0.3.0: ภาษาที่ผู้ใช้เลือก (12 ภาษา) */
     override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(com.example.floodrescue.ui.common.Lang.wrap(newBase)) }
 
+    // สถิติออนไลน์ไม่ระบุตัวตน: เปิดหน้าจอ = ส่ง · ไปพื้นหลัง/ปิด = ลบ (ล้มเหลวเงียบ ๆ)
+    override fun onStart() {
+        super.onStart()
+        runCatching {
+            val c = (application as FloodApp).container
+            c.backend.startPresence(c.versionName, com.example.floodrescue.ui.common.Lang.current(this))
+        }
+    }
+    override fun onStop() {
+        runCatching { (application as FloodApp).container.backend.stopPresence() }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
