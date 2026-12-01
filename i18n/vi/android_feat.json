@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "Cách {km} km",
+  "f.case.assigned_badge": "Điều phối viên đã giao vụ việc này cho bạn",
+  "f.track.title": "Người cứu hộ đang trên đường tới",
+  "f.track.eta": "Cách {km} km · khoảng {min} phút nữa tới nơi",
+  "f.track.eta_now": "Cách {km} km · sắp tới nơi",
+  "f.track.stale": "Cập nhật lần cuối {min} phút trước",
+  "f.track.moving": "Đang trên đường",
+  "f.track.progress_desc": "Tiến trình di chuyển của người cứu hộ",
+  "f.share.line": "Gửi qua LINE",
+  "f.share.messenger": "Gửi qua Messenger",
+  "f.share.system": "Chia sẻ",
+  "f.share.note": "Cần có mạng · không có mạng thì dùng SMS",
+  "f.share.intro": "Nhờ giúp đỡ · {prio}",
+  "f.share.people": "Số người: {n}",
+  "f.share.footer": "Gửi từ FloodRescue AI"
+}

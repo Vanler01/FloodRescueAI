@@ -33,6 +33,13 @@ fun LanguageScreen(nav: NavController) {
                 else OutlinedButton({ Lang.apply(ctx, code) }, mod, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors()) { Text(name, style = MaterialTheme.typography.titleMedium) }
             }
             if (cur != null && cur != "th") Text(tr("lang.machine_note"), style = MaterialTheme.typography.bodySmall)
+            // เลือกแล้ว: Activity เริ่มใหม่แต่ Android กู้หน้านี้คืน → ต้องมีปุ่มไปต่อ (เดิมติดอยู่หน้านี้ กดกลับ = ออกจากแอป)
+            if (cur != null) Button({
+                if (nav.previousBackStackEntry != null) nav.popBackStack()
+                else nav.navigate(com.example.floodrescue.ui.nav.Routes.SPLASH) { popUpTo(0) { inclusive = true } }
+            }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("lang-continue"), shape = RoundedCornerShape(14.dp)) {
+                Text(tr("common.continue"), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

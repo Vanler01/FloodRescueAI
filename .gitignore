@@ -54,3 +54,6 @@ keystore/
 
 # monitor logs (counts only)
 monitor/
+
+# APK served by Hosting (binary, not in git)
+web/public/download/

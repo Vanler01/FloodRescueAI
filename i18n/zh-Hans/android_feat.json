@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "距离 {km} 公里",
+  "f.case.assigned_badge": "协调员已将此案件分配给您",
+  "f.track.title": "救援人员正在赶来",
+  "f.track.eta": "距离 {km} 公里 · 约 {min} 分钟后到达",
+  "f.track.eta_now": "距离 {km} 公里 · 快到了",
+  "f.track.stale": "最后更新于 {min} 分钟前",
+  "f.track.moving": "正在途中",
+  "f.track.progress_desc": "救援人员行程进度",
+  "f.share.line": "通过 LINE 发送",
+  "f.share.messenger": "通过 Messenger 发送",
+  "f.share.system": "分享",
+  "f.share.note": "需要网络 · 没有网络请用 SMS",
+  "f.share.intro": "请求帮助 · {prio}",
+  "f.share.people": "人数:{n}",
+  "f.share.footer": "发自 FloodRescue AI"
+}

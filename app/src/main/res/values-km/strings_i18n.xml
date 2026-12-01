@@ -16,58 +16,58 @@
     <string name="f_share_intro">ស្នើសុំជំនួយ · %1$s</string>
     <string name="f_share_people">ចំនួនមនុស្ស៖ %1$s</string>
     <string name="f_share_footer" formatted="false">ផ្ញើពី FloodRescue AI</string>
-    <string name="g_mode_coordinator" formatted="false">Coordinator</string>
-    <string name="g_mode_coordinator_sub" formatted="false">See local cases, assign work, merge duplicates</string>
-    <string name="g_coord_title" formatted="false">Coordinator</string>
-    <string name="g_coord_subtitle" formatted="false">See cases in the 9 areas around you and assign them to rescuers</string>
-    <string name="g_coord_online_zone">Online · area %1$s</string>
-    <string name="g_coord_offline" formatted="false">Offline</string>
-    <string name="g_coord_go_online" formatted="false">Go online (start coordinating)</string>
-    <string name="g_coord_go_offline" formatted="false">Go offline</string>
-    <string name="g_coord_need_online" formatted="false">Go online first to see cases and rescuers in your area</string>
-    <string name="g_coord_no_location" formatted="false">Could not get your location. Check the location permission and try again</string>
-    <string name="g_coord_failed" formatted="false">Something went wrong. Please try again</string>
-    <string name="g_coord_need_terms" formatted="false">You need to accept the rescuer terms first (same terms apply)</string>
-    <string name="g_coord_read_terms" formatted="false">Read and accept the terms</string>
-    <string name="g_coord_cell">Area %1$s</string>
-    <string name="g_coord_rescuers">%1$s rescuers available</string>
-    <string name="g_coord_no_cases" formatted="false">No cases in this area</string>
-    <string name="g_coord_no_key" formatted="false">Key not received yet</string>
-    <string name="g_coord_age">%1$s min ago</string>
-    <string name="g_coord_score">Score %1$s</string>
-    <string name="g_coord_assign" formatted="false">Assign</string>
-    <string name="g_coord_dup" formatted="false">Duplicate</string>
-    <string name="g_coord_assigned_to" formatted="false">Assigned</string>
-    <string name="g_coord_dup_of">Duplicate of case %1$s</string>
-    <string name="g_coord_pick_rescuer" formatted="false">Choose a rescuer</string>
-    <string name="g_coord_pick_dup" formatted="false">Duplicate of which case?</string>
-    <string name="g_coord_rescuer_item">Rescuer %1$s</string>
-    <string name="g_coord_none_rescuers" formatted="false">No rescuers are online near this case yet</string>
-    <string name="g_coord_none_dup" formatted="false">No other case to choose</string>
-    <string name="g_coord_done_assign" formatted="false">Case assigned</string>
-    <string name="g_coord_done_dup" formatted="false">Marked as duplicate</string>
-    <string name="g_notify_section" formatted="false">Notifications</string>
-    <string name="g_notify_toggle" formatted="false">Alert watch mode</string>
-    <string name="g_notify_hint" formatted="false">The app keeps running in the background to tell you when a relative asks for help, or when a new case appears near you (while online as a rescuer). It uses a little extra battery and data. Notifications never show names, messages or locations.</string>
-    <string name="g_notify_perm_denied" formatted="false">Notifications are not allowed yet. You can turn them on in the device settings</string>
-    <string name="g_notify_family">A relative asks for help · %1$s</string>
-    <string name="g_notify_case">New case near you · %1$s</string>
-    <string name="g_notify_family_status">A relative\'s case status changed · %1$s</string>
-    <string name="g_notify_ongoing" formatted="false">Watching for alerts</string>
-    <string name="g_notify_ongoing_text" formatted="false">Tap to open the app</string>
-    <string name="g_notify_stop" formatted="false">Stop</string>
-    <string name="g_notify_channel_watch" formatted="false">Alert watch mode</string>
-    <string name="g_notify_channel_alert" formatted="false">Case alerts</string>
-    <string name="g_update_now" formatted="false">Update now</string>
-    <string name="g_update_downloading">Downloading %1$s%%</string>
-    <string name="g_update_downloading_unknown" formatted="false">Downloading…</string>
-    <string name="g_update_ready" formatted="false">Download finished</string>
-    <string name="g_update_install" formatted="false">Install now</string>
-    <string name="g_update_need_perm" formatted="false">Allow this app to install apps first, then come back and tap again</string>
-    <string name="g_update_err_url" formatted="false">The download link is not secure or not valid</string>
-    <string name="g_update_err_download" formatted="false">Download failed. Check your internet and try again</string>
-    <string name="g_update_err_install" formatted="false">Could not open the installer. Try again or open the link in a browser</string>
-    <string name="g_update_open_browser" formatted="false">Open link in browser</string>
+    <string name="g_mode_coordinator" formatted="false">អ្នកសម្របសម្រួល</string>
+    <string name="g_mode_coordinator_sub" formatted="false">មើលករណីក្នុងតំបន់ ចាត់ចែងការងារ បញ្ចូលករណីស្ទួនចូលគ្នា</string>
+    <string name="g_coord_title" formatted="false">អ្នកសម្របសម្រួល</string>
+    <string name="g_coord_subtitle" formatted="false">មើលករណីក្នុង 9 ក្រឡាជុំវិញអ្នក ហើយចាត់ឱ្យអ្នកជួយសង្គ្រោះ</string>
+    <string name="g_coord_online_zone">អនឡាញ · ក្រឡា %1$s</string>
+    <string name="g_coord_offline" formatted="false">ក្រៅបណ្ដាញ</string>
+    <string name="g_coord_go_online" formatted="false">អនឡាញ (ចាប់ផ្តើមសម្របសម្រួល)</string>
+    <string name="g_coord_go_offline" formatted="false">ក្រៅបណ្ដាញ</string>
+    <string name="g_coord_need_online" formatted="false">ត្រូវអនឡាញជាមុនសិន ទើបឃើញករណី និងអ្នកជួយសង្គ្រោះក្នុងតំបន់របស់អ្នក</string>
+    <string name="g_coord_no_location" formatted="false">រកទីតាំងមិនឃើញ សូមពិនិត្យការអនុញ្ញាតទីតាំង រួចព្យាយាមម្តងទៀត</string>
+    <string name="g_coord_failed" formatted="false">មិនបានសម្រេច សូមព្យាយាមម្តងទៀត</string>
+    <string name="g_coord_need_terms" formatted="false">ត្រូវទទួលយកលក្ខខណ្ឌអ្នកជួយសង្គ្រោះជាមុនសិន (ប្រើលក្ខខណ្ឌដូចគ្នា)</string>
+    <string name="g_coord_read_terms" formatted="false">អាន និងទទួលយកលក្ខខណ្ឌ</string>
+    <string name="g_coord_cell">ក្រឡា %1$s</string>
+    <string name="g_coord_rescuers">អ្នកជួយសង្គ្រោះ %1$s នាក់ត្រៀមខ្លួន</string>
+    <string name="g_coord_no_cases" formatted="false">គ្មានករណីក្នុងក្រឡានេះ</string>
+    <string name="g_coord_no_key" formatted="false">មិនទាន់បានទទួលសោ</string>
+    <string name="g_coord_age">%1$s នាទីមុន</string>
+    <string name="g_coord_score">ពិន្ទុ %1$s</string>
+    <string name="g_coord_assign" formatted="false">ចាត់ចែង</string>
+    <string name="g_coord_dup" formatted="false">ស្ទួន</string>
+    <string name="g_coord_assigned_to" formatted="false">បានចាត់ចែងហើយ</string>
+    <string name="g_coord_dup_of">ស្ទួនជាមួយករណី %1$s</string>
+    <string name="g_coord_pick_rescuer" formatted="false">ជ្រើសរើសអ្នកជួយសង្គ្រោះ</string>
+    <string name="g_coord_pick_dup" formatted="false">ស្ទួនជាមួយករណីណា?</string>
+    <string name="g_coord_rescuer_item">អ្នកជួយសង្គ្រោះ %1$s</string>
+    <string name="g_coord_none_rescuers" formatted="false">មិនទាន់មានអ្នកជួយសង្គ្រោះអនឡាញនៅជិតករណីនេះទេ</string>
+    <string name="g_coord_none_dup" formatted="false">គ្មានករណីផ្សេងទៀតឱ្យជ្រើសរើស</string>
+    <string name="g_coord_done_assign" formatted="false">បានចាត់ករណីហើយ</string>
+    <string name="g_coord_done_dup" formatted="false">បានសម្គាល់ជាករណីស្ទួន</string>
+    <string name="g_notify_section" formatted="false">ការជូនដំណឹង</string>
+    <string name="g_notify_toggle" formatted="false">របៀបឃ្លាំមើលការជូនដំណឹង</string>
+    <string name="g_notify_hint" formatted="false">កម្មវិធីដំណើរការនៅផ្ទៃខាងក្រោយ ដើម្បីជូនដំណឹងពេលសាច់ញាតិស្នើសុំជំនួយ ឬមានករណីថ្មីនៅជិតអ្នក (ពេលអនឡាញជាអ្នកជួយសង្គ្រោះ) ប្រើថ្ម និងទិន្នន័យបន្ថែមបន្តិចបន្តួច ការជូនដំណឹងមិនដែលបង្ហាញឈ្មោះ សារ ឬទីតាំងទេ</string>
+    <string name="g_notify_perm_denied" formatted="false">មិនទាន់បានអនុញ្ញាតការជូនដំណឹងទេ អ្នកអាចបើកក្នុងការកំណត់ឧបករណ៍</string>
+    <string name="g_notify_family">សាច់ញាតិត្រូវការជំនួយ · %1$s</string>
+    <string name="g_notify_case">មានករណីថ្មីនៅជិតអ្នក · %1$s</string>
+    <string name="g_notify_family_status">ស្ថានភាពករណីរបស់សាច់ញាតិបានផ្លាស់ប្តូរ · %1$s</string>
+    <string name="g_notify_ongoing" formatted="false">កំពុងឃ្លាំមើលការជូនដំណឹង</string>
+    <string name="g_notify_ongoing_text" formatted="false">ចុចដើម្បីបើកកម្មវិធី</string>
+    <string name="g_notify_stop" formatted="false">បញ្ឈប់</string>
+    <string name="g_notify_channel_watch" formatted="false">របៀបឃ្លាំមើលការជូនដំណឹង</string>
+    <string name="g_notify_channel_alert" formatted="false">ការជូនដំណឹងករណី</string>
+    <string name="g_update_now" formatted="false">ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ</string>
+    <string name="g_update_downloading">កំពុងទាញយក %1$s%%</string>
+    <string name="g_update_downloading_unknown" formatted="false">កំពុងទាញយក…</string>
+    <string name="g_update_ready" formatted="false">ទាញយករួចរាល់</string>
+    <string name="g_update_install" formatted="false">ដំឡើងឥឡូវនេះ</string>
+    <string name="g_update_need_perm" formatted="false">សូមអនុញ្ញាតឱ្យកម្មវិធីនេះដំឡើងកម្មវិធីជាមុនសិន រួចត្រឡប់មកចុចម្តងទៀត</string>
+    <string name="g_update_err_url" formatted="false">តំណទាញយកមិនមានសុវត្ថិភាព ឬមិនត្រឹមត្រូវ</string>
+    <string name="g_update_err_download" formatted="false">ទាញយកមិនបាន សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្តងទៀត</string>
+    <string name="g_update_err_install" formatted="false">បើកកម្មវិធីដំឡើងមិនបាន សូមព្យាយាមម្តងទៀត ឬបើកតំណក្នុងកម្មវិធីរុករក</string>
+    <string name="g_update_open_browser" formatted="false">បើកតំណក្នុងកម្មវិធីរុករក</string>
     <string name="r_common_unknown" formatted="false">មិនដឹង</string>
     <string name="r_common_back" formatted="false">ត្រឡប់ក្រោយ</string>
     <string name="r_common_none" formatted="false">គ្មាន</string>
@@ -354,13 +354,13 @@
     <string name="r_consent_p1_t" formatted="false">មិនជំនួសលេខទូរស័ព្ទបន្ទាន់</string>
     <string name="r_consent_p1_d" formatted="false">កម្មវិធីនេះគ្រាន់តែជួយផ្ញើសំណើសុំជំនួយ។ បើគ្រោះថ្នាក់ដល់អាយុជីវិត សូមទូរស័ព្ទ 1669 ភ្លាម</string>
     <string name="r_consent_p2_t" formatted="false">អ្វីដែលត្រូវផ្ញើ និងទៅអ្នកណា</string>
-    <string name="r_consent_p2_d" formatted="false">កូអរដោនេ និងព័ត៌មានសុខភាពរបស់អ្នក (តែអ្វីដែលអ្នកអនុញ្ញាត) ត្រូវអ៊ិនគ្រីប ហើយផ្ញើទៅអ្នកជួយសង្គ្រោះនៅជិតអ្នក និងគ្រួសារដែលអ្នកបានកំណត់</string>
+    <string name="r_consent_p2_d" formatted="false">កូអរដោនេ និងព័ត៌មានសុខភាពរបស់អ្នក (តែអ្វីដែលអ្នកអនុញ្ញាត) ត្រូវអ៊ិនគ្រីប ហើយផ្ញើទៅអ្នកជួយសង្គ្រោះនៅជិតអ្នក អ្នកសម្របសម្រួលដែលបានអនុម័ត និងគ្រួសារដែលអ្នកបានកំណត់ · ពេលអ្នកជួយសង្គ្រោះកំពុងធ្វើដំណើរមក ទីតាំងរបស់គាត់ (បើអនុញ្ញាត GPS) ត្រូវអ៊ិនគ្រីប ហើយផ្ញើមកអ្នករៀងរាល់ 20 វិនាទី</string>
     <string name="r_consent_p3_t" formatted="false">រក្សាទុកបានយូរប៉ុណ្ណា</string>
-    <string name="r_consent_p3_d" formatted="false">ទិន្នន័យត្រូវលុបពេលករណីបញ្ចប់ ឬក្រោយ 24 ម៉ោង · អ្នកអាចជ្រើសរើសរក្សាកំណត់ត្រាបិទជិត 90 ថ្ងៃ</string>
+    <string name="r_consent_p3_d" formatted="false">ពេលករណីបញ្ចប់ ករណីដែលបានផ្ញើទៅអ្នកជួយសង្គ្រោះត្រូវលុប ប៉ុន្តែស្ថានភាពអ៊ិនគ្រីបត្រូវរក្សាទុកបន្ថែម 24 ម៉ោង ដើម្បីឱ្យគ្រួសារឃើញលទ្ធផលចុងក្រោយ រួចលុប · អ្នកអាចជ្រើសរើសរក្សាកំណត់ត្រាបិទជិត 90 ថ្ងៃ</string>
     <string name="r_consent_p4_t" formatted="false">ទិន្នន័យរបស់ខ្ញុំនៅលើឧបករណ៍ខ្ញុំ</string>
     <string name="r_consent_p4_d" formatted="false">ទិន្នន័យផ្ទាល់ខ្លួនរក្សាទុកលើឧបករណ៍អ្នក។ ពេល SOS ចែករំលែកតែផ្នែកដែលអ្នកអនុញ្ញាត</string>
     <string name="r_consent_p5_t" formatted="false">អ្វីដែលយើងមិនអាចសន្យាបាន</string>
-    <string name="r_consent_p5_d" formatted="false">SMS មិនអ៊ិនគ្រីប · ម៉ាស៊ីនមេអាចឃើញអាសយដ្ឋាន IP ពេលវេលា និងតំបន់ប្រហាក់ប្រហែល · អ្នកជួយសង្គ្រោះអាចថតអេក្រង់</string>
+    <string name="r_consent_p5_d" formatted="false">SMS មិនអ៊ិនគ្រីប · ម៉ាស៊ីនមេអាចឃើញអាសយដ្ឋាន IP ពេលវេលា និងតំបន់ប្រហាក់ប្រហែល · អ្នកជួយសង្គ្រោះអាចថតអេក្រង់ · បើអ្នកចុចផ្ញើតាម LINE/Messenger សារស្ថិតក្រោមគោលការណ៍របស់កម្មវិធីនោះ</string>
     <string name="r_consent_p6_t" formatted="false">AI លើ cloud តែពេលអ្នកយល់ព្រម</string>
     <string name="r_consent_p6_d" formatted="false">ប្រើតែប្រសិនបើអ្នកធីកយល់ព្រម ហើយកូអរដោនេមិនត្រូវបានផ្ញើទៅ AI ឡើយ</string>
     <string name="r_consent_p7_t" formatted="false">សិទ្ធិរបស់អ្នក</string>

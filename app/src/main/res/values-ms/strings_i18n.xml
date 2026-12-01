@@ -16,58 +16,58 @@
     <string name="f_share_intro">Meminta bantuan · %1$s</string>
     <string name="f_share_people">Bilangan orang: %1$s</string>
     <string name="f_share_footer" formatted="false">Dihantar daripada FloodRescue AI</string>
-    <string name="g_mode_coordinator" formatted="false">Coordinator</string>
-    <string name="g_mode_coordinator_sub" formatted="false">See local cases, assign work, merge duplicates</string>
-    <string name="g_coord_title" formatted="false">Coordinator</string>
-    <string name="g_coord_subtitle" formatted="false">See cases in the 9 areas around you and assign them to rescuers</string>
-    <string name="g_coord_online_zone">Online · area %1$s</string>
-    <string name="g_coord_offline" formatted="false">Offline</string>
-    <string name="g_coord_go_online" formatted="false">Go online (start coordinating)</string>
-    <string name="g_coord_go_offline" formatted="false">Go offline</string>
-    <string name="g_coord_need_online" formatted="false">Go online first to see cases and rescuers in your area</string>
-    <string name="g_coord_no_location" formatted="false">Could not get your location. Check the location permission and try again</string>
-    <string name="g_coord_failed" formatted="false">Something went wrong. Please try again</string>
-    <string name="g_coord_need_terms" formatted="false">You need to accept the rescuer terms first (same terms apply)</string>
-    <string name="g_coord_read_terms" formatted="false">Read and accept the terms</string>
-    <string name="g_coord_cell">Area %1$s</string>
-    <string name="g_coord_rescuers">%1$s rescuers available</string>
-    <string name="g_coord_no_cases" formatted="false">No cases in this area</string>
-    <string name="g_coord_no_key" formatted="false">Key not received yet</string>
-    <string name="g_coord_age">%1$s min ago</string>
-    <string name="g_coord_score">Score %1$s</string>
-    <string name="g_coord_assign" formatted="false">Assign</string>
-    <string name="g_coord_dup" formatted="false">Duplicate</string>
-    <string name="g_coord_assigned_to" formatted="false">Assigned</string>
-    <string name="g_coord_dup_of">Duplicate of case %1$s</string>
-    <string name="g_coord_pick_rescuer" formatted="false">Choose a rescuer</string>
-    <string name="g_coord_pick_dup" formatted="false">Duplicate of which case?</string>
-    <string name="g_coord_rescuer_item">Rescuer %1$s</string>
-    <string name="g_coord_none_rescuers" formatted="false">No rescuers are online near this case yet</string>
-    <string name="g_coord_none_dup" formatted="false">No other case to choose</string>
-    <string name="g_coord_done_assign" formatted="false">Case assigned</string>
-    <string name="g_coord_done_dup" formatted="false">Marked as duplicate</string>
-    <string name="g_notify_section" formatted="false">Notifications</string>
-    <string name="g_notify_toggle" formatted="false">Alert watch mode</string>
-    <string name="g_notify_hint" formatted="false">The app keeps running in the background to tell you when a relative asks for help, or when a new case appears near you (while online as a rescuer). It uses a little extra battery and data. Notifications never show names, messages or locations.</string>
-    <string name="g_notify_perm_denied" formatted="false">Notifications are not allowed yet. You can turn them on in the device settings</string>
-    <string name="g_notify_family">A relative asks for help · %1$s</string>
-    <string name="g_notify_case">New case near you · %1$s</string>
-    <string name="g_notify_family_status">A relative\'s case status changed · %1$s</string>
-    <string name="g_notify_ongoing" formatted="false">Watching for alerts</string>
-    <string name="g_notify_ongoing_text" formatted="false">Tap to open the app</string>
-    <string name="g_notify_stop" formatted="false">Stop</string>
-    <string name="g_notify_channel_watch" formatted="false">Alert watch mode</string>
-    <string name="g_notify_channel_alert" formatted="false">Case alerts</string>
-    <string name="g_update_now" formatted="false">Update now</string>
-    <string name="g_update_downloading">Downloading %1$s%%</string>
-    <string name="g_update_downloading_unknown" formatted="false">Downloading…</string>
-    <string name="g_update_ready" formatted="false">Download finished</string>
-    <string name="g_update_install" formatted="false">Install now</string>
-    <string name="g_update_need_perm" formatted="false">Allow this app to install apps first, then come back and tap again</string>
-    <string name="g_update_err_url" formatted="false">The download link is not secure or not valid</string>
-    <string name="g_update_err_download" formatted="false">Download failed. Check your internet and try again</string>
-    <string name="g_update_err_install" formatted="false">Could not open the installer. Try again or open the link in a browser</string>
-    <string name="g_update_open_browser" formatted="false">Open link in browser</string>
+    <string name="g_mode_coordinator" formatted="false">Penyelaras</string>
+    <string name="g_mode_coordinator_sub" formatted="false">Lihat kes setempat, tugaskan kerja, gabungkan kes pendua</string>
+    <string name="g_coord_title" formatted="false">Penyelaras</string>
+    <string name="g_coord_subtitle" formatted="false">Lihat kes di 9 sel di sekeliling anda dan tugaskan kepada penyelamat</string>
+    <string name="g_coord_online_zone">Dalam talian · sel %1$s</string>
+    <string name="g_coord_offline" formatted="false">Luar talian</string>
+    <string name="g_coord_go_online" formatted="false">Dalam talian (mula menyelaras)</string>
+    <string name="g_coord_go_offline" formatted="false">Luar talian</string>
+    <string name="g_coord_need_online" formatted="false">Pergi dalam talian dahulu untuk melihat kes dan penyelamat di kawasan anda</string>
+    <string name="g_coord_no_location" formatted="false">Lokasi tidak dapat diperoleh. Semak kebenaran lokasi dan cuba lagi</string>
+    <string name="g_coord_failed" formatted="false">Berlaku masalah. Sila cuba lagi</string>
+    <string name="g_coord_need_terms" formatted="false">Anda perlu menerima syarat penyelamat dahulu (syarat yang sama terpakai)</string>
+    <string name="g_coord_read_terms" formatted="false">Baca dan terima syarat</string>
+    <string name="g_coord_cell">Sel %1$s</string>
+    <string name="g_coord_rescuers">%1$s penyelamat bersedia</string>
+    <string name="g_coord_no_cases" formatted="false">Tiada kes dalam sel ini</string>
+    <string name="g_coord_no_key" formatted="false">Kunci belum diterima</string>
+    <string name="g_coord_age">%1$s minit lalu</string>
+    <string name="g_coord_score">Skor %1$s</string>
+    <string name="g_coord_assign" formatted="false">Tugaskan</string>
+    <string name="g_coord_dup" formatted="false">Pendua</string>
+    <string name="g_coord_assigned_to" formatted="false">Ditugaskan</string>
+    <string name="g_coord_dup_of">Pendua kes %1$s</string>
+    <string name="g_coord_pick_rescuer" formatted="false">Pilih penyelamat</string>
+    <string name="g_coord_pick_dup" formatted="false">Pendua kepada kes yang mana?</string>
+    <string name="g_coord_rescuer_item">Penyelamat %1$s</string>
+    <string name="g_coord_none_rescuers" formatted="false">Belum ada penyelamat dalam talian berhampiran kes ini</string>
+    <string name="g_coord_none_dup" formatted="false">Tiada kes lain untuk dipilih</string>
+    <string name="g_coord_done_assign" formatted="false">Kes ditugaskan</string>
+    <string name="g_coord_done_dup" formatted="false">Ditanda sebagai pendua</string>
+    <string name="g_notify_section" formatted="false">Pemberitahuan</string>
+    <string name="g_notify_toggle" formatted="false">Mod pantau amaran</string>
+    <string name="g_notify_hint" formatted="false">Aplikasi terus berjalan di latar belakang untuk memberitahu anda apabila saudara meminta bantuan, atau ada kes baharu berhampiran anda (semasa dalam talian sebagai penyelamat). Ia menggunakan sedikit bateri dan data tambahan. Pemberitahuan tidak pernah menunjukkan nama, mesej atau lokasi</string>
+    <string name="g_notify_perm_denied" formatted="false">Pemberitahuan belum dibenarkan. Anda boleh menghidupkannya dalam tetapan peranti</string>
+    <string name="g_notify_family">Saudara memerlukan bantuan · %1$s</string>
+    <string name="g_notify_case">Ada kes baharu berhampiran anda · %1$s</string>
+    <string name="g_notify_family_status">Status kes saudara berubah · %1$s</string>
+    <string name="g_notify_ongoing" formatted="false">Memantau amaran</string>
+    <string name="g_notify_ongoing_text" formatted="false">Ketik untuk membuka aplikasi</string>
+    <string name="g_notify_stop" formatted="false">Henti</string>
+    <string name="g_notify_channel_watch" formatted="false">Mod pantau amaran</string>
+    <string name="g_notify_channel_alert" formatted="false">Amaran kes</string>
+    <string name="g_update_now" formatted="false">Kemas kini sekarang</string>
+    <string name="g_update_downloading">Memuat turun %1$s%%</string>
+    <string name="g_update_downloading_unknown" formatted="false">Memuat turun…</string>
+    <string name="g_update_ready" formatted="false">Muat turun selesai</string>
+    <string name="g_update_install" formatted="false">Pasang sekarang</string>
+    <string name="g_update_need_perm" formatted="false">Benarkan aplikasi ini memasang aplikasi dahulu, kemudian kembali dan ketik semula</string>
+    <string name="g_update_err_url" formatted="false">Pautan muat turun tidak selamat atau tidak sah</string>
+    <string name="g_update_err_download" formatted="false">Muat turun gagal. Semak internet anda dan cuba lagi</string>
+    <string name="g_update_err_install" formatted="false">Pemasang tidak dapat dibuka. Cuba lagi atau buka pautan dalam pelayar</string>
+    <string name="g_update_open_browser" formatted="false">Buka pautan dalam pelayar</string>
     <string name="r_common_unknown" formatted="false">Tidak diketahui</string>
     <string name="r_common_back" formatted="false">Kembali</string>
     <string name="r_common_none" formatted="false">Tiada</string>
@@ -354,13 +354,13 @@
     <string name="r_consent_p1_t" formatted="false">Bukan pengganti talian kecemasan</string>
     <string name="r_consent_p1_d" formatted="false">Aplikasi ini hanya membantu menghantar permintaan bantuan. Jika nyawa dalam bahaya, hubungi 1669 segera.</string>
     <string name="r_consent_p2_t" formatted="false">Apa yang dihantar, dan kepada siapa</string>
-    <string name="r_consent_p2_d" formatted="false">Koordinat dan maklumat kesihatan anda (hanya yang anda benarkan) disulitkan dan dihantar kepada penyelamat berhampiran anda dan keluarga yang anda tetapkan.</string>
+    <string name="r_consent_p2_d" formatted="false">Koordinat dan maklumat kesihatan anda (hanya yang anda benarkan) disulitkan dan dihantar kepada penyelamat berhampiran anda, penyelaras yang diluluskan dan keluarga yang anda tetapkan · semasa penyelamat dalam perjalanan, kedudukannya (jika dia membenarkan GPS) disulitkan dan dihantar kepada anda setiap 20 saat</string>
     <string name="r_consent_p3_t" formatted="false">Berapa lama ia disimpan</string>
-    <string name="r_consent_p3_d" formatted="false">Data dipadam apabila kes tamat atau selepas 24 jam · anda boleh memilih untuk menyimpan rekod termeterai 90 hari.</string>
+    <string name="r_consent_p3_d" formatted="false">Apabila kes tamat, kes yang dihantar kepada penyelamat dipadam, tetapi status tersulit disimpan 24 jam lagi supaya keluarga dapat melihat keputusan akhir, kemudian dipadam · anda boleh memilih untuk menyimpan rekod termeterai 90 hari</string>
     <string name="r_consent_p4_t" formatted="false">Data saya kekal pada peranti saya</string>
     <string name="r_consent_p4_d" formatted="false">Data peribadi disimpan pada peranti anda. Semasa SOS hanya bahagian yang anda benarkan dikongsi.</string>
     <string name="r_consent_p5_t" formatted="false">Apa yang tidak dapat kami janjikan</string>
-    <string name="r_consent_p5_d" formatted="false">SMS tidak disulitkan · pelayan boleh melihat alamat IP, masa dan kawasan kasar · penyelamat boleh menangkap skrin.</string>
+    <string name="r_consent_p5_d" formatted="false">SMS tidak disulitkan · pelayan boleh melihat alamat IP, masa dan kawasan kasar · penyelamat boleh menangkap skrin · jika anda hantar melalui LINE/Messenger, mesej tertakluk kepada dasar aplikasi itu</string>
     <string name="r_consent_p6_t" formatted="false">AI awan hanya dengan persetujuan anda</string>
     <string name="r_consent_p6_d" formatted="false">Digunakan hanya jika anda menanda persetujuan, dan koordinat tidak pernah dihantar kepada AI.</string>
     <string name="r_consent_p7_t" formatted="false">Hak anda</string>

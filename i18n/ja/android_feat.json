@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "{km} km先",
+  "f.case.assigned_badge": "コーディネーターがこの案件をあなたに割り当てました",
+  "f.track.title": "救助隊員が向かっています",
+  "f.track.eta": "{km} km先 · あと約{min}分で到着",
+  "f.track.eta_now": "{km} km先 · もうすぐ到着",
+  "f.track.stale": "最終更新 {min}分前",
+  "f.track.moving": "移動中",
+  "f.track.progress_desc": "救助隊員の移動の進み具合",
+  "f.share.line": "LINEで送る",
+  "f.share.messenger": "Messengerで送る",
+  "f.share.system": "共有",
+  "f.share.note": "ネット接続が必要 · 接続がないときは SMS を使ってください",
+  "f.share.intro": "助けを求めています · {prio}",
+  "f.share.people": "人数:{n}",
+  "f.share.footer": "FloodRescue AI から送信"
+}

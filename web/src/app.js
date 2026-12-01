@@ -1,4 +1,4 @@
-/* FloodRescue AI — เว็บ v0.3.0-beta.1 (ต่อ Firebase ตัวเดียวกับแอป Android)
+/* FloodRescue AI — เว็บ v0.3.0 (ต่อ Firebase ตัวเดียวกับแอป Android)
  * หน้าจอหลักเหมือนแอป: ยินยอม → เลือกโหมด (แดง ผู้ใช้ / ฟ้า ผู้ช่วยเหลือ) → SOS / สถานะ · พร้อมช่วยเหลือ / เคส / นำทาง
  * ทุกปุ่มมี data-testid ให้บอทกดได้ (ดู BOT-GUIDE)
  */
@@ -9,7 +9,7 @@ import qrcode from "qrcode-generator";
 import { t, setLang, detectLang, lang, LANGS } from "./i18n.js";
 import thWeb from "../../i18n/th/web.json";   // ค่าที่ส่งขึ้นเซิร์ฟเวอร์ (หมวดข้อเสนอแนะ) ใช้ภาษาไทยเสมอ เหมือน Android
 
-const VERSION = "0.3.0-beta.1";
+const VERSION = "0.3.0";
 const POLICY_VERSION = 3;
 const cfg = window.FR_CONFIG || {};
 const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: cfg.emulatorHost || "127.0.0.1" } : null });

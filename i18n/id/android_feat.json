@@ -1,0 +1,17 @@
+{
+  "f.case.distance": "Berjarak {km} km",
+  "f.case.assigned_badge": "Koordinator menugaskan kasus ini kepada Anda",
+  "f.track.title": "Penyelamat sedang menuju ke sini",
+  "f.track.eta": "Berjarak {km} km · tiba sekitar {min} menit lagi",
+  "f.track.eta_now": "Berjarak {km} km · hampir sampai",
+  "f.track.stale": "Terakhir diperbarui {min} menit lalu",
+  "f.track.moving": "Dalam perjalanan",
+  "f.track.progress_desc": "Kemajuan perjalanan penyelamat",
+  "f.share.line": "Kirim lewat LINE",
+  "f.share.messenger": "Kirim lewat Messenger",
+  "f.share.system": "Bagikan",
+  "f.share.note": "Butuh internet · tanpa internet pakai SMS",
+  "f.share.intro": "Meminta bantuan · {prio}",
+  "f.share.people": "Jumlah orang: {n}",
+  "f.share.footer": "Dikirim dari FloodRescue AI"
+}
