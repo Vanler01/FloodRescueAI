@@ -43,3 +43,8 @@ web/bots/firebase-config.json
 *-debug.log
 
 web/public/config.emulator.js
+
+# iOS (Xcode)
+ios/**/xcuserdata/
+ios/**/DerivedData/
+ios/**/build/
