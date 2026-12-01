@@ -188,7 +188,7 @@ const screens = {
       <button class="linkbtn" data-act="mode">สลับเป็นโหมดผู้ช่วยเหลือ</button></main>`;
   },
   sos() {
-    const chips = [["elders", "ผู้สูงอายุ"], ["bedridden", "ติดเตียง"], ["children", "เด็ก"], ["disease", "โรคประจำตัว"], ...Object.entries(fr.HAZARDS)];
+    const chips = [["elders", "ผู้สูงอายุ"], ["bedridden", "ติดเตียง"], ["children", "เด็ก"], ["disease", "โรคประจำตัว"], ...Object.entries(fr.HAZARDS), ["none", "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย"]];
     return header("ขอความช่วยเหลือ", "ขั้นที่ 1 จาก 3", "#D32F2F") + `<main>
       <h2>เกิดอะไรขึ้น?</h2>
       <textarea id="sosText" data-testid="sos-text" placeholder="เช่น ยายติดเตียง น้ำถึงเอว">${esc(S.sos.text)}</textarea>
@@ -376,6 +376,7 @@ function render() {
 async function prepare(withText) {
   const text = withText ? S.sos.text : "";
   let d = fr.validateDraft(fr.keywordExtract(text));
+  if (S.sos.shortcuts.has("none")) d = fr.applyNoVulnerable(d);   // v3: ผู้ใช้บอกเองว่าไม่มีกลุ่มเปราะบาง
   if (S.sos.shortcuts.has("elders")) d.elders = Math.max(d.elders || 0, 1);
   if (S.sos.shortcuts.has("bedridden")) d.bedridden = Math.max(d.bedridden || 0, 1);
   if (S.sos.shortcuts.has("children")) d.children = Math.max(d.children || 0, 1);

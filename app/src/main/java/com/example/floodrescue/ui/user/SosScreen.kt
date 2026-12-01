@@ -106,6 +106,7 @@ fun SosScreen(nav: NavController) {
     var sBed by rememberSaveable { mutableStateOf(false) }
     var sChild by rememberSaveable { mutableStateOf(false) }
     var sDisease by rememberSaveable { mutableStateOf(false) }
+    var sNone by rememberSaveable { mutableStateOf(false) }   // v3: "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย"
     var hazards by rememberSaveable { mutableStateOf(listOf<String>()) }   // id จาก HAZARDS
     var prepared by remember { mutableStateOf<Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -158,6 +159,7 @@ fun SosScreen(nav: NavController) {
         val profile = c.profiles.profile.first()
         val chain = c.extractorChain.run(text, ConsentGate.aiLevel(consent), c.isOnline())
         var d = chain.draft
+        if (sNone) d = d.withNoVulnerable()
         if (sElder && (d.elders ?: 0) < 1) d = d.copy(elders = 1)
         if (sBed && (d.bedridden ?: 0) < 1) d = d.copy(bedridden = 1)
         if (sChild && (d.children ?: 0) < 1) d = d.copy(children = 1)
@@ -297,11 +299,12 @@ fun SosScreen(nav: NavController) {
                     HAZARDS.forEach { (id, label) ->
                         FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id }, { Text(label) }, Modifier.heightIn(min = 48.dp))
                     }
+                    FilterChip(sNone, { sNone = !sNone }, { Text("ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย") }, Modifier.heightIn(min = 48.dp))
                 }
                 if (!locGranted) Text("ยังไม่ได้อนุญาตตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium, color = red)
                 BigButton("ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)", red, enabled = !busy && !sending) { sendNow() }
                 // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ "ส่ง SOS เลย"
-                val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || hazards.isNotEmpty()
+                val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || sNone || hazards.isNotEmpty()
                 OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
                     Text(if (busy) "กำลังเตรียม..." else "ตรวจข้อมูลก่อนส่ง →", style = MaterialTheme.typography.titleMedium)
                 }

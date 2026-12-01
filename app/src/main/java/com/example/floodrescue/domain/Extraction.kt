@@ -20,6 +20,12 @@ data class IncidentDraft(
     /** ปุ่มลัดอันตราย/ความต้องการพิเศษ (ดู HAZARDS) — ซองข้ามแพลตฟอร์มใช้ id เดียวกับเว็บ */
     val hazards: List<String> = emptyList(),
 ) {
+    /**
+     * v3: ปุ่ม "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย" — ผู้ใช้บอกเองว่าไม่มีกลุ่มเปราะบาง → ช่องที่ยังไม่ทราบเป็น 0 (ข้อมูลครบโดยผู้ใช้ ไม่ใช่เดา)
+     * ช่องที่ข้อความ/ปุ่มอื่นบอกแล้วไม่เปลี่ยน · ต้องตรงกับ applyNoVulnerable() ใน web/src/frcore.js
+     */
+    fun withNoVulnerable() = copy(elders = elders ?: 0, children = children ?: 0, bedridden = bedridden ?: 0, cannotSelfHelp = cannotSelfHelp ?: 0)
+
     /** schema validation: ค่าผิดรูปแบบ → UNKNOWN */
     fun validated(): IncidentDraft {
         fun ok(v: Int?) = v?.takeIf { it in 0..50 }
@@ -73,7 +79,7 @@ object KeywordExtractor {
     private val ELDERS = listOf("ผู้สูงอายุ", "คนแก่", "คนชรา", "ผู้เฒ่า", "ยาย", "ย่า", "ปู่", "ทวด", "ตา(?![มยกงนบดลวหสค])")
     private val CHILDREN = listOf("ทารก", "เด็กอ่อน", "เด็กเล็ก", "ลูกอ่อน", "ลูกเล็ก", "เด็ก", "ลูก", "หลาน")
     private val BEDRIDDEN = Regex("ติดเตียง|อัมพาต|ลุกไม่ได้|ลุกไม่ไหว")
-    private val CANNOT_SELF_HELP = Regex("เดินไม่ได้|เดินไม่ไหว|ช่วยตัวเองไม่ได้|รถเข็น|พิการ|ขาหัก|บาดเจ็บ|ตาบอด|หมดสติ|ไม่รู้สึกตัว|หายใจไม่ออก|จมน้ำ")
+    private val CANNOT_SELF_HELP = Regex("เดินไม่ได้|เดินไม่ไหว|ช่วยตัวเองไม่ได้|รถเข็น|พิการ|ขาหัก|บาดเจ็บ|ตาบอด|หมดสติ|ไม่รู้สึกตัว|หายใจไม่ออก|(?<!ปลั๊ก|ไฟ|รถ|บ้าน|ของ|ถนน|นา|สวน)จมน้ำ")
     private val DISEASES = listOf(
         "เบาหวาน" to "เบาหวาน", "ความดัน" to "ความดัน", "หัวใจ" to "โรคหัวใจ", "ฟอกไต" to "ฟอกไต",
         "หอบหืด|หอบ" to "หอบหืด", "มะเร็ง" to "มะเร็ง", "ลมชัก" to "ลมชัก", "ตั้งครรภ์|ท้องแก่|คนท้อง" to "ตั้งครรภ์",
@@ -93,6 +99,10 @@ object KeywordExtractor {
         "unsafe" to Regex("ไม่ปลอดภัย|อยู่ไม่ได้|อยู่ไม่ไหว"),
         "safe" to Regex("(?<!ไม่)ปลอดภัย|ยังอยู่ได้|ยังไหว|ไม่ด่วน|รอได้"),
     )
+
+    /** สัตว์ติดอยู่ ("หมาสองตัวติดอยู่บนหลังคา") ไม่ใช่คนติดค้าง → ตัดวลีนี้ออกก่อนจับสถานการณ์/ระดับน้ำ */
+    private val ANIMAL_TRAP = Regex("(หมา|แมว|สุนัข|วัว|ควาย|ไก่|เป็ด|สัตว์เลี้ยง)[^\\s]{0,15}(ติดอยู่|ติดค้าง)[^\\s]*")
+    fun withoutAnimalTrap(t: String) = ANIMAL_TRAP.replace(t) { " ".repeat(it.value.length) }
 
     fun situations(t: String): List<String> {
         val found = SITUATION_RE.filter { it.second.containsMatchIn(t) }.map { it.first }
@@ -132,7 +142,8 @@ object KeywordExtractor {
         } else 0
         val cant = if (CANNOT_SELF_HELP.containsMatchIn(t)) 1 else 0
         val diseases = DISEASES.filter { Regex(it.first).containsMatchIn(t) }.map { it.second }.distinct()
-        val water = WATER.firstOrNull { it.first.containsMatchIn(t) }
+        val tp = withoutAnimalTrap(t)
+        val water = WATER.firstOrNull { it.first.containsMatchIn(tp) }
         val tot = Regex("(ทั้งหมด|รวม|อยู่|มี)\\s*$N\\s*คน").find(t)
         val identified = (elders ?: 0) + (children ?: 0)
         var total: Int? = null
@@ -149,7 +160,7 @@ object KeywordExtractor {
             diseases = diseases, totalPeople = total, totalIsEstimate = estimate,
             water = water?.second, waterLabel = water?.third ?: "",
             landmark = listOfNotNull(house, lm).joinToString(" · "), source = "keyword",
-            hazards = situations(t),
+            hazards = situations(tp),
         )
     }
 }

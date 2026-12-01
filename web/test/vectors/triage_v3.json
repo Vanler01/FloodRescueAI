@@ -23,5 +23,14 @@
   { "id": "bedridden-age-not-count", "text": "ยายอายุ 80 ปี ติดเตียง", "expect": { "priority": "CRITICAL", "elders": 1 } }
 ,
   { "id": "ok-not-chest", "text": "บอกว่าอยู่นอกบ้าน ออกมาแล้ว", "expect": { "water": null } }
+,
+  { "id": "plug-not-drowning", "text": "ปลั๊กไฟจมน้ำ บ้านจมน้ำ", "expect": { "situations": [] , "priority": "HIGH" } },
+  { "id": "person-drowning", "text": "เด็กจมน้ำ", "expect": { "priority": "CRITICAL" } },
+  { "id": "dog-on-roof", "text": "หมาสองตัวติดอยู่บนหลังคาบ้านข้าง ๆ", "form": { "hazards": ["pet"] }, "expect": { "situations": [], "water": null, "priority": "HIGH" } },
+  { "id": "dog-on-roof-no-vulnerable", "text": "หมาสองตัวติดอยู่บนหลังคาบ้านข้าง ๆ", "form": { "hazards": ["pet"], "noVulnerable": true }, "expect": { "priority": "NORMAL", "score": 15 } },
+  { "id": "safe-4-no-vulnerable", "text": "น้ำท่วมถนน ยังอยู่ได้ อยากได้น้ำดื่มกับอาหาร 4 คน", "form": { "noVulnerable": true }, "expect": { "priority": "NORMAL", "totalPeople": 4, "situations": ["safe"] } },
+  { "id": "no-vulnerable-keeps-text", "text": "ยาย 2 คน", "form": { "noVulnerable": true }, "expect": { "elders": 2, "priority": "HIGH" } }
+,
+  { "id": "trapped-electric-3", "text": "ปลั๊กไฟจมน้ำ มีไฟช็อตที่ประตูหน้าบ้าน ออกไม่ได้ 3 คน", "form": { "hazards": ["electric"] }, "expect": { "priority": "CRITICAL", "totalPeople": 3, "situations": ["trapped"] } }
  ]
 }

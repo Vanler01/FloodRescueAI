@@ -105,7 +105,7 @@ export async function open(sealed, id) {
     children: ['ทารก', 'เด็กอ่อน', 'เด็กเล็ก', 'ลูกอ่อน', 'ลูกเล็ก', 'เด็ก', 'ลูก', 'หลาน'],
   };
   const BEDRIDDEN = /ติดเตียง|อัมพาต|ลุกไม่ได้|ลุกไม่ไหว/;
-  const CANNOT_SELF_HELP = /เดินไม่ได้|เดินไม่ไหว|ช่วยตัวเองไม่ได้|รถเข็น|พิการ|ขาหัก|บาดเจ็บ|ตาบอด|หมดสติ|ไม่รู้สึกตัว|หายใจไม่ออก|จมน้ำ/;
+  const CANNOT_SELF_HELP = /เดินไม่ได้|เดินไม่ไหว|ช่วยตัวเองไม่ได้|รถเข็น|พิการ|ขาหัก|บาดเจ็บ|ตาบอด|หมดสติ|ไม่รู้สึกตัว|หายใจไม่ออก|(?<!ปลั๊ก|ไฟ|รถ|บ้าน|ของ|ถนน|นา|สวน)จมน้ำ/;
   const DISEASES = [
     ['เบาหวาน', 'เบาหวาน'], ['ความดัน', 'ความดัน'], ['หัวใจ', 'โรคหัวใจ'], ['ฟอกไต', 'ฟอกไต'],
     ['หอบหืด|หอบ', 'หอบหืด'], ['มะเร็ง', 'มะเร็ง'], ['ลมชัก', 'ลมชัก'], ['ตั้งครรภ์|ท้องแก่|คนท้อง', 'ตั้งครรภ์'],
@@ -126,6 +126,9 @@ export async function open(sealed, id) {
     ['unsafe', /ไม่ปลอดภัย|อยู่ไม่ได้|อยู่ไม่ไหว/],
     ['safe', /(?<!ไม่)ปลอดภัย|ยังอยู่ได้|ยังไหว|ไม่ด่วน|รอได้/],
   ];
+  // สัตว์ติดอยู่ ไม่ใช่คนติดค้าง → ตัดวลีออกก่อนจับสถานการณ์/ระดับน้ำ (ตรงกับ Kotlin)
+  const ANIMAL_TRAP = /(หมา|แมว|สุนัข|วัว|ควาย|ไก่|เป็ด|สัตว์เลี้ยง)[^\s]{0,15}(ติดอยู่|ติดค้าง)[^\s]*/g;
+  const withoutAnimalTrap = (t) => t.replace(ANIMAL_TRAP, (m) => ' '.repeat(m.length));
   export function situations(t) {
     const found = SITUATION_RE.filter(([, re]) => re.test(t)).map(([id]) => id);
     return found.includes('unsafe') ? found.filter((x) => x !== 'safe') : found;
@@ -168,7 +171,8 @@ export async function open(sealed, id) {
     else d.bedridden = 0;
     d.cannotSelfHelp = CANNOT_SELF_HELP.test(t) ? 1 : 0;
     for (const [re, label] of DISEASES) if (new RegExp(re).test(t) && !d.diseases.includes(label)) d.diseases.push(label);
-    for (const [re, lvl, label] of WATER) if (re.test(t)) { d.water = lvl; d.waterLabel = label; break; }
+    const tp = withoutAnimalTrap(t);
+    for (const [re, lvl, label] of WATER) if (re.test(tp)) { d.water = lvl; d.waterLabel = label; break; }
     const tot = t.match(new RegExp(`(ทั้งหมด|รวม|อยู่|มี)\\s*${NUM_RE}\\s*คน`));
     const identified = (d.elders || 0) + (d.children || 0);
     // v3: "ออกไม่ได้ 3 คน" / "สามคน" — ใช้ค่ามากสุด (ตรงกับ Kotlin)
@@ -179,7 +183,7 @@ export async function open(sealed, id) {
     const lm = t.match(/(ตรงข้าม|ข้างๆ|ข้าง|ใกล้|หน้า|หลัง|ติดกับ)\s*([^\s,.]{2,30})/);
     const house = t.match(/บ้าน(สี[^\s,.]{1,10}|[^\s,.]*ชั้น[^\s,.]{0,6})/);
     d.landmark = [house && house[0], lm && lm[0]].filter(Boolean).join(' · ');
-    d.hazards = situations(t);
+    d.hazards = situations(tp);
     return d;
   }
 
@@ -205,7 +209,7 @@ export async function open(sealed, id) {
       (hz.has('medical') ? 90 : 0) + (hz.has('electric') ? 60 : 0) + (hz.has('snake') ? 50 : 0) + (hz.has('pet') ? 10 : 0) +
       (hz.has('vehicle') ? 80 : 0) + (hz.has('trapped') ? 60 : 0) + (hz.has('rising') ? 30 : 0) +
       (hz.has('unsafe') ? 30 : 0) + (roof ? 60 : 0);
-    const trappedDeep = hz.has('trapped') && (hz.has('rising') || n(d.water) >= 4);
+    const trappedDeep = hz.has('trapped') && (hz.has('rising') || hz.has('electric') || n(d.water) >= 4);
     let p = bed >= 1 || cant >= 1 || hz.has('medical') ? 'CRITICAL'
       : hz.has('vehicle') || trappedDeep || roof ? 'CRITICAL'
       : hz.has('electric') || hz.has('snake') ? 'HIGH'
@@ -274,6 +278,8 @@ export const HAZARDS = { medical: "ต้องการการรักษา
 /** v3: สถานการณ์จากข้อความ (ไม่ใช่ปุ่ม) — ส่งในช่อง hazards เดียวกัน · ตรงกับ SITUATIONS ใน Kotlin */
 export const SITUATIONS = { vehicle: "ติดอยู่ในรถ", trapped: "ติดอยู่ ออกไม่ได้", rising: "น้ำขึ้นเร็ว", unsafe: "แจ้งว่าไม่ปลอดภัย", safe: "แจ้งว่ายังปลอดภัย/รอได้" };
 export const hazardLabel = (id) => HAZARDS[id] || SITUATIONS[id] || id;
+/** v3: ปุ่ม "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย" — ช่องที่ยังไม่ทราบเป็น 0 · ตรงกับ IncidentDraft.withNoVulnerable() ใน Kotlin */
+export const applyNoVulnerable = (d) => ({ ...d, elders: d.elders ?? 0, children: d.children ?? 0, bedridden: d.bedridden ?? 0, cannotSelfHelp: d.cannotSelfHelp ?? 0 });
 export function validateDraft(d) {
   const ok = (v) => (Number.isInteger(v) && v >= 0 && v <= 50 ? v : null);
   return { elders: ok(d.elders), children: ok(d.children), bedridden: ok(d.bedridden), cannotSelfHelp: ok(d.cannotSelfHelp),

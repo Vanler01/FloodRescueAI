@@ -9,6 +9,7 @@ const { cases } = JSON.parse(readFileSync(new URL("./vectors/triage_v3.json", im
 function draftFor(c) {
   const d = fr.validateDraft(fr.keywordExtract(c.text));
   const f = c.form || {};
+  if (f.noVulnerable) Object.assign(d, fr.applyNoVulnerable(d));
   for (const k of ["elders", "children", "bedridden", "cannotSelfHelp", "totalPeople", "diseases"]) if (k in f) d[k] = f[k];
   if (f.hazards) d.hazards = [...new Set([...d.hazards, ...f.hazards])];
   return fr.validateDraft(d);

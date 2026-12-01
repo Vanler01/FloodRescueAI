@@ -20,6 +20,7 @@ class TriageV3Test {
     private fun draftFor(c: JSONObject): IncidentDraft {
         var d = KeywordExtractor.extract(c.getString("text"))
         val f = c.optJSONObject("form") ?: return d.validated()
+        if (f.optBoolean("noVulnerable")) d = d.withNoVulnerable()
         if (f.has("elders")) d = d.copy(elders = f.intOrNull("elders"))
         if (f.has("children")) d = d.copy(children = f.intOrNull("children"))
         if (f.has("bedridden")) d = d.copy(bedridden = f.intOrNull("bedridden"))

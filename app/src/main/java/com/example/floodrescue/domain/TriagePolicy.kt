@@ -6,7 +6,7 @@ package com.example.floodrescue.domain
  * v2 (1 ธ.ค. 2569): เพิ่มปุ่มลัดอันตราย — ไม่มี hazards = คะแนน/ระดับเท่า v1 ทุกกรณี
  *   medical (ต้องรักษาด่วน) → วิกฤต +90 · electric (ไฟฟ้ารั่ว) → อย่างน้อยเร่งด่วน +60 · snake → อย่างน้อยเร่งด่วน +50 · pet → +10 (ไม่เปลี่ยนระดับ)
  * v3 (2 ธ.ค. 2569): สถานการณ์จากข้อความ (SITUATIONS) — ไม่มีสถานการณ์และน้ำไม่ถึงหลังคา = คะแนน/ระดับเท่า v2
- *   vehicle (ติดในรถ) → วิกฤต +80 · trapped + (น้ำขึ้นเร็ว หรือ น้ำ ≥ อก) → วิกฤต · น้ำถึงหลังคา → วิกฤต +60
+ *   vehicle (ติดในรถ) → วิกฤต +80 · trapped + (น้ำขึ้นเร็ว หรือ ไฟฟ้ารั่ว หรือ น้ำ ≥ อก) → วิกฤต · น้ำถึงหลังคา → วิกฤต +60
  *   trapped +60 / rising +30 / unsafe +30 → อย่างน้อยเร่งด่วน
  *   safe (ยังอยู่ได้) + ข้อมูลครบ + ไม่มีสัญญาณอันตราย → ทั่วไป (เขียว) · ข้อมูลไม่ครบยัง ≥ เร่งด่วนเสมอ (กฎ UNKNOWN)
  *   ต้องตรงกับ triage() ใน web/src/frcore.js · เทสต์ร่วม web/test/vectors/triage_v3.json
@@ -35,7 +35,7 @@ object TriagePolicy {
             (if ("medical" in hz) 90 else 0) + (if ("electric" in hz) 60 else 0) + (if ("snake" in hz) 50 else 0) + (if ("pet" in hz) 10 else 0) +
             (if ("vehicle" in hz) 80 else 0) + (if ("trapped" in hz) 60 else 0) + (if ("rising" in hz) 30 else 0) +
             (if ("unsafe" in hz) 30 else 0) + (if (roof) 60 else 0)
-        val trappedDeep = "trapped" in hz && ("rising" in hz || (d.water ?: 0) >= 4)
+        val trappedDeep = "trapped" in hz && ("rising" in hz || "electric" in hz || (d.water ?: 0) >= 4)
         var p = when {
             bed >= 1 || cant >= 1 || "medical" in hz -> TriagePriority.CRITICAL
             "vehicle" in hz || trappedDeep || roof -> TriagePriority.CRITICAL
