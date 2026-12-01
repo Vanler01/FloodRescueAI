@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -43,21 +46,21 @@ fun RescuerProfileScreen(nav: NavController) {
     var loaded by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
     LaunchedEffect(saved) { if (!loaded) { name = saved.name; unit = saved.unit; phone = saved.phone; loaded = true } }
-    AppScreen("ข้อมูลผู้ช่วยเหลือ", onBack = { nav.popBackStack() }, subtitle = "เก็บในเครื่องนี้เท่านั้น", headerColor = ModeColors.Rescuer) {
-        OutlinedTextField(name, { name = it; done = false }, label = { Text("ชื่อ") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(unit, { unit = it; done = false }, label = { Text("หน่วยงาน/ทีม") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it; done = false }, label = { Text("เบอร์โทร") }, singleLine = true,
+    AppScreen(stringResource(R.string.r_profile_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_profile_subtitle), headerColor = ModeColors.Rescuer) {
+        OutlinedTextField(name, { name = it; done = false }, label = { Text(stringResource(R.string.r_profile_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(unit, { unit = it; done = false }, label = { Text(stringResource(R.string.r_profile_unit)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it; done = false }, label = { Text(stringResource(R.string.r_profile_phone)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
-        BigButton(if (done) "บันทึกแล้ว" else "บันทึก", ModeColors.Rescuer) {
+        BigButton(stringResource(if (done) R.string.r_profile_saved else R.string.r_profile_save), ModeColors.Rescuer) {
             scope.launch { c.profiles.saveRescuer(RescuerProfile(name.trim(), unit.trim(), phone.trim())); done = true }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("รหัสกุญแจของฉัน", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.r_profile_key_title), style = MaterialTheme.typography.titleMedium)
                 Text(c.rescuer.keyId, style = MaterialTheme.typography.bodyLarge)
-                Text("ส่งรหัสนี้ให้ผู้ดูแลเพื่อขอสิทธิ์รับเคส (allowlist)", style = MaterialTheme.typography.bodyMedium)
-                if (c.backendMode == BackendMode.DEMO) Text("(โหมดทดลองในเครื่อง)", color = androidx.compose.ui.graphics.Color.Gray, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton({ clip.setText(AnnotatedString(c.rescuer.keyId)) }, Modifier.padding(top = 8.dp)) { Text("คัดลอกรหัส") }
+                Text(stringResource(R.string.r_profile_key_hint), style = MaterialTheme.typography.bodyMedium)
+                if (c.backendMode == BackendMode.DEMO) Text(stringResource(R.string.r_profile_demo_note), color = androidx.compose.ui.graphics.Color.Gray, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton({ clip.setText(AnnotatedString(c.rescuer.keyId)) }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.r_profile_copy_key)) }
             }
         }
     }

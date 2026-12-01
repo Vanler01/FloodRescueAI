@@ -1,5 +1,8 @@
 package com.example.floodrescue.data.store
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -72,7 +75,10 @@ class SecureStore(private val context: Context) {
 }
 
 // ---------------- ตั้งค่าทั่วไป ----------------
-enum class AppThemeId(val labelTh: String) { RESCUE_BLUE("ฟ้ากู้ภัย"), EMERGENCY_RED("แดงฉุกเฉิน"), FLOOD_TEAL("เขียวน้ำ"), HIGH_CONTRAST("มืดคอนทราสต์สูง") }
+enum class AppThemeId(@androidx.annotation.StringRes val labelRes: Int) {
+    RESCUE_BLUE(R.string.r_settings_theme_RESCUE_BLUE), EMERGENCY_RED(R.string.r_settings_theme_EMERGENCY_RED),
+    FLOOD_TEAL(R.string.r_settings_theme_FLOOD_TEAL), HIGH_CONTRAST(R.string.r_settings_theme_HIGH_CONTRAST),
+}
 enum class AppMode { USER, RESCUER }
 
 /** หน้ายืนยันก่อนส่ง SOS: ส่งเองหลังนับถอยหลังกี่วินาที (ผู้ใช้ปรับในตั้งค่า 3–30 · ค่าเริ่ม 10) */

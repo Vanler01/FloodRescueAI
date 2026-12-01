@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Lang
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -59,7 +62,7 @@ fun ProfileScreen(nav: NavController) {
         val on = consent?.granted?.contains(item) == true
         // แตะได้ทั้งแถว (ข้อความ + สวิตช์) — เป้าใหญ่ กดง่ายตอนรีบ
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, enabled = consent != null) { v -> c.setConsentItem(item, v) }, verticalAlignment = Alignment.CenterVertically) {
-            Text("แชร์$label กับผู้ช่วยเหลือตอน SOS: ${if (on) "เปิด" else "ปิด"}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.u_profile_share_row, label, if (on) stringResource(R.string.u_profile_on) else stringResource(R.string.u_profile_off)), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Switch(on, null, enabled = consent != null)
         }
     }
@@ -67,60 +70,61 @@ fun ProfileScreen(nav: NavController) {
     @Composable
     fun Stepper(label: String, value: Int?, onChange: (Int?) -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("$label: ${value?.toString() ?: "ไม่ทราบ"}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("$label: ${value?.toString() ?: stringResource(R.string.u_common_unknown)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             FilledTonalButton({ onChange(((value ?: 0) - 1).coerceAtLeast(0)) }, Modifier.size(48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("−") }
             Text("  ")
             FilledTonalButton({ onChange(((value ?: 0) + 1).coerceAtMost(50)) }, Modifier.size(48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+") }
         }
     }
 
-    AppScreen("ข้อมูลของฉัน", onBack = { nav.popBackStack() }, subtitle = "เก็บในเครื่องนี้เท่านั้น", headerColor = red) {
-        Text("เก็บในเครื่องนี้เท่านั้น เข้ารหัส ไม่ส่งขึ้นเซิร์ฟเวอร์ จนกว่าคุณจะกด SOS และอนุญาตให้แชร์", style = MaterialTheme.typography.bodyMedium)
-        if (!loaded) { Text("กำลังโหลด..."); return@AppScreen }
+    AppScreen(stringResource(R.string.u_profile_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.u_profile_subtitle), headerColor = red) {
+        Text(stringResource(R.string.u_profile_local_note), style = MaterialTheme.typography.bodyMedium)
+        if (!loaded) { Text(stringResource(R.string.u_profile_loading)); return@AppScreen }
 
-        ExpandableCard("ข้อมูลติดต่อ", if (p.name.isBlank() && p.phone.isBlank()) "ยังไม่ได้กรอก" else "กรอกแล้ว") {
-            OutlinedTextField(p.name, { v -> edit { it.copy(name = v.take(80)) } }, Modifier.fillMaxWidth(), label = { Text("ชื่อ") }, singleLine = true)
+        ExpandableCard(stringResource(R.string.u_profile_contact), if (p.name.isBlank() && p.phone.isBlank()) stringResource(R.string.u_profile_not_filled) else stringResource(R.string.u_profile_filled)) {
+            OutlinedTextField(p.name, { v -> edit { it.copy(name = v.take(80)) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.u_profile_name)) }, singleLine = true)
             OutlinedTextField(p.phone, { v -> edit { it.copy(phone = v.filter { ch -> ch.isDigit() || ch == '+' || ch == '-' }.take(20)) } }, Modifier.fillMaxWidth(),
-                label = { Text("เบอร์โทร") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-            ShareSwitch(ConsentItem.SHARE_NAME, "ชื่อ")
-            ShareSwitch(ConsentItem.SHARE_PHONE, "เบอร์โทร")
+                label = { Text(stringResource(R.string.u_profile_phone)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+            ShareSwitch(ConsentItem.SHARE_NAME, stringResource(R.string.u_profile_name))
+            ShareSwitch(ConsentItem.SHARE_PHONE, stringResource(R.string.u_profile_phone))
         }
-        ExpandableCard("ที่อยู่ & จุดสังเกต", if (p.address.isBlank() && p.landmark.isBlank()) "ยังไม่ได้กรอก" else "กรอกแล้ว") {
-            OutlinedTextField(p.address, { v -> edit { it.copy(address = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text("ที่อยู่") })
-            OutlinedTextField(p.landmark, { v -> edit { it.copy(landmark = v.take(120)) } }, Modifier.fillMaxWidth(), label = { Text("จุดสังเกต เช่น ตรงข้ามวัด") })
-            ShareSwitch(ConsentItem.SHARE_ADDRESS, "ที่อยู่/จุดสังเกต")
+        ExpandableCard(stringResource(R.string.u_profile_address_card), if (p.address.isBlank() && p.landmark.isBlank()) stringResource(R.string.u_profile_not_filled) else stringResource(R.string.u_profile_filled)) {
+            OutlinedTextField(p.address, { v -> edit { it.copy(address = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.u_profile_address)) })
+            OutlinedTextField(p.landmark, { v -> edit { it.copy(landmark = v.take(120)) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.u_profile_landmark)) })
+            ShareSwitch(ConsentItem.SHARE_ADDRESS, stringResource(R.string.u_profile_share_address))
         }
-        ExpandableCard("คนในบ้าน", "ทั้งหมด ${p.householdTotal?.toString() ?: "ไม่ทราบ"} คน") {
-            Stepper("จำนวนทั้งหมด", p.householdTotal) { v -> edit { it.copy(householdTotal = v) } }
-            Stepper("ผู้สูงอายุ", p.elders) { v -> edit { it.copy(elders = v) } }
-            Stepper("เด็ก", p.children) { v -> edit { it.copy(children = v) } }
-            Stepper("ติดเตียง", p.bedridden) { v -> edit { it.copy(bedridden = v) } }
-            Text("ตัวเลขนี้ใช้ช่วยประเมินความเร่งด่วนเมื่อกด SOS ถ้าคุณไม่ได้พูดถึง", style = MaterialTheme.typography.bodyMedium)
+        ExpandableCard(stringResource(R.string.u_profile_household), stringResource(R.string.u_profile_household_sum, (p.householdTotal?.toString() ?: stringResource(R.string.u_common_unknown)))) {
+            Stepper(stringResource(R.string.u_profile_total), p.householdTotal) { v -> edit { it.copy(householdTotal = v) } }
+            Stepper(stringResource(R.string.chip_elders), p.elders) { v -> edit { it.copy(elders = v) } }
+            Stepper(stringResource(R.string.chip_children), p.children) { v -> edit { it.copy(children = v) } }
+            Stepper(stringResource(R.string.chip_bedridden), p.bedridden) { v -> edit { it.copy(bedridden = v) } }
+            Text(stringResource(R.string.u_profile_household_note), style = MaterialTheme.typography.bodyMedium)
         }
-        ExpandableCard("สุขภาพ", if (p.diseases.isBlank() && p.medications.isBlank() && p.bloodType.isBlank()) "ยังไม่ได้กรอก" else "กรอกแล้ว") {
-            OutlinedTextField(p.diseases, { v -> edit { it.copy(diseases = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text("โรคประจำตัว") })
+        ExpandableCard(stringResource(R.string.u_profile_health), if (p.diseases.isBlank() && p.medications.isBlank() && p.bloodType.isBlank()) stringResource(R.string.u_profile_not_filled) else stringResource(R.string.u_profile_filled)) {
+            OutlinedTextField(p.diseases, { v -> edit { it.copy(diseases = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.chip_disease)) })
             var menu by remember { mutableStateOf(false) }
-            Text("กรุ๊ปเลือด", style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton({ menu = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(p.bloodType.ifBlank { "ไม่ทราบ" }) }
+            Text(stringResource(R.string.u_profile_blood), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton({ menu = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(p.bloodType.ifBlank { stringResource(R.string.u_common_unknown) }) }
             DropdownMenu(menu, { menu = false }) {
-                listOf("A", "B", "AB", "O", "ไม่ทราบ").forEach { b ->
-                    DropdownMenuItem({ Text(b) }, { edit { it.copy(bloodType = if (b == "ไม่ทราบ") "" else b) }; menu = false })
+                val unkLabel = stringResource(R.string.u_common_unknown)
+                listOf("A", "B", "AB", "O", unkLabel).forEach { b ->
+                    DropdownMenuItem({ Text(b) }, { edit { it.copy(bloodType = if (b == unkLabel) "" else b) }; menu = false })
                 }
             }
-            OutlinedTextField(p.medications, { v -> edit { it.copy(medications = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text("ยาที่ใช้") })
-            ShareSwitch(ConsentItem.SHARE_HEALTH, "ข้อมูลสุขภาพ")
-            Text("ข้อมูลสุขภาพเป็นข้อมูลอ่อนไหว แชร์เฉพาะเมื่อคุณเปิดสวิตช์นี้", style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(p.medications, { v -> edit { it.copy(medications = v.take(200)) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.u_profile_meds)) })
+            ShareSwitch(ConsentItem.SHARE_HEALTH, stringResource(R.string.u_profile_share_health))
+            Text(stringResource(R.string.u_profile_health_note), style = MaterialTheme.typography.bodyMedium)
         }
 
-        BigButton(if (saved) "บันทึกแล้ว" else "บันทึก", red) { scope.launch { c.profiles.save(p); saved = true } }
-        OutlinedButton({ confirmDelete = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("ลบข้อมูลของฉัน", color = red) }
+        BigButton(if (saved) stringResource(R.string.u_profile_saved) else stringResource(R.string.common_save), red) { scope.launch { c.profiles.save(p); saved = true } }
+        OutlinedButton({ confirmDelete = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.u_profile_delete_mine), color = red) }
     }
 
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("ลบข้อมูลของฉันทั้งหมด?") },
-        text = { Text("ข้อมูลในหน้านี้จะถูกลบออกจากเครื่อง และกู้คืนไม่ได้") },
-        confirmButton = { TextButton({ confirmDelete = false; scope.launch { c.profiles.clear(); p = Profile(); saved = false } }) { Text("ลบ", color = red) } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("ไม่ลบ") } },
+        title = { Text(stringResource(R.string.u_profile_delete_title)) },
+        text = { Text(stringResource(R.string.u_profile_delete_msg)) },
+        confirmButton = { TextButton({ confirmDelete = false; scope.launch { c.profiles.clear(); p = Profile(); saved = false } }) { Text(stringResource(R.string.u_profile_delete), color = red) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.u_profile_keep)) } },
     )
 }

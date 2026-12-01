@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,7 +65,7 @@ fun UpdateBanner(nav: NavController, mode: String) {
         colors = CardDefaults.cardColors(containerColor = ModeColors.User),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("มีอัปเดตสำคัญ แตะเพื่ออัปเดต", color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.r_update_banner), color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
             if (cfg.criticalMessage.isNotBlank()) Text(cfg.criticalMessage, color = Color.White,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
         }

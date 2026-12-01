@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -61,15 +64,15 @@ private fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-private data class Perm(val key: String, val title: String, val use: String, val perms: Array<String>)
+private data class Perm(val key: String, val title: Int, val use: Int, val perms: Array<String>)
 
 private fun permList(): List<Perm> = buildList {
-    add(Perm("location", "📍 ตำแหน่ง (GPS)", "ใช้ตอนกด SOS และตอนผู้ช่วยเหลือออนไลน์เท่านั้น ไม่ติดตามตลอดเวลา",
+    add(Perm("location", R.string.r_perm_location, R.string.r_perm_location_use,
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)))
-    add(Perm("mic", "🎤 ไมโครโฟน", "พูดแทนพิมพ์ตอน SOS · ถอดเสียงในเครื่อง ไม่ส่งเสียงขึ้นคลาวด์", arrayOf(Manifest.permission.RECORD_AUDIO)))
-    add(Perm("camera", "📷 กล้อง", "สแกน QR เชื่อมกับญาติ", arrayOf(Manifest.permission.CAMERA)))
-    add(Perm("sms", "✉️ ส่ง SMS", "แจ้งครอบครัวตอนไม่มีเน็ต (SMS ไม่เข้ารหัส)", arrayOf(Manifest.permission.SEND_SMS)))
-    if (Build.VERSION.SDK_INT >= 33) add(Perm("notify", "🔔 การแจ้งเตือน", "เตือนเมื่อมีอัปเดตสำคัญ", arrayOf(Manifest.permission.POST_NOTIFICATIONS)))
+    add(Perm("mic", R.string.r_perm_mic, R.string.r_perm_mic_use, arrayOf(Manifest.permission.RECORD_AUDIO)))
+    add(Perm("camera", R.string.r_perm_camera, R.string.r_perm_camera_use, arrayOf(Manifest.permission.CAMERA)))
+    add(Perm("sms", R.string.r_perm_sms, R.string.r_perm_sms_use, arrayOf(Manifest.permission.SEND_SMS)))
+    if (Build.VERSION.SDK_INT >= 33) add(Perm("notify", R.string.r_perm_notify, R.string.r_perm_notify_use, arrayOf(Manifest.permission.POST_NOTIFICATIONS)))
 }
 
 /**
@@ -102,32 +105,32 @@ fun PermissionsSection() {
                 val blocked = !granted && asked && act != null && p.perms.none { act.shouldShowRequestPermissionRationale(it) }
                 val gpsOff = p.key == "location" && granted && !isLocationServiceOn(ctx)
                 val (label, color) = when {
-                    gpsOff -> "อนุญาตแล้ว แต่ GPS ปิดอยู่" to ModeColors.Warn
-                    granted -> "อนุญาตแล้ว" to ModeColors.Ok
-                    blocked -> "ถูกปฏิเสธ" to ModeColors.User
-                    else -> "ยังไม่อนุญาต" to Color(0xFF8A6D00)
+                    gpsOff -> stringResource(R.string.r_perm_gps_off) to ModeColors.Warn
+                    granted -> stringResource(R.string.r_perm_granted) to ModeColors.Ok
+                    blocked -> stringResource(R.string.r_perm_denied) to ModeColors.User
+                    else -> stringResource(R.string.r_perm_not_granted) to Color(0xFF8A6D00)
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.title, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(p.title), style = MaterialTheme.typography.titleMedium)
                         Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.background(color, RoundedCornerShape(99.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
-                        Text(p.use, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .75f))
+                        Text(stringResource(p.use), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .75f))
                     }
                     when {
-                        gpsOff -> FilledTonalButton({ openLocationSettings(ctx) }) { Text("เปิด GPS") }
-                        granted -> FilledTonalButton({ openAppPermissionSettings(ctx) }) { Text("ตั้งค่า") }
-                        blocked -> FilledTonalButton({ openAppPermissionSettings(ctx) }) { Text("ไปตั้งค่า") }
+                        gpsOff -> FilledTonalButton({ openLocationSettings(ctx) }) { Text(stringResource(R.string.r_perm_turn_on_gps)) }
+                        granted -> FilledTonalButton({ openAppPermissionSettings(ctx) }) { Text(stringResource(R.string.r_perm_settings)) }
+                        blocked -> FilledTonalButton({ openAppPermissionSettings(ctx) }) { Text(stringResource(R.string.r_common_go_settings)) }
                         else -> FilledTonalButton({
                             askedPrefs.edit().putBoolean(p.key, true).apply(); pending = i
                             launcher.launch(p.perms)
-                        }) { Text("อนุญาต") }
+                        }) { Text(stringResource(R.string.r_common_allow)) }
                     }
                 }
                 if (i < list.lastIndex) HorizontalDivider()
             }
-            Text("ยกเลิกสิทธิ์ได้ทุกเมื่อด้วยปุ่ม \"ตั้งค่า\" (พาไปหน้าสิทธิ์ของแอปในเครื่อง)",
+            Text(stringResource(R.string.r_perm_revoke_hint),
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
         }
     }

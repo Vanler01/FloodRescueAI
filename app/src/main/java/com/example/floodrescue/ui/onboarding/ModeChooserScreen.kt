@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.onboarding
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.data.backend.BackendMode
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +65,7 @@ fun ModeChooserScreen(nav: NavController) {
             Spacer(Modifier.size(10.dp))
             Column {
                 Text("FloodRescue AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("เลือกว่าคุณมาในฐานะอะไร", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
+                Text(stringResource(R.string.r_mode_choose), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
             }
         }
         Column(
@@ -72,8 +76,8 @@ fun ModeChooserScreen(nav: NavController) {
             ModeCard(
                 brush = Brush.linearGradient(listOf(ModeColors.User, ModeColors.UserDark)),
                 icon = Icons.Rounded.Person,
-                title = "ผู้ใช้ทั่วไป",
-                subtitle = "ขอความช่วยเหลือ / ดูแลครอบครัว",
+                title = stringResource(R.string.r_mode_user),
+                subtitle = stringResource(R.string.r_mode_user_sub),
                 onClick = { go(AppMode.USER, Routes.USER_MENU) },
             ) {
                 Button(
@@ -84,20 +88,20 @@ fun ModeChooserScreen(nav: NavController) {
                 ) {
                     Icon(Icons.Rounded.Emergency, contentDescription = null, modifier = Modifier.size(36.dp))
                     Spacer(Modifier.size(10.dp))
-                    Text("SOS ขอความช่วยเหลือทันที", fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.r_mode_sos), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
                 }
             }
             // การ์ดฟ้า: ผู้ช่วยเหลือ
             ModeCard(
                 brush = Brush.linearGradient(listOf(ModeColors.Rescuer, ModeColors.RescuerDark)),
                 icon = Icons.Rounded.VolunteerActivism,
-                title = "ผู้ช่วยเหลือ",
-                subtitle = "รับเคส นำทาง",
+                title = stringResource(R.string.r_mode_rescuer),
+                subtitle = stringResource(R.string.r_mode_rescuer_sub),
                 onClick = { go(AppMode.RESCUER, Routes.RESCUER_MENU) },
             ) {}
         }
         Text(
-            "${c.backendMode.labelTh} · เวอร์ชัน ${c.versionName}",
+            stringResource(R.string.r_mode_footer, stringResource(if (c.backendMode == BackendMode.DEMO) R.string.r_backend_demo else R.string.r_backend_firebase), c.versionName),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = .6f),
             modifier = Modifier.fillMaxWidth().padding(12.dp),

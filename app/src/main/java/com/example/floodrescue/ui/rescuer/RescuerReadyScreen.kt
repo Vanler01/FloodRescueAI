@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,28 +43,31 @@ fun RescuerReadyScreen(nav: NavController) {
     var busy by remember { mutableStateOf(false) }
     var needSettings by remember { mutableStateOf(false) }
     var lastReport by rememberSaveable { mutableLongStateOf(0L) }
+    val msgNoLocation = stringResource(R.string.r_ready_no_location)
+    val msgOnlineFailed = stringResource(R.string.r_ready_online_failed)
+    val msgNeedPermission = stringResource(R.string.r_ready_need_permission)
 
     fun goOnline() {
         scope.launch {
             busy = true
             val loc = c.currentLocation()
-            if (loc == null) { msg = "ไม่พบตำแหน่ง — เปิด GPS หรืออนุญาตตำแหน่งในตั้งค่า"; needSettings = true }
+            if (loc == null) { msg = msgNoLocation; needSettings = true }
             else {
                 try { c.rescuer.goOnline(loc.latitude, loc.longitude); lastReport = System.currentTimeMillis(); msg = null }
-                catch (e: Exception) { msg = "ออนไลน์ไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่" }
+                catch (e: Exception) { msg = msgOnlineFailed }
             }
             busy = false
         }
     }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) goOnline() else { msg = "ต้องอนุญาตตำแหน่งจึงจะรับเคสใกล้คุณได้"; needSettings = true }
+        if (r.values.any { it }) goOnline() else { msg = msgNeedPermission; needSettings = true }
     }
-    AppScreen("พร้อมช่วยเหลือ", onBack = { nav.popBackStack() }, subtitle = "เปิดเพื่อรับเคสใกล้คุณ", headerColor = ModeColors.Rescuer) {
+    AppScreen(stringResource(R.string.r_ready_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_ready_subtitle), headerColor = ModeColors.Rescuer) {
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("พร้อมช่วยเหลือ", style = MaterialTheme.typography.headlineSmall)
-                    Text(if (online) "ออนไลน์" else "ออฟไลน์", color = if (online) ModeColors.Ok else ModeColors.Warn, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.r_ready_title), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(if (online) R.string.r_common_online else R.string.r_common_offline), color = if (online) ModeColors.Ok else ModeColors.Warn, style = MaterialTheme.typography.titleMedium)
                 }
                 Switch(online, enabled = !busy, onCheckedChange = { on ->
                     if (on) permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -75,17 +81,17 @@ fun RescuerReadyScreen(nav: NavController) {
             androidx.compose.material3.OutlinedButton({
                 if (com.example.floodrescue.ui.settings.isLocationServiceOn(ctx)) com.example.floodrescue.ui.settings.openAppPermissionSettings(ctx)
                 else com.example.floodrescue.ui.settings.openLocationSettings(ctx)
-            }, Modifier.fillMaxWidth()) { Text("ไปตั้งค่าตำแหน่ง") }
+            }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.r_ready_go_location_settings)) }
         }
         if (online) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("โซนของคุณ: $cell (ช่องประมาณ 5×5 กม.)", style = MaterialTheme.typography.bodyLarge)
-                    Text("รายงานตัวล่าสุด: ${if (lastReport > 0) ago(lastReport) else "เมื่อสักครู่"} (รายงานซ้ำทุก 15 นาที)", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.r_ready_zone, cell.toString()), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.r_ready_last_report, if (lastReport > 0) ago(lastReport) else stringResource(R.string.r_time_just_now)), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
-        Text("ส่งแค่พื้นที่หยาบ ~5 กม. ลบทันทีเมื่อปิด ไม่ส่งตำแหน่งตอนอยู่เบื้องหลัง", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.r_ready_privacy), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface)
     }
 }

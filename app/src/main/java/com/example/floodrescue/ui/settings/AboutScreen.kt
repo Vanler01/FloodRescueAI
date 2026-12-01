@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,38 +17,33 @@ import com.example.floodrescue.ui.theme.ModeColors
 @Composable
 fun AboutScreen(nav: NavController) {
     val c = appContainer()
-    AppScreen("เกี่ยวกับ FloodRescue AI", onBack = { nav.popBackStack() }, subtitle = "เวอร์ชัน ${c.versionName}", headerColor = ModeColors.Rescuer) {
-        ExpandableCard("แอปนี้คืออะไร", "ขอความช่วยเหลือช่วงน้ำท่วม ปลอดภัย เป็นส่วนตัว", initiallyOpen = true) {
-            Text("มี 2 โหมดในแอปเดียว", style = MaterialTheme.typography.bodyLarge)
-            Text("• ผู้ใช้ทั่วไป: กด SOS บอกว่าเกิดอะไรขึ้น จัดการข้อมูลตัวเอง ครอบครัว และความยินยอม", style = MaterialTheme.typography.bodyMedium)
-            Text("• ผู้ช่วยเหลือ: ดูเคสใกล้ตัว นำทาง และอัปเดตสถานะ", style = MaterialTheme.typography.bodyMedium)
-            Text("แอปนี้ไม่แทนสายด่วน ถ้าอันตรายถึงชีวิตให้โทร 1669 ก่อนเสมอ", style = MaterialTheme.typography.bodyMedium)
+    AppScreen(stringResource(R.string.r_about_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_about_subtitle, c.versionName), headerColor = ModeColors.Rescuer) {
+        ExpandableCard(stringResource(R.string.r_about_what), stringResource(R.string.r_about_what_sub), initiallyOpen = true) {
+            Text(stringResource(R.string.r_about_two_modes), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.r_about_mode_user), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_mode_rescuer), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_not_hotline), style = MaterialTheme.typography.bodyMedium)
         }
-        ExpandableCard("ทำงานอย่างไร (5 ขั้น)", "กด SOS ถึงลบข้อมูลเมื่อจบเคส") {
-            listOf(
-                "1. กด SOS แล้วพิมพ์หรือพูดสั้น ๆ",
-                "2. AI ช่วยกรอกแบบฟอร์มในเครื่อง (ใช้คลาวด์เฉพาะเมื่อคุณยินยอม)",
-                "3. ข้อมูลถูกเข้ารหัสก่อนออกจากเครื่อง",
-                "4. ถึงผู้ช่วยเหลือใกล้คุณและครอบครัวที่ตั้งไว้เท่านั้น",
-                "5. ลบเมื่อเคสจบหรือครบ 24 ชั่วโมง",
-            ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        ExpandableCard(stringResource(R.string.r_about_how), stringResource(R.string.r_about_how_sub)) {
+            listOf(R.string.r_about_step1, R.string.r_about_step2, R.string.r_about_step3, R.string.r_about_step4, R.string.r_about_step5)
+                .forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
         }
-        ExpandableCard("คำมั่นเรื่องความเป็นส่วนตัว", "และสิ่งที่เราสัญญาไม่ได้") {
-            Text("สิ่งที่เราทำ", style = MaterialTheme.typography.titleMedium)
-            Text("• ข้อมูลของคุณเก็บในเครื่องและเข้ารหัส ไม่ส่งขึ้นเซิร์ฟเวอร์จนกว่าคุณจะกด SOS", style = MaterialTheme.typography.bodyMedium)
-            Text("• ขอตำแหน่งเฉพาะตอนกด SOS (และตอนผู้ช่วยเหลือเปิดพร้อมช่วย) ไม่ติดตามเบื้องหลัง", style = MaterialTheme.typography.bodyMedium)
-            Text("• ไม่มีโฆษณา ไม่มีระบบวิเคราะห์พฤติกรรม", style = MaterialTheme.typography.bodyMedium)
-            Text("สิ่งที่สัญญาไม่ได้", style = MaterialTheme.typography.titleMedium)
-            Text("• SMS ถึงครอบครัวไม่เข้ารหัส", style = MaterialTheme.typography.bodyMedium)
-            Text("• เซิร์ฟเวอร์เห็น IP เวลา และพื้นที่หยาบ (~5 กม.)", style = MaterialTheme.typography.bodyMedium)
-            Text("• ผู้ช่วยเหลือแคปหน้าจอได้ และอาจไม่มีผู้ช่วยเหลือในพื้นที่คุณ", style = MaterialTheme.typography.bodyMedium)
+        ExpandableCard(stringResource(R.string.r_about_privacy), stringResource(R.string.r_about_privacy_sub)) {
+            Text(stringResource(R.string.r_about_we_do), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.r_about_do1), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_do2), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_do3), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_we_cannot), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.r_about_cannot1), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_cannot2), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.r_about_cannot3), style = MaterialTheme.typography.bodyMedium)
         }
-        ExpandableCard("ใครทำ", "โครงการการศึกษา") {
-            Text("โครงการต่อยอดจากงาน 15.1a วิชา [course] (การพัฒนาซอฟต์แวร์อุปกรณ์ไร้สาย) เพื่อการเรียนรู้ ไม่ใช่บริการของหน่วยงานรัฐ", style = MaterialTheme.typography.bodyMedium)
+        ExpandableCard(stringResource(R.string.r_about_who), stringResource(R.string.r_about_who_sub)) {
+            Text(stringResource(R.string.r_about_who_text), style = MaterialTheme.typography.bodyMedium)
         }
-        ExpandableCard("เวอร์ชันและเอกสาร", "FloodRescue AI ${c.versionName} (build ${c.versionCode})") {
-            ActionRow("นโยบายความเป็นส่วนตัวฉบับเต็ม", "เปิด") { nav.navigate(Routes.doc("privacy")) }
-            ActionRow("ข้อตกลงการใช้งาน", "เปิด") { nav.navigate(Routes.doc("terms")) }
+        ExpandableCard(stringResource(R.string.r_about_docs), stringResource(R.string.r_about_docs_sub, c.versionName, c.versionCode)) {
+            ActionRow(stringResource(R.string.r_about_privacy_full), stringResource(R.string.r_common_open)) { nav.navigate(Routes.doc("privacy")) }
+            ActionRow(stringResource(R.string.r_about_terms_full), stringResource(R.string.r_common_open)) { nav.navigate(Routes.doc("terms")) }
         }
     }
 }

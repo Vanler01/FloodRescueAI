@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,14 +34,7 @@ import com.example.floodrescue.ui.nav.Routes
 import com.example.floodrescue.ui.theme.ModeColors
 import kotlinx.coroutines.launch
 
-private val POINTS = listOf(
-    "ใช้ข้อมูลเพื่อช่วยเหลือเท่านั้น ห้ามแคปหน้าจอหรือส่งต่อ",
-    "ส่งตำแหน่งแบบหยาบ (~5 กม.) เฉพาะตอนออนไลน์ และลบเมื่อออฟไลน์",
-    "นำทางด้วย Google Maps = Google จะรู้พิกัดปลายทาง",
-    "Google Maps ไม่รู้ว่าถนนไหนน้ำท่วม — ประเมินทางเองเสมอ",
-    "ปิดเคสให้เร็ว ข้อมูลเคสในเครื่องจะถูกลบ",
-    "ใช้ผิดวัตถุประสงค์ จะถูกถอดสิทธิ์รับเคส",
-)
+private val POINTS = listOf(R.string.r_terms_p1, R.string.r_terms_p2, R.string.r_terms_p3, R.string.r_terms_p4, R.string.r_terms_p5, R.string.r_terms_p6)
 
 @Composable
 fun RescuerTermsScreen(nav: NavController) {
@@ -46,21 +42,21 @@ fun RescuerTermsScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     val accepted by c.settings.rescuerTermsAccepted.collectAsState(initial = false)
     var checked by rememberSaveable { mutableStateOf(false) }
-    AppScreen("ข้อตกลงผู้ช่วยเหลือ", onBack = { nav.popBackStack() }, subtitle = "อ่านสั้น ๆ 6 ข้อ", headerColor = ModeColors.Rescuer) {
+    AppScreen(stringResource(R.string.r_terms_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_terms_subtitle), headerColor = ModeColors.Rescuer) {
         POINTS.forEachIndexed { i, t ->
-            Card(Modifier.fillMaxWidth()) { Text("${i + 1}. $t", Modifier.padding(14.dp), style = MaterialTheme.typography.bodyLarge) }
+            Card(Modifier.fillMaxWidth()) { Text("${i + 1}. ${stringResource(t)}", Modifier.padding(14.dp), style = MaterialTheme.typography.bodyLarge) }
         }
-        TextButton({ nav.navigate(Routes.doc("rescuer_terms")) }) { Text("อ่านฉบับเต็ม") }
+        TextButton({ nav.navigate(Routes.doc("rescuer_terms")) }) { Text(stringResource(R.string.r_terms_read_full)) }
         if (accepted) {
-            Text("คุณยอมรับข้อตกลงแล้ว", color = ModeColors.Ok, style = MaterialTheme.typography.titleMedium)
-            BigButton("กลับเมนู", ModeColors.Rescuer) { nav.popBackStack() }
+            Text(stringResource(R.string.r_terms_accepted), color = ModeColors.Ok, style = MaterialTheme.typography.titleMedium)
+            BigButton(stringResource(R.string.r_terms_back_menu), ModeColors.Rescuer) { nav.popBackStack() }
         } else {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { checked = !checked }, verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked, { checked = it })
                 Spacer(Modifier.width(8.dp))
-                Text("ฉันอ่านและยอมรับข้อตกลงผู้ช่วยเหลือ", Modifier.weight(1f))
+                Text(stringResource(R.string.r_terms_check), Modifier.weight(1f))
             }
-            BigButton("ยอมรับ", ModeColors.Rescuer, enabled = checked) {
+            BigButton(stringResource(R.string.r_terms_accept), ModeColors.Rescuer, enabled = checked) {
                 scope.launch { c.settings.setRescuerTermsAccepted(true); nav.popBackStack() }
             }
         }

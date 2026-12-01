@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,8 +21,8 @@ fun RescuerMineScreen(nav: NavController) {
     val casesFlow = remember { c.rescuer.cases() }
     val cases by casesFlow.collectAsState(initial = emptyList())
     val mine = cases.filter { it.myStatus != CaseStatus.SENT }.sortedByDescending { it.payload.score }
-    AppScreen("เคสที่ฉันรับ", onBack = { nav.popBackStack() }, subtitle = "เคสที่คุณอัปเดตสถานะแล้ว", headerColor = ModeColors.Rescuer) {
-        if (mine.isEmpty()) Text("ยังไม่มีเคสที่รับ เปิดเคสใกล้ฉันแล้วกด \"รับเคส\" ในหน้ารายละเอียด")
+    AppScreen(stringResource(R.string.r_mine_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_mine_subtitle), headerColor = ModeColors.Rescuer) {
+        if (mine.isEmpty()) Text(stringResource(R.string.r_mine_empty))
         else mine.forEach { cs -> CaseRow(cs) { nav.navigate(Routes.rescuerCase(cs.envelope.id)) } }
     }
 }

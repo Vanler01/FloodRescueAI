@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -39,22 +42,22 @@ fun RescuerMenuScreen(nav: NavController) {
     val cases by casesFlow.collectAsState(initial = emptyList())
     val online = cell != null
     val blue = ModeColors.Rescuer
-    AppScreen("โหมดผู้ช่วยเหลือ", onBack = { nav.goClear(Routes.MODE) }, subtitle = "รับเคส นำทาง อัปเดตสถานะ", headerColor = blue) {
+    AppScreen(stringResource(R.string.r_menu_title), onBack = { nav.goClear(Routes.MODE) }, subtitle = stringResource(R.string.r_menu_subtitle), headerColor = blue) {
         UpdateBanner(nav, "rescuer")
         Row {
-            Chip(if (online) "ออนไลน์" else "ออฟไลน์", if (online) ModeColors.Ok else ModeColors.Warn)
+            Chip(stringResource(if (online) R.string.r_common_online else R.string.r_common_offline), if (online) ModeColors.Ok else ModeColors.Warn)
         }
-        if (!accepted) MenuCard("อ่านและยอมรับข้อตกลงผู้ช่วยเหลือ", "ต้องยอมรับก่อนรับเคส", Icons.Filled.Description, ModeColors.Warn, badge = "ก่อน") { nav.navigate(Routes.RESCUER_TERMS) }
+        if (!accepted) MenuCard(stringResource(R.string.r_menu_terms_first), stringResource(R.string.r_menu_terms_first_sub), Icons.Filled.Description, ModeColors.Warn, badge = stringResource(R.string.r_menu_terms_badge)) { nav.navigate(Routes.RESCUER_TERMS) }
         val go = { r: String -> if (accepted) nav.navigate(r) else nav.navigate(Routes.RESCUER_TERMS) }
-        MenuCard("พร้อมช่วยเหลือ", if (online) "ออนไลน์อยู่ — แตะเพื่อดู/ปิด" else "เปิดเพื่อเริ่มรับเคสใกล้คุณ", Icons.Filled.Power, blue) { go(Routes.RESCUER_READY) }
-        MenuCard("เคสใกล้ฉัน", if (accepted) "เรียงตามความเร่งด่วน" else "ยอมรับข้อตกลงก่อน", Icons.Filled.Inbox, blue,
+        MenuCard(stringResource(R.string.r_menu_ready), stringResource(if (online) R.string.r_menu_ready_on else R.string.r_menu_ready_off), Icons.Filled.Power, blue) { go(Routes.RESCUER_READY) }
+        MenuCard(stringResource(R.string.r_cases_title), stringResource(if (accepted) R.string.r_common_sort_priority else R.string.r_menu_accept_terms_first), Icons.Filled.Inbox, blue,
             badge = cases.count { it.myStatus == CaseStatus.SENT }.takeIf { it > 0 }?.toString()) { go(Routes.RESCUER_CASES) }
-        MenuCard("เคสที่ฉันรับ", if (accepted) "เคสที่กำลังดำเนินการ" else "ยอมรับข้อตกลงก่อน", Icons.Filled.FormatListBulleted, blue,
+        MenuCard(stringResource(R.string.r_menu_mine), stringResource(if (accepted) R.string.r_menu_mine_sub else R.string.r_menu_accept_terms_first), Icons.Filled.FormatListBulleted, blue,
             badge = cases.count { it.myStatus != CaseStatus.SENT }.takeIf { it > 0 }?.toString()) { go(Routes.RESCUER_MINE) }
-        MenuCard("ข้อมูลผู้ช่วยเหลือ", "ชื่อ หน่วยงาน เบอร์ และรหัสกุญแจ", Icons.Filled.Person, blue) { nav.navigate(Routes.RESCUER_PROFILE) }
-        MenuCard("ข้อตกลงผู้ช่วยเหลือ", if (accepted) "ยอมรับแล้ว" else "ยังไม่ได้ยอมรับ", Icons.Filled.Description, blue) { nav.navigate(Routes.RESCUER_TERMS) }
-        MenuCard("วิดีโอสาธิตการใช้งาน", "ดูวิธีรับเคสและนำทาง", Icons.Filled.PlayCircle, blue) { nav.navigate(Routes.videos("rescuer")) }
-        MenuCard("ตั้งค่า", "ธีม อัปเดต เกี่ยวกับ", Icons.Filled.Settings, blue) { nav.navigate(Routes.settings("rescuer")) }
-        TextButton({ nav.goClear(Routes.MODE) }) { Text("สลับเป็นโหมดผู้ใช้ทั่วไป") }
+        MenuCard(stringResource(R.string.r_menu_profile), stringResource(R.string.r_menu_profile_sub), Icons.Filled.Person, blue) { nav.navigate(Routes.RESCUER_PROFILE) }
+        MenuCard(stringResource(R.string.r_menu_terms), stringResource(if (accepted) R.string.r_menu_terms_accepted else R.string.r_menu_terms_not_accepted), Icons.Filled.Description, blue) { nav.navigate(Routes.RESCUER_TERMS) }
+        MenuCard(stringResource(R.string.r_menu_videos), stringResource(R.string.r_menu_videos_sub), Icons.Filled.PlayCircle, blue) { nav.navigate(Routes.videos("rescuer")) }
+        MenuCard(stringResource(R.string.r_menu_settings), stringResource(R.string.r_menu_settings_sub), Icons.Filled.Settings, blue) { nav.navigate(Routes.settings("rescuer")) }
+        TextButton({ nav.goClear(Routes.MODE) }) { Text(stringResource(R.string.r_menu_switch_user)) }
     }
 }

@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,12 +22,12 @@ fun RescuerCasesScreen(nav: NavController) {
     val casesFlow = remember { c.rescuer.cases() }
     val cases by casesFlow.collectAsState(initial = emptyList())
     val list = cases.sortedByDescending { it.payload.score }
-    AppScreen("เคสใกล้ฉัน", onBack = { nav.popBackStack() }, subtitle = "เรียงตามความเร่งด่วน", headerColor = ModeColors.Rescuer) {
+    AppScreen(stringResource(R.string.r_cases_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_common_sort_priority), headerColor = ModeColors.Rescuer) {
         if (cell == null) {
-            Text("ตอนนี้คุณออฟไลน์ จึงไม่เห็นเคส เปิด \"พร้อมช่วยเหลือ\" เพื่อเริ่มรับเคสใกล้คุณ")
-            BigButton("ไปหน้าพร้อมช่วยเหลือ", ModeColors.Rescuer) { nav.navigate(Routes.RESCUER_READY) }
+            Text(stringResource(R.string.r_cases_offline))
+            BigButton(stringResource(R.string.r_cases_go_ready), ModeColors.Rescuer) { nav.navigate(Routes.RESCUER_READY) }
         } else if (list.isEmpty()) {
-            Text("ยังไม่มีเคสในพื้นที่ใกล้คุณ หน้านี้จะอัปเดตเองเมื่อมีเคสใหม่")
+            Text(stringResource(R.string.r_cases_empty))
         } else list.forEach { cs -> CaseRow(cs) { nav.navigate(Routes.rescuerCase(cs.envelope.id)) } }
     }
 }

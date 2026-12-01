@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Lang
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,13 +78,13 @@ fun CaseStatusScreen(nav: NavController) {
         }
     }
 
-    AppScreen("สถานะเคสของฉัน", onBack = { nav.popBackStack() }, headerColor = red) {
+    AppScreen(stringResource(R.string.u_menu_case_title), onBack = { nav.popBackStack() }, headerColor = red) {
         val a = active
         if (a == null) {
             SosSession.cancelNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ModeColors.Warn, fontWeight = FontWeight.Bold) }
-            Text("ตอนนี้ไม่มีเคสที่กำลังดำเนินการ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("ถ้าต้องการความช่วยเหลือ กดปุ่มด้านล่างได้เลย", style = MaterialTheme.typography.bodyLarge)
-            BigButton("SOS ขอความช่วยเหลือ", red) { nav.navigate(Routes.SOS) }
+            Text(stringResource(R.string.u_case_none_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.u_case_none_hint), style = MaterialTheme.typography.bodyLarge)
+            BigButton(stringResource(R.string.u_menu_big_sos), red) { nav.navigate(Routes.SOS) }
             Call1669Button()
             return@AppScreen
         }
@@ -91,58 +94,58 @@ fun CaseStatusScreen(nav: NavController) {
 
         Box(Modifier.fillMaxWidth().background(pc, RoundedCornerShape(18.dp)).padding(18.dp)) {
             Column {
-                Text(latest.labelTh, style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
-                Text(a.payload.priority.labelTh + " · ส่งเมื่อ " + hhmm(a.createdAt), color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                Text(Lang.status(ctx, latest), style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.u_case_sent_at, Lang.prio(ctx, a.payload.priority), hhmm(a.createdAt)), color = Color.White, style = MaterialTheme.typography.bodyLarge)
             }
         }
         Text(
-            "ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน · ครอบครัว ${a.familyCount}" + if (a.archived) " · บันทึกปิดผนึก" else "",
+            stringResource(R.string.u_case_sent_to, a.rescuerCount, a.familyCount) + if (a.archived) " · " + stringResource(R.string.u_case_sealed) else "",
             style = MaterialTheme.typography.bodyLarge,
         )
         SosSession.smsNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold) }
         SosSession.cancelNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ModeColors.Warn, fontWeight = FontWeight.Bold) }
-        if (added > 0) Text("เพิ่มผู้ช่วยเหลือแล้ว $added คน", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        if (added > 0) Text(stringResource(R.string.u_case_added, added), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
 
         if (a.rescuerCount == 0 && sorted.isEmpty()) {
             Column(Modifier.fillMaxWidth().background(red.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(16.dp)) {
-                Text("ยังไม่มีผู้ช่วยเหลือในพื้นที่", style = MaterialTheme.typography.titleMedium, color = red, fontWeight = FontWeight.Bold)
-                Text("แอปจะคอยหาเพิ่มขณะเปิดหน้านี้ ถ้าอันตรายถึงชีวิตให้โทรทันที", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.u_case_no_rescuer), style = MaterialTheme.typography.titleMedium, color = red, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.u_case_no_rescuer_hint), style = MaterialTheme.typography.bodyMedium)
                 Box(Modifier.padding(top = 8.dp)) { Call1669Button() }
             }
         }
 
         if (latest == CaseStatus.RESCUED) {
             Column(Modifier.fillMaxWidth().background(ModeColors.Ok.copy(alpha = .15f), RoundedCornerShape(16.dp)).padding(16.dp)) {
-                Text("ได้รับความช่วยเหลือแล้ว", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("ปิดเคสเพื่อลบข้อมูลคำขอออกจากเครื่อง", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.u_case_rescued), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.u_case_close_hint), style = MaterialTheme.typography.bodyMedium)
             }
-            BigButton("ปิดเคส", ModeColors.Ok) { c.incidents.finish() }
+            BigButton(stringResource(R.string.u_case_close), ModeColors.Ok) { c.incidents.finish() }
         } else if (latest == CaseStatus.CANCELLED) {
-            BigButton("ปิดเคส", red) { c.incidents.finish() }
+            BigButton(stringResource(R.string.u_case_close), red) { c.incidents.finish() }
         }
 
-        ExpandableCard("ความคืบหน้า", if (sorted.isEmpty()) "ยังไม่มีการอัปเดต" else "${sorted.size} รายการ", initiallyOpen = true) {
-            Text("${hhmm(a.createdAt)}  ส่งคำขอแล้ว")
-            sorted.forEach { s -> Text("${hhmm(s.at)}  ${s.status.labelTh}") }
+        ExpandableCard(stringResource(R.string.u_case_progress), if (sorted.isEmpty()) stringResource(R.string.u_case_no_updates) else stringResource(R.string.u_case_items, sorted.size), initiallyOpen = true) {
+            Text("${hhmm(a.createdAt)}  ${Lang.status(ctx, CaseStatus.SENT)}")
+            sorted.forEach { s -> Text("${hhmm(s.at)}  ${Lang.status(ctx, s.status)}") }
         }
 
-        SectionTitle("ตัวเลือก")
+        SectionTitle(stringResource(R.string.u_case_options))
         OutlinedButton({
             val where = if (a.payload.lat != null && a.payload.lng != null) " https://maps.google.com/?q=${a.payload.lat},${a.payload.lng}" else ""
-            shareText(ctx, "[FloodRescue] ขอความช่วยเหลือ ระดับ: ${a.payload.priority.labelTh}$where เวลา ${hhmm(a.createdAt)}")
-        }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) { Text("แชร์ให้คนอื่น", style = MaterialTheme.typography.titleMedium) }
+            shareText(ctx, ctx.getString(R.string.u_case_share_text, Lang.prio(ctx, a.payload.priority), where, hhmm(a.createdAt)))
+        }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.u_case_share), style = MaterialTheme.typography.titleMedium) }
         if (latest != CaseStatus.RESCUED && latest != CaseStatus.CANCELLED)
             OutlinedButton({ confirmCancel = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
-                Text("ยกเลิกเคส", style = MaterialTheme.typography.titleMedium, color = red)
+                Text(stringResource(R.string.u_case_cancel), style = MaterialTheme.typography.titleMedium, color = red)
             }
         Call1669Button()
     }
 
     if (confirmCancel) AlertDialog(
         onDismissRequest = { confirmCancel = false },
-        title = { Text("ยกเลิกเคสนี้?") },
-        text = { Text("ผู้ช่วยเหลือจะได้รับแจ้งว่าคุณไม่ต้องการความช่วยเหลือแล้ว") },
-        confirmButton = { TextButton({ confirmCancel = false; scope.launch { val ok = try { c.incidents.cancel() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { false }; if (!ok) SosSession.cancelNote = "ปิดเคสในเครื่องแล้ว แต่ยังแจ้งเซิร์ฟเวอร์ไม่ได้ (ไม่มีเน็ต)" } }) { Text("ยกเลิกเคส", color = red) } },
-        dismissButton = { TextButton({ confirmCancel = false }) { Text("ไม่ยกเลิก") } },
+        title = { Text(stringResource(R.string.u_case_cancel_title)) },
+        text = { Text(stringResource(R.string.u_case_cancel_msg)) },
+        confirmButton = { TextButton({ confirmCancel = false; scope.launch { val ok = try { c.incidents.cancel() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { false }; if (!ok) SosSession.cancelNote = ctx.getString(R.string.u_case_cancel_offline) } }) { Text(stringResource(R.string.u_case_cancel), color = red) } },
+        dismissButton = { TextButton({ confirmCancel = false }) { Text(stringResource(R.string.u_case_keep)) } },
     )
 }

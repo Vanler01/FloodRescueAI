@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -41,40 +44,42 @@ fun ForceUpdateScreen(nav: NavController) {
     val contacts by c.family.contacts.collectAsState(initial = emptyList())
     val cfg = info.config
     BackHandler { /* กลืนปุ่มกลับ */ }
+    val smsBody = stringResource(R.string.r_force_sms_body)
+    val resetChangelog = stringResource(R.string.r_force_reset_changelog)
 
-    AppScreen("ต้องอัปเดตแอปก่อนใช้งาน", onBack = null, subtitle = "เวอร์ชันนี้เก่าเกินไปและอาจส่งความช่วยเหลือไม่สำเร็จ", headerColor = ModeColors.User) {
+    AppScreen(stringResource(R.string.r_force_title), onBack = null, subtitle = stringResource(R.string.r_force_subtitle), headerColor = ModeColors.User) {
         Text(
-            "แอปเวอร์ชัน ${c.versionName} ไม่ได้รับการสนับสนุนแล้ว เพื่อความปลอดภัยของข้อมูลและให้ส่งขอความช่วยเหลือได้ถูกต้อง กรุณาอัปเดตเป็นเวอร์ชัน ${cfg?.latestVersionName ?: "ล่าสุด"}",
+            stringResource(R.string.r_force_body, c.versionName, cfg?.latestVersionName ?: stringResource(R.string.r_force_latest_fallback)),
             style = MaterialTheme.typography.bodyLarge,
         )
-        if (!cfg?.changelog.isNullOrBlank()) Text("มีอะไรใหม่: ${cfg!!.changelog}", style = MaterialTheme.typography.bodyMedium)
+        if (!cfg?.changelog.isNullOrBlank()) Text(stringResource(R.string.r_force_whats_new, cfg!!.changelog), style = MaterialTheme.typography.bodyMedium)
         val url = cfg?.downloadUrl.orEmpty()
-        if (url.startsWith("https://")) BigButton("ดาวน์โหลดเวอร์ชันใหม่", ModeColors.Rescuer) { openUrl(ctx, url) }
-        else Text("ยังไม่มีลิงก์ดาวน์โหลด ติดต่อผู้ดูแลแอป", style = MaterialTheme.typography.bodyMedium)
+        if (url.startsWith("https://")) BigButton(stringResource(R.string.r_force_download), ModeColors.Rescuer) { openUrl(ctx, url) }
+        else Text(stringResource(R.string.r_force_no_link), style = MaterialTheme.typography.bodyMedium)
 
         OutlinedButton(
             onClick = { scope.launch { c.updates.check(); if (c.updates.info.value.state != UpdateState.FORCE) nav.goClear(Routes.MODE) } },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text("ตรวจอีกครั้ง") }
+        ) { Text(stringResource(R.string.r_force_recheck)) }
 
-        Text("ระหว่างนี้ถ้าฉุกเฉิน ยังใช้ 2 ปุ่มนี้ได้:", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.r_force_emergency), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Call1669Button()
         val numbers = contacts.mapNotNull { it.smsNumber?.trim()?.takeIf { n -> n.isNotEmpty() } }
-        BigButton("ส่ง SMS ถึงครอบครัว", ModeColors.Warn, enabled = numbers.isNotEmpty()) {
+        BigButton(stringResource(R.string.r_force_sms), ModeColors.Warn, enabled = numbers.isNotEmpty()) {
             val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + numbers.joinToString(";")))
-                .putExtra("sms_body", "ฉันต้องการความช่วยเหลือ (ส่งจากแอป FloodRescue AI) กรุณาโทรหาฉันหรือแจ้ง 1669")
+                .putExtra("sms_body", smsBody)
             safeStart(ctx, i)
         }
-        if (numbers.isEmpty()) Text("ยังไม่ได้เพิ่มเบอร์ SMS ของครอบครัว (เพิ่มได้ในเมนูครอบครัวหลังอัปเดต)", style = MaterialTheme.typography.bodyMedium)
+        if (numbers.isEmpty()) Text(stringResource(R.string.r_force_no_sms), style = MaterialTheme.typography.bodyMedium)
 
         if (c.backendMode == BackendMode.DEMO) {
             OutlinedButton(
                 onClick = {
-                    c.demoBackend.appConfig = AppConfig(c.versionName, c.versionCode, 1, changelog = "รีเซ็ตค่าจำลอง")
+                    c.demoBackend.appConfig = AppConfig(c.versionName, c.versionCode, 1, changelog = resetChangelog)
                     scope.launch { c.updates.check(); nav.goClear(Routes.MODE) }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("รีเซ็ตค่าจำลอง (เฉพาะเดโม)") }
+            ) { Text(stringResource(R.string.r_force_reset)) }
         }
     }
 }

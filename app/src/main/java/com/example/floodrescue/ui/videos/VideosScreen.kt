@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.videos
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import android.net.Uri
 import android.widget.MediaController
 import android.widget.VideoView
@@ -27,13 +30,13 @@ import androidx.navigation.NavController
 import com.example.floodrescue.ui.common.AppScreen
 import com.example.floodrescue.ui.theme.ModeColors
 
-private data class DemoVideo(val res: String, val title: String, val desc: String)
+private data class DemoVideo(val res: String, @StringRes val title: Int, @StringRes val desc: Int)
 
 private val allVideos = listOf(
-    DemoVideo("demo_sos", "① วิธีขอความช่วยเหลือ (SOS)", "กด SOS พิมพ์หรือพูดเหตุการณ์ ตรวจ แล้วส่งให้ผู้ช่วยเหลือ"),
-    DemoVideo("demo_profile", "② ตั้งค่าข้อมูลของฉันและความยินยอม", "กรอกข้อมูลสุขภาพ เลือกว่าจะแชร์อะไรตอน SOS"),
-    DemoVideo("demo_family", "③ ครอบครัวและผู้ติดต่อฉุกเฉิน", "จับคู่ด้วย QR ต่อหน้ากัน และเพิ่มเบอร์ SMS"),
-    DemoVideo("demo_rescuer", "④ ผู้ช่วยเหลือรับเคสและนำทาง", "เปิดพร้อมช่วยเหลือ รับเคสใกล้ตัว และนำทางไปหา"),
+    DemoVideo("demo_sos", R.string.u_videos_sos_title, R.string.u_videos_sos_desc),
+    DemoVideo("demo_profile", R.string.u_videos_profile_title, R.string.u_videos_profile_desc),
+    DemoVideo("demo_family", R.string.u_videos_family_title, R.string.u_videos_family_desc),
+    DemoVideo("demo_rescuer", R.string.u_videos_rescuer_title, R.string.u_videos_rescuer_desc),
 )
 
 @Composable
@@ -42,24 +45,24 @@ fun VideosScreen(nav: NavController, mode: String) {
     val list = if (rescuer) allVideos.sortedBy { if (it.res == "demo_rescuer") 0 else 1 } else allVideos
     var playing by remember { mutableStateOf<String?>(null) }
 
-    AppScreen("วิดีโอสาธิตการใช้งาน", onBack = { nav.popBackStack() },
+    AppScreen(stringResource(R.string.u_videos_title), onBack = { nav.popBackStack() },
         headerColor = if (rescuer) ModeColors.Rescuer else ModeColors.User,
-        subtitle = "ดูวิธีใช้ทีละขั้น") {
+        subtitle = stringResource(R.string.u_videos_subtitle)) {
         list.forEach { v ->
             val ctx = LocalContext.current
             val id = remember(v.res) { ctx.resources.getIdentifier(v.res, "raw", ctx.packageName) }
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(v.title, style = MaterialTheme.typography.titleMedium)
-                    Text(v.desc, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(v.title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(v.desc), style = MaterialTheme.typography.bodyMedium)
                     if (id == 0) {
-                        Text("วิดีโอกำลังจัดทำ", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall,
+                        Text(stringResource(R.string.u_videos_coming), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = .6f))
                     } else if (playing == v.res) {
                         VideoPlayer(id)
-                        TextButton({ playing = null }) { Text("ปิดวิดีโอ") }
+                        TextButton({ playing = null }) { Text(stringResource(R.string.u_videos_close)) }
                     } else {
-                        TextButton({ playing = v.res }) { Text("เล่นวิดีโอ") }
+                        TextButton({ playing = v.res }) { Text(stringResource(R.string.u_videos_play)) }
                     }
                 }
             }

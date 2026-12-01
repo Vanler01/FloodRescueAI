@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -22,8 +25,8 @@ object UpdateNotifier {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "อัปเดตแอป", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "แจ้งเมื่อมีแพตช์สำคัญของ FloodRescue AI" }
+                NotificationChannel(CHANNEL_ID, ctx.getString(R.string.r_update_channel), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = ctx.getString(R.string.r_update_channel_desc) }
             )
         }
     }
@@ -35,10 +38,10 @@ object UpdateNotifier {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return false
         val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
         val pi = launch?.let { PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
-        val text = message.ifBlank { "มีแพตช์สำคัญ กรุณาอัปเดตแอป" }
+        val text = message.ifBlank { ctx.getString(R.string.r_update_notif_default) }
         val n = Notification.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle("FloodRescue AI: มีอัปเดตสำคัญ")
+            .setContentTitle(ctx.getString(R.string.r_update_notif_title))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)

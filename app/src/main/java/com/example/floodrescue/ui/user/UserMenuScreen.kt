@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Lang
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +54,7 @@ fun UserMenuScreen(nav: NavController) {
     val upd by c.updates.info.collectAsState()
     val red = ModeColors.User
 
-    AppScreen("โหมดผู้ใช้ทั่วไป", onBack = { nav.popBackStack() }, subtitle = "ขอความช่วยเหลือ · ดูแลครอบครัว", headerColor = red) {
+    AppScreen(stringResource(R.string.u_menu_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.u_menu_subtitle), headerColor = red) {
         UpdateBanner(nav, "user")
 
         // ปุ่ม SOS ใหญ่
@@ -61,7 +64,7 @@ fun UserMenuScreen(nav: NavController) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
         ) {
             androidx.compose.material3.Icon(Icons.Filled.Sos, contentDescription = null, tint = Color.White)
-            Text("  SOS ขอความช่วยเหลือ", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
+            Text("  " + stringResource(R.string.u_menu_big_sos), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
         }
 
         if (active != null) {
@@ -70,24 +73,24 @@ fun UserMenuScreen(nav: NavController) {
                 colors = CardDefaults.cardColors(containerColor = red.copy(alpha = .12f)),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("เคสของคุณกำลังดำเนินการ", style = MaterialTheme.typography.titleMedium, color = red, fontWeight = FontWeight.Bold)
-                    Text("แตะเพื่อดูสถานะล่าสุด", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.u_menu_case_active), style = MaterialTheme.typography.titleMedium, color = red, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.u_menu_case_tap), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
-        MenuCard("ขอความช่วยเหลือ (SOS)", "บอกสถานการณ์สั้น ๆ แล้วส่งทันที", Icons.Filled.Warning, red) { nav.navigate(Routes.SOS) }
-        MenuCard("สถานะเคสของฉัน", "ดูว่าใครรับเคสแล้ว", Icons.Filled.Info, red) { nav.navigate(Routes.CASE_STATUS) }
-        MenuCard("ข้อมูลของฉัน", "เก็บในเครื่อง เลือกได้ว่าจะแชร์อะไร", Icons.Filled.Person, red) { nav.navigate(Routes.PROFILE) }
-        MenuCard("ครอบครัว & ผู้ติดต่อฉุกเฉิน", "จับคู่ด้วย QR หรือเพิ่มเบอร์ SMS", Icons.Filled.Group, red) { nav.navigate(Routes.FAMILY) }
-        MenuCard("เบอร์ฉุกเฉิน & เตรียมรับน้ำท่วม", "1669 · 1784 · รายการเตรียมของ", Icons.Filled.LocalPhone, red) { nav.navigate(Routes.EMERGENCY) }
-        MenuCard("วิดีโอสาธิตการใช้งาน", "ดูวิธีใช้แบบสั้น ๆ", Icons.Filled.PlayCircle, red) { nav.navigate(Routes.videos("user")) }
-        MenuCard("ความยินยอมของฉัน", "ดู/เปลี่ยน/ถอนได้ตลอด", Icons.Filled.VerifiedUser, red) { nav.navigate(Routes.MY_CONSENT) }
-        MenuCard("ตั้งค่า", "ธีม อัปเดตแอป เกี่ยวกับแอป", Icons.Filled.Settings, red,
-            badge = if (upd.state != UpdateState.UP_TO_DATE) "ใหม่" else null) { nav.navigate(Routes.settings("user")) }
+        MenuCard(stringResource(R.string.u_menu_sos_title), stringResource(R.string.u_menu_sos_sub), Icons.Filled.Warning, red) { nav.navigate(Routes.SOS) }
+        MenuCard(stringResource(R.string.u_menu_case_title), stringResource(R.string.u_menu_case_sub), Icons.Filled.Info, red) { nav.navigate(Routes.CASE_STATUS) }
+        MenuCard(stringResource(R.string.u_menu_profile_title), stringResource(R.string.u_menu_profile_sub), Icons.Filled.Person, red) { nav.navigate(Routes.PROFILE) }
+        MenuCard(stringResource(R.string.u_menu_family_title), stringResource(R.string.u_menu_family_sub), Icons.Filled.Group, red) { nav.navigate(Routes.FAMILY) }
+        MenuCard(stringResource(R.string.u_menu_emergency_title), stringResource(R.string.u_menu_emergency_sub), Icons.Filled.LocalPhone, red) { nav.navigate(Routes.EMERGENCY) }
+        MenuCard(stringResource(R.string.u_menu_videos_title), stringResource(R.string.u_menu_videos_sub), Icons.Filled.PlayCircle, red) { nav.navigate(Routes.videos("user")) }
+        MenuCard(stringResource(R.string.u_menu_consent_title), stringResource(R.string.u_menu_consent_sub), Icons.Filled.VerifiedUser, red) { nav.navigate(Routes.MY_CONSENT) }
+        MenuCard(stringResource(R.string.u_menu_settings_title), stringResource(R.string.u_menu_settings_sub), Icons.Filled.Settings, red,
+            badge = if (upd.state != UpdateState.UP_TO_DATE) stringResource(R.string.u_menu_badge_new) else null) { nav.navigate(Routes.settings("user")) }
 
         TextButton({ nav.goClear(Routes.MODE) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("สลับเป็นโหมดผู้ช่วยเหลือ", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.u_menu_switch_rescuer), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

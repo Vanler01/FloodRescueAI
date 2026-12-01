@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.settings
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.ui.common.Lang
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,12 +67,13 @@ private fun swatch(id: AppThemeId): List<Color> = when (id) {
     AppThemeId.HIGH_CONTRAST -> listOf(Color(0xFFFFD54F), Color(0xFF80D8FF), Color(0xFF000000))
 }
 
-private fun stateLabel(s: UpdateState) = when (s) {
-    UpdateState.UP_TO_DATE -> "ล่าสุดแล้ว"
-    UpdateState.AVAILABLE -> "มีเวอร์ชันใหม่"
-    UpdateState.CRITICAL -> "แพตช์สำคัญ ควรอัปเดต"
-    UpdateState.FORCE -> "ต้องอัปเดต"
-}
+@Composable
+private fun stateLabel(s: UpdateState) = stringResource(when (s) {
+    UpdateState.UP_TO_DATE -> R.string.r_settings_state_up_to_date
+    UpdateState.AVAILABLE -> R.string.r_settings_state_available
+    UpdateState.CRITICAL -> R.string.r_settings_state_critical
+    UpdateState.FORCE -> R.string.r_settings_state_force
+})
 
 @Composable
 fun SettingsScreen(nav: NavController, mode: String) {
@@ -84,29 +89,34 @@ fun SettingsScreen(nav: NavController, mode: String) {
     var checked by remember { mutableStateOf(false) }
     val cfg = info.config
 
-    AppScreen("ตั้งค่า", onBack = { nav.popBackStack() }, subtitle = "สิทธิ์ ความเป็นส่วนตัว ธีม อัปเดต", headerColor = head) {
-        SectionTitle("สิทธิ์ของแอป")
+    AppScreen(stringResource(R.string.r_settings_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_settings_subtitle), headerColor = head) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ActionRow(stringResource(R.string.r_settings_language), Lang.LANGS[Lang.current(ctx)] ?: Lang.current(ctx)) { nav.navigate(Routes.LANGUAGE) }
+            }
+        }
+        SectionTitle(stringResource(R.string.r_settings_perm_section))
         PermissionsSection()
 
         if (mode != "rescuer") {
-            SectionTitle("ส่ง SOS อัตโนมัติ")
+            SectionTitle(stringResource(R.string.r_settings_auto_section))
             val saved by c.settings.autoSendSec.collectAsState(initial = AUTO_SEND_DEFAULT)
             var sec by remember { mutableStateOf(saved.toFloat()) }
             LaunchedEffect(saved) { sec = saved.toFloat() }
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("หน้ายืนยันจะส่งเองหลัง ${sec.toInt()} วินาที", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.r_settings_auto_text, sec.toInt()), style = MaterialTheme.typography.bodyLarge)
                     Slider(
                         sec, { sec = it }, Modifier.fillMaxWidth(),
                         valueRange = AUTO_SEND_MIN.toFloat()..AUTO_SEND_MAX.toFloat(), steps = AUTO_SEND_MAX - AUTO_SEND_MIN - 1,
                         onValueChangeFinished = { scope.launch { c.settings.setAutoSendSec(sec.toInt()) } },
                     )
-                    Text("$AUTO_SEND_MIN–$AUTO_SEND_MAX วินาที · ค่าเริ่ม $AUTO_SEND_DEFAULT · กด \"หยุดนับ\" ในหน้ายืนยันได้ทุกครั้ง", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.r_settings_auto_hint, AUTO_SEND_MIN, AUTO_SEND_MAX, AUTO_SEND_DEFAULT), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
-        SectionTitle("การแสดงผล")
+        SectionTitle(stringResource(R.string.r_settings_display_section))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppThemeId.entries.forEach { id ->
@@ -120,83 +130,88 @@ fun SettingsScreen(nav: NavController, mode: String) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             swatch(id).forEach { col -> Box(Modifier.size(22.dp).background(col, CircleShape).padding(1.dp)) }
                         }
-                        Text(id.labelTh, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                        if (sel) Text("ใช้อยู่", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(id.labelRes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                        if (sel) Text(stringResource(R.string.r_settings_theme_in_use), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
         }
 
-        SectionTitle("ความเป็นส่วนตัวและ AI")
+        SectionTitle(stringResource(R.string.r_settings_privacy_section))
         val ai = when (ConsentGate.aiLevel(consent)) {
-            AiLevel.LOCAL -> "AI ในเครื่องเท่านั้น (ไม่ส่งข้อความออกนอกเครื่อง)"
-            AiLevel.CLOUD_SCRUBBED -> "AI คลาวด์ หลังลบข้อมูลส่วนตัว"
-            AiLevel.CLOUD_FULL -> "AI คลาวด์ ข้อความเต็ม"
+            AiLevel.LOCAL -> stringResource(R.string.r_settings_ai_local)
+            AiLevel.CLOUD_SCRUBBED -> stringResource(R.string.r_settings_ai_scrubbed)
+            AiLevel.CLOUD_FULL -> stringResource(R.string.r_settings_ai_full)
         }
-        val archive = if (ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D)) "เก็บบันทึกปิดผนึก 90 วัน: เปิด" else "เก็บบันทึกปิดผนึก 90 วัน: ปิด (ลบเมื่อเคสจบ · เคสที่ยังรอความช่วยเหลือจะอยู่ต่อจนจบ)"
-        ExpandableCard("ระดับ AI ปัจจุบัน", ai, initiallyOpen = true) {
+        val archive = stringResource(if (ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D)) R.string.r_settings_archive_on else R.string.r_settings_archive_off)
+        ExpandableCard(stringResource(R.string.r_settings_ai_level), ai, initiallyOpen = true) {
             Text(archive, style = MaterialTheme.typography.bodyMedium)
-            BigButton("ดู/แก้ความยินยอมของฉัน") { nav.navigate(Routes.MY_CONSENT) }
+            BigButton(stringResource(R.string.r_settings_my_consent)) { nav.navigate(Routes.MY_CONSENT) }
         }
 
-        SectionTitle("การเชื่อมต่อ")
-        ExpandableCard("การเชื่อมต่อข้อมูล", c.backendMode.labelTh) {
+        SectionTitle(stringResource(R.string.r_settings_conn_section))
+        ExpandableCard(stringResource(R.string.r_settings_conn_title), stringResource(if (c.backendMode == BackendMode.DEMO) R.string.r_backend_demo else R.string.r_backend_firebase)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("ใช้ Firebase", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.r_settings_use_firebase), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(checked = useFirebase && c.firebaseAvailable, enabled = c.firebaseAvailable,
                     onCheckedChange = { v -> scope.launch { c.settings.setUseFirebase(v) } })
             }
-            Text(if (c.firebaseAvailable) "การเปลี่ยนนี้มีผลเมื่อเปิดแอปใหม่" else "ยังไม่ได้ตั้งค่า Firebase (ใช้โหมดเดโมในเครื่อง)",
+            Text(stringResource(if (c.firebaseAvailable) R.string.r_settings_firebase_restart else R.string.r_settings_firebase_missing),
                 style = MaterialTheme.typography.bodyMedium)
         }
 
-        SectionTitle("อัปเดตแอป")
+        SectionTitle(stringResource(R.string.r_settings_update_section))
         ExpandableCard(
-            "เวอร์ชันปัจจุบัน ${c.versionName}",
-            "ล่าสุด: ${cfg?.latestVersionName ?: "ยังไม่ทราบ"}" + if (info.state != UpdateState.UP_TO_DATE) "  ·  ใหม่" else "",
+            stringResource(R.string.r_settings_version_current, c.versionName),
+            stringResource(R.string.r_settings_latest, cfg?.latestVersionName ?: stringResource(R.string.r_settings_latest_unknown)) + if (info.state != UpdateState.UP_TO_DATE) stringResource(R.string.r_settings_new_suffix) else "",
             initiallyOpen = true,
         ) {
-            Text("สถานะ: " + if (info.checkedAt == 0L && !checked) "ยังไม่ได้ตรวจในรอบนี้" else if (info.error) "ตรวจไม่ได้ (ไม่มีเน็ตหรือเซิร์ฟเวอร์ไม่ตอบ)" else stateLabel(info.state),
+            Text(stringResource(R.string.r_settings_status, if (info.checkedAt == 0L && !checked) stringResource(R.string.r_settings_status_unchecked) else if (info.error) stringResource(R.string.r_settings_status_error) else stateLabel(info.state)),
                 style = MaterialTheme.typography.bodyLarge)
-            BigButton(if (checking) "กำลังตรวจ..." else "ตรวจหาอัปเดต", enabled = !checking) {
+            BigButton(stringResource(if (checking) R.string.r_settings_checking else R.string.r_settings_check_update), enabled = !checking) {
                 scope.launch { checking = true; runCatching { c.updates.check() }; checking = false; checked = true }
             }
-            if (info.state == UpdateState.FORCE) BigButton("ไปหน้าบังคับอัปเดต", ModeColors.User) { nav.goClear(Routes.FORCE_UPDATE) }
+            if (info.state == UpdateState.FORCE) BigButton(stringResource(R.string.r_settings_go_force), ModeColors.User) { nav.goClear(Routes.FORCE_UPDATE) }
             if (cfg != null && cfg.changelog.isNotBlank()) {
-                Text("มีอะไรใหม่", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.r_settings_whats_new), style = MaterialTheme.typography.titleMedium)
                 Text(cfg.changelog, style = MaterialTheme.typography.bodyMedium)
             }
             if (cfg != null && cfg.downloadUrl.startsWith("https://") && info.state != UpdateState.UP_TO_DATE)
-                BigButton("ดาวน์โหลด", ModeColors.Rescuer) { openUrl(ctx, cfg.downloadUrl) }
+                BigButton(stringResource(R.string.r_settings_download), ModeColors.Rescuer) { openUrl(ctx, cfg.downloadUrl) }
         }
         if (c.backendMode == BackendMode.DEMO) {
-            ExpandableCard("จำลองค่าจาก server (เดโม)", "ทดสอบการอัปเดตโดยไม่ต้องมีเซิร์ฟเวอร์จริง") {
+            ExpandableCard(stringResource(R.string.r_settings_sim_title), stringResource(R.string.r_settings_sim_sub)) {
                 val v = c.versionCode
+                val clLatest = stringResource(R.string.r_settings_sim_cl_latest)
+                val clNew = stringResource(R.string.r_settings_sim_cl_new)
+                val critMsg = stringResource(R.string.r_settings_sim_critical_msg)
+                val clCritical = stringResource(R.string.r_settings_sim_cl_critical)
+                val clForce = stringResource(R.string.r_settings_sim_cl_force)
                 val nameNext = "${c.versionName}+1"
                 fun preset(cfgNew: AppConfig) { scope.launch { c.demoBackend.appConfig = cfgNew; runCatching { c.updates.check() }; checked = true } }
-                OutlinedButton({ preset(AppConfig(c.versionName, v, 1, changelog = "เป็นเวอร์ชันล่าสุดแล้ว")) },
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("ล่าสุด") }
-                OutlinedButton({ preset(AppConfig(nameNext, v + 1, 1, changelog = "ปรับปรุงความเร็วและแก้บั๊กเล็กน้อย", downloadUrl = "https://example.com/floodrescue.apk")) },
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("มีใหม่") }
-                OutlinedButton({ preset(AppConfig(nameNext, v + 1, 1, criticalVersionCode = v + 1, criticalMessage = "แก้ไขช่องโหว่ความปลอดภัย ควรอัปเดตทันที",
-                    changelog = "แพตช์ความปลอดภัยสำคัญ", downloadUrl = "https://example.com/floodrescue.apk")) },
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("แพตช์สำคัญ") }
-                OutlinedButton({ preset(AppConfig(nameNext, v + 1, v + 1, changelog = "เวอร์ชันเก่าหยุดสนับสนุนแล้ว", downloadUrl = "https://example.org/floodrescue.apk")) },
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("บังคับอัปเดต") }
-                Text("บังคับอัปเดตจะมีผลเต็มรูปแบบเมื่อเปิดแอปใหม่ หรือกดปุ่มไปหน้าบังคับอัปเดตด้านบน · ปุ่ม \"ล่าสุด\" ใช้คืนค่า",
+                OutlinedButton({ preset(AppConfig(c.versionName, v, 1, changelog = clLatest)) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.r_settings_sim_latest)) }
+                OutlinedButton({ preset(AppConfig(nameNext, v + 1, 1, changelog = clNew, downloadUrl = "https://example.com/floodrescue.apk")) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.r_settings_sim_new)) }
+                OutlinedButton({ preset(AppConfig(nameNext, v + 1, 1, criticalVersionCode = v + 1, criticalMessage = critMsg,
+                    changelog = clCritical, downloadUrl = "https://example.com/floodrescue.apk")) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.r_settings_sim_critical)) }
+                OutlinedButton({ preset(AppConfig(nameNext, v + 1, v + 1, changelog = clForce, downloadUrl = "https://example.org/floodrescue.apk")) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.r_settings_sim_force)) }
+                Text(stringResource(R.string.r_settings_sim_hint),
                     style = MaterialTheme.typography.bodyMedium)
             }
         }
 
-        SectionTitle("Other")
+        SectionTitle(stringResource(R.string.r_settings_other))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ActionRow("แนะนำการปรับปรุงแอป", "เปิด") { nav.navigate(Routes.feedback(mode)) }
-                ActionRow("About FloodRescueAI", "เปิด") { nav.navigate(Routes.ABOUT) }
-                ActionRow("Privacy Policy", "เปิด") { nav.navigate(Routes.doc("privacy")) }
-                ActionRow("Terms of Use", "เปิด") { nav.navigate(Routes.doc("terms")) }
-                ActionRow("Open-source licenses", "เปิด") { nav.navigate(Routes.doc("licenses")) }
-                Text("FloodRescue AI ${c.versionName}", style = MaterialTheme.typography.bodyMedium,
+                ActionRow(stringResource(R.string.r_settings_feedback), stringResource(R.string.r_common_open)) { nav.navigate(Routes.feedback(mode)) }
+                ActionRow(stringResource(R.string.r_settings_about), stringResource(R.string.r_common_open)) { nav.navigate(Routes.ABOUT) }
+                ActionRow(stringResource(R.string.r_settings_privacy_policy), stringResource(R.string.r_common_open)) { nav.navigate(Routes.doc("privacy")) }
+                ActionRow(stringResource(R.string.r_settings_terms_of_use), stringResource(R.string.r_common_open)) { nav.navigate(Routes.doc("terms")) }
+                ActionRow(stringResource(R.string.r_settings_licenses), stringResource(R.string.r_common_open)) { nav.navigate(Routes.doc("licenses")) }
+                Text(stringResource(R.string.r_settings_version_line, c.versionName), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = .7f), modifier = Modifier.padding(vertical = 8.dp))
             }
         }

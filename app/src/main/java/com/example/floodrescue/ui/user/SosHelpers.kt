@@ -1,5 +1,7 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Lang
+import com.example.floodrescue.R
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -79,11 +81,11 @@ fun sendFamilySms(ctx: Context, contacts: List<FamilyContact>, senderLabel: Stri
     if (!hasPermission(ctx, Manifest.permission.SEND_SMS)) return -1
     val sms = ctx.getSystemService(SmsManager::class.java) ?: return -1
     val time = SimpleDateFormat("HH:mm", Locale.US).format(Date())
-    val where = if (lat != null && lng != null) "https://maps.google.com/?q=%.5f,%.5f".format(Locale.US, lat, lng) else "ไม่มีพิกัด GPS"
-    var text = "[FloodRescue] $senderLabel ขอความช่วยเหลือ ระดับ: ${priority.labelTh} $where $time"
+    val where = if (lat != null && lng != null) "https://maps.google.com/?q=%.5f,%.5f".format(Locale.US, lat, lng) else ctx.getString(R.string.u_sms_no_gps)
+    var text = ctx.getString(R.string.u_sms_body, senderLabel, Lang.prio(ctx, priority), where, time)
     var parts = sms.divideMessage(text)
     if (parts.size > 2) { // ย่อให้ไม่เกิน 2 ข้อความ
-        text = "[FloodRescue] $senderLabel ขอความช่วยเหลือ $where $time"
+        text = ctx.getString(R.string.u_sms_body_short, senderLabel, where, time)
         parts = sms.divideMessage(text)
     }
     var sent = 0

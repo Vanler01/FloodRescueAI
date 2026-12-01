@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Lang
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import androidx.compose.foundation.layout.heightIn
 
 import com.example.floodrescue.data.CaseStatus
@@ -74,7 +77,7 @@ internal fun familyQrBitmap(text: String, size: Int = 640): Bitmap? = runCatchin
 }.getOrNull()
 
 /**
- * QR ครอบครัว 2 แบบ: ลิงก์เว็บ "https://<project>.web.app/#pair=<keyId>.<pub แบบ base64url>"
+ * QR ครอบครัว 2 แบบ: ลิงก์เว็บ https://<project>.web.app/#pair=<keyId>.<pub แบบ base64url>
  * (กล้อง iPhone/iPad สแกนแล้วเปิดเว็บแอปได้เลย) หรือแบบเก่า "keyId|pub" · ผิดรูปแบบ = null
  */
 internal fun parseFamilyQr(raw: String?): Pair<String, String>? {
@@ -125,39 +128,39 @@ fun FamilyScreen(nav: NavController) {
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { res ->
         val text = res.contents ?: return@rememberLauncherForActivityResult   // ผู้ใช้ยกเลิก
         val kp = parseFamilyQr(text)
-        if (kp == null) error = "QR นี้ไม่ใช่รหัสจับคู่ของ FloodRescue ลองสแกนจากหน้านี้ในเครื่องของคนในครอบครัว"
-        else if (!CryptoBox.isValidKey(RecipientKey(kp.first, kp.second))) error = "QR นี้ไม่ใช่ QR ครอบครัวของ FloodRescue"
+        if (kp == null) error = ctx.getString(R.string.u_family_qr_bad)
+        else if (!CryptoBox.isValidKey(RecipientKey(kp.first, kp.second))) error = ctx.getString(R.string.u_family_qr_bad2)
         else { error = null; pending = kp; label = "" }
     }
     fun startScan() {
         scanLauncher.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-            .setPrompt("เล็งกล้องไปที่ QR ของคนในครอบครัว").setBeepEnabled(false).setOrientationLocked(true))
+            .setPrompt(ctx.getString(R.string.u_family_scan_prompt)).setBeepEnabled(false).setOrientationLocked(true))
     }
     val camPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) startScan() else error = "ต้องอนุญาตกล้องเพื่อสแกน QR"
+        if (ok) startScan() else error = ctx.getString(R.string.u_family_cam_denied)
     }
     val smsPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        smsError = if (ok) null else "ไม่ได้อนุญาตส่ง SMS — ตอนกด SOS แอปจะไม่ส่ง SMS ให้เบอร์เหล่านี้"
+        smsError = if (ok) null else ctx.getString(R.string.u_family_sms_denied)
     }
 
     val paired = contacts.filter { it.keyId != null && it.pub != null }
     val sms = contacts.filter { it.smsNumber != null }
 
-    AppScreen("ครอบครัว & ผู้ติดต่อฉุกเฉิน", onBack = { nav.popBackStack() }, headerColor = ModeColors.User,
-        subtitle = "ให้คนที่คุณไว้ใจรู้เมื่อคุณขอความช่วยเหลือ") {
+    AppScreen(stringResource(R.string.u_family_title), onBack = { nav.popBackStack() }, headerColor = ModeColors.User,
+        subtitle = stringResource(R.string.u_family_subtitle)) {
 
-        ExpandableCard("SMS ถึงครอบครัว (ใช้ได้แม้ไม่มีเน็ต · ไม่เข้ารหัส)", if (sms.isEmpty()) "ยังไม่มีเบอร์" else "${sms.size} เบอร์") {
+        ExpandableCard(stringResource(R.string.u_family_sms_card), if (sms.isEmpty()) stringResource(R.string.u_family_sms_none) else stringResource(R.string.u_family_sms_count, sms.size)) {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)), shape = RoundedCornerShape(12.dp)) {
-                Text("SMS ไม่เข้ารหัส ค่ายมือถือเห็นข้อความ", Modifier.padding(12.dp), color = Color(0xFFB45309), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.u_family_sms_warn), Modifier.padding(12.dp), color = Color(0xFFB45309), style = MaterialTheme.typography.titleSmall)
             }
-            OutlinedTextField(smsLabel, { smsLabel = it.take(40) }, label = { Text("ชื่อ เช่น แม่") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(smsNumber, { smsNumber = it.take(15) }, label = { Text("เบอร์โทร") }, singleLine = true,
+            OutlinedTextField(smsLabel, { smsLabel = it.take(40) }, label = { Text(stringResource(R.string.u_family_sms_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(smsNumber, { smsNumber = it.take(15) }, label = { Text(stringResource(R.string.u_family_phone)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
             smsError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            BigButton("เพิ่มเบอร์ SMS", ModeColors.User) {
+            BigButton(stringResource(R.string.u_family_sms_add), ModeColors.User) {
                 val n = smsNumber.trim()
-                if (smsLabel.isBlank()) smsError = "กรุณาใส่ชื่อ"
-                else if (!validSmsNumber(n)) smsError = "เบอร์ไม่ถูกต้อง (ตัวเลข + หรือ - ยาว 9–15 ตัว)"
+                if (smsLabel.isBlank()) smsError = ctx.getString(R.string.u_family_name_required)
+                else if (!validSmsNumber(n)) smsError = ctx.getString(R.string.u_family_sms_invalid)
                 else {
                     smsError = null
                     saveList(contacts + FamilyContact(smsLabel.trim(), smsNumber = n))
@@ -169,25 +172,24 @@ fun FamilyScreen(nav: NavController) {
             sms.forEach { ct -> ContactRow(ct.label, ct.smsNumber ?: "", onDelete = { saveList(contacts - ct) }) }
         }
 
-        ExpandableCard("เชื่อมกับญาติในแอป (ปกปิดข้อความ · ต้องมีเน็ต)", if (paired.isEmpty()) "ยังไม่ได้จับคู่" else "จับคู่แล้ว ${paired.size} คน", initiallyOpen = true) {
-            Text("จับคู่ต้องทำต่อหน้ากัน: ให้อีกฝ่ายสแกน QR ของคุณ และคุณสแกน QR ของเขา " +
-                "เพื่อกันคนแอบอ้างเป็นญาติ เมื่อคุณกด SOS ข้อความจะถูกเข้ารหัสให้เฉพาะคนที่จับคู่ไว้", style = MaterialTheme.typography.bodyMedium)
-            if (qr != null) Image(qr.asImageBitmap(), contentDescription = "QR ของฉัน สำหรับให้ครอบครัวสแกน",
+        ExpandableCard(stringResource(R.string.u_family_pair_card), if (paired.isEmpty()) stringResource(R.string.u_family_pair_none) else stringResource(R.string.u_family_pair_count, paired.size), initiallyOpen = true) {
+            Text(stringResource(R.string.u_family_pair_help), style = MaterialTheme.typography.bodyMedium)
+            if (qr != null) Image(qr.asImageBitmap(), contentDescription = stringResource(R.string.u_family_qr_desc),
                 modifier = Modifier.size(240.dp).background(Color.White).padding(6.dp).align(androidx.compose.ui.Alignment.CenterHorizontally))
-            else Text("สร้าง QR ไม่สำเร็จ", color = MaterialTheme.colorScheme.error)
-            Text("QR ของฉัน (ให้ครอบครัวสแกนจากหน้าจอนี้)", style = MaterialTheme.typography.bodySmall)
-            BigButton("สแกน QR ของคนในครอบครัว", ModeColors.User) {
+            else Text(stringResource(R.string.u_family_qr_fail), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.u_family_qr_caption), style = MaterialTheme.typography.bodySmall)
+            BigButton(stringResource(R.string.u_family_scan_btn), ModeColors.User) {
                 if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startScan()
                 else camPerm.launch(Manifest.permission.CAMERA)
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             paired.forEach { ct ->
-                ContactRow(ct.label, "เข้ารหัส", onDelete = { saveList(contacts - ct) })
+                ContactRow(ct.label, stringResource(R.string.u_family_encrypted), onDelete = { saveList(contacts - ct) })
             }
         }
 
-        ExpandableCard("แจ้งเตือนที่ได้รับ", if (alerts.isEmpty()) "ยังไม่มี" else "${alerts.size} รายการ", initiallyOpen = alerts.isNotEmpty()) {
-            if (alerts.isEmpty()) Text("เมื่อคนที่จับคู่กับคุณกด SOS จะแสดงที่นี่", style = MaterialTheme.typography.bodyMedium)
+        ExpandableCard(stringResource(R.string.u_family_alerts_card), if (alerts.isEmpty()) stringResource(R.string.u_family_alerts_none) else stringResource(R.string.u_family_alerts_count, alerts.size), initiallyOpen = alerts.isNotEmpty()) {
+            if (alerts.isEmpty()) Text(stringResource(R.string.u_family_alerts_hint), style = MaterialTheme.typography.bodyMedium)
             alerts.forEach { a -> AlertCard(a, onAck = { scope.launch { c.family.ack(a.envelope.id) } }) }
         }
     }
@@ -195,15 +197,15 @@ fun FamilyScreen(nav: NavController) {
     pending?.let { kp ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("จับคู่กับใคร?") },
-            text = { OutlinedTextField(label, { label = it.take(40) }, label = { Text("ชื่อ เช่น พ่อ, พี่สาว") }, singleLine = true) },
+            title = { Text(stringResource(R.string.u_family_pair_who)) },
+            text = { OutlinedTextField(label, { label = it.take(40) }, label = { Text(stringResource(R.string.u_family_pair_name)) }, singleLine = true) },
             confirmButton = {
                 TextButton(enabled = label.isNotBlank(), onClick = {
                     saveList(contacts.filterNot { it.keyId == kp.first } + FamilyContact(label.trim(), kp.first, kp.second))
                     pending = null
-                }) { Text("บันทึก") }
+                }) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton({ pending = null }) { Text("ยกเลิก") } },
+            dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -215,7 +217,7 @@ private fun ContactRow(name: String, detail: String, onDelete: () -> Unit) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
-        IconButton(onDelete) { Icon(Icons.Filled.Delete, contentDescription = "ลบ $name") }
+        IconButton(onDelete) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.u_family_delete_desc, name)) }
     }
 }
 
@@ -226,18 +228,18 @@ private fun AlertCard(a: FamilyAlert, onAck: () -> Unit) {
     val col = Color(p.priority.colorHex)
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = col.copy(alpha = .10f))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(p.priority.labelTh, color = col, style = MaterialTheme.typography.titleMedium)
+            Text(Lang.prio(ctx, p.priority), color = col, style = MaterialTheme.typography.titleMedium)
             Text(fmtTime(p.createdAt), style = MaterialTheme.typography.bodyMedium)
             if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodyMedium)
-            if (p.hasGps) TextButton({ openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}") }) { Text("เปิดแผนที่") }
-            else Text("ไม่มีพิกัด GPS", style = MaterialTheme.typography.bodySmall)
-            if (a.statuses.isEmpty()) Text("สถานะ: รอผู้ช่วยเหลือ", style = MaterialTheme.typography.bodyMedium)
-            a.statuses.sortedBy { it.at }.forEach { Text("${fmtTime(it.at)} · ${it.status.labelTh}", style = MaterialTheme.typography.bodyMedium) }
-            // v0.3.0 ข้อ a: ญาติปิดเคสแล้ว → เห็นสถานะสุดท้าย + ป้าย "จบแล้ว" · กดรับทราบ = ซ่อนในเครื่องนี้
+            if (p.hasGps) TextButton({ openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}") }) { Text(stringResource(R.string.u_family_open_map)) }
+            else Text(stringResource(R.string.u_family_no_gps), style = MaterialTheme.typography.bodySmall)
+            if (a.statuses.isEmpty()) Text(stringResource(R.string.u_family_status_waiting), style = MaterialTheme.typography.bodyMedium)
+            a.statuses.sortedBy { it.at }.forEach { Text("${fmtTime(it.at)} · ${Lang.status(ctx, it.status)}", style = MaterialTheme.typography.bodyMedium) }
+            // v0.3.0 ข้อ a: ญาติปิดเคสแล้ว → เห็นสถานะสุดท้าย + ป้าย จบแล้ว · กดรับทราบ = ซ่อนในเครื่องนี้
             val last = a.statuses.maxByOrNull { it.at }?.status
             if (last == CaseStatus.RESCUED || last == CaseStatus.CANCELLED) {
-                Text("✅ จบแล้ว", color = Color(0xFF2E7D32), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                TextButton(onAck, Modifier.heightIn(min = 48.dp)) { Text("รับทราบ (ซ่อน)") }
+                Text(stringResource(R.string.u_family_done_badge), color = Color(0xFF2E7D32), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                TextButton(onAck, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.u_family_ack)) }
             }
         }
     }

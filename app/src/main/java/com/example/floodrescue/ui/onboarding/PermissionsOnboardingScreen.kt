@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.onboarding
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -59,15 +62,15 @@ import com.example.floodrescue.ui.theme.ModeColors
 private const val SHOWN_KEY = "permsOnboarded"
 
 /** รายการสิทธิ์ที่แสดงในหน้านี้ (POST_NOTIFICATIONS เฉพาะ Android 13+) */
-internal data class OnbPerm(val key: String, val icon: ImageVector, val title: String, val use: String, val perms: List<String>)
+internal data class OnbPerm(val key: String, val icon: ImageVector, val title: Int, val use: Int, val perms: List<String>)
 
 internal fun onboardingPerms(sdk: Int): List<OnbPerm> = buildList {
-    add(OnbPerm("location", Icons.Filled.LocationOn, "ตำแหน่ง", "ใช้เฉพาะตอนกด SOS หรือตอนผู้ช่วยเหลือออนไลน์",
+    add(OnbPerm("location", Icons.Filled.LocationOn, R.string.r_onbperm_location, R.string.r_onbperm_location_use,
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)))
-    add(OnbPerm("mic", Icons.Filled.Mic, "ไมโครโฟน", "พูดแทนพิมพ์ ถอดเสียงในเครื่อง ไม่ส่งเสียงขึ้นคลาวด์", listOf(Manifest.permission.RECORD_AUDIO)))
-    add(OnbPerm("camera", Icons.Filled.CameraAlt, "กล้อง", "สแกน QR เชื่อมกับครอบครัว", listOf(Manifest.permission.CAMERA)))
-    add(OnbPerm("sms", Icons.Filled.Sms, "SMS", "แจ้งครอบครัวตอนไม่มีเน็ต (ไม่บังคับ)", listOf(Manifest.permission.SEND_SMS)))
-    if (sdk >= 33) add(OnbPerm("notify", Icons.Filled.Notifications, "แจ้งเตือน", "เตือนเมื่อมีอัปเดตสำคัญ", listOf(Manifest.permission.POST_NOTIFICATIONS)))
+    add(OnbPerm("mic", Icons.Filled.Mic, R.string.r_onbperm_mic, R.string.r_onbperm_mic_use, listOf(Manifest.permission.RECORD_AUDIO)))
+    add(OnbPerm("camera", Icons.Filled.CameraAlt, R.string.r_onbperm_camera, R.string.r_onbperm_camera_use, listOf(Manifest.permission.CAMERA)))
+    add(OnbPerm("sms", Icons.Filled.Sms, R.string.r_onbperm_sms, R.string.r_onbperm_sms_use, listOf(Manifest.permission.SEND_SMS)))
+    if (sdk >= 33) add(OnbPerm("notify", Icons.Filled.Notifications, R.string.r_onbperm_notify, R.string.r_onbperm_notify_use, listOf(Manifest.permission.POST_NOTIFICATIONS)))
 }
 
 private fun Context.findActivity(): Activity? = when (this) {
@@ -98,7 +101,8 @@ fun PermissionsOnboardingScreen(nav: NavController) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     if (!checked) return
 
-    AppScreen("สิทธิ์การใช้งาน", onBack = null, subtitle = "เลือกอนุญาตได้ทีละอย่าง ข้ามได้ทั้งหมด", headerColor = ModeColors.Rescuer) {
+    AppScreen(stringResource(R.string.r_onbperm_title), onBack = null, subtitle = stringResource(R.string.r_onbperm_subtitle), headerColor = ModeColors.Rescuer) {
+        LangButton(nav)
         onboardingPerms(Build.VERSION.SDK_INT).forEach { p ->
             @Suppress("UNUSED_EXPRESSION") tick
             val granted = p.perms.any { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
@@ -106,35 +110,35 @@ fun PermissionsOnboardingScreen(nav: NavController) {
             val blocked = !granted && askedPrefs.getBoolean(p.key, false) && act != null &&
                 p.perms.none { act.shouldShowRequestPermissionRationale(it) }
             val (label, color) = when {
-                granted -> "อนุญาตแล้ว" to ModeColors.Ok
-                blocked -> "ถูกปฏิเสธ" to ModeColors.User
-                else -> "ยังไม่อนุญาต" to Color(0xFF8A6D00)
+                granted -> stringResource(R.string.r_perm_granted) to ModeColors.Ok
+                blocked -> stringResource(R.string.r_perm_denied) to ModeColors.User
+                else -> stringResource(R.string.r_perm_not_granted) to Color(0xFF8A6D00)
             }
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(p.icon, contentDescription = null, tint = ModeColors.Rescuer)
                     Column(Modifier.weight(1f)) {
-                        Text(p.title, style = MaterialTheme.typography.titleMedium)
-                        Text(p.use, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .75f))
+                        Text(stringResource(p.title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(p.use), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .75f))
                         Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(top = 4.dp).background(color, RoundedCornerShape(99.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
                     }
                     when {
                         granted -> {}
-                        blocked -> FilledTonalButton({ openAppPermissionSettings(ctx) }, Modifier.heightIn(min = 48.dp)) { Text("ไปตั้งค่า") }
+                        blocked -> FilledTonalButton({ openAppPermissionSettings(ctx) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.r_common_go_settings)) }
                         else -> FilledTonalButton({
                             askedPrefs.edit().putBoolean(p.key, true).apply()
                             launcher.launch(p.perms.toTypedArray())
-                        }, Modifier.heightIn(min = 48.dp)) { Text("อนุญาต") }
+                        }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.r_common_allow)) }
                     }
                 }
             }
         }
-        BigButton("ไปต่อ", color = ModeColors.Ok) {
+        BigButton(stringResource(R.string.r_onbperm_next), color = ModeColors.Ok) {
             c.appScope.launch { runCatching { c.secure.put(SHOWN_KEY, "1") } }
             nav.goClear(Routes.MODE)
         }
-        Text("เปลี่ยนภายหลังได้ที่ ตั้งค่า → สิทธิ์", style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(R.string.r_onbperm_later), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
     }
 }

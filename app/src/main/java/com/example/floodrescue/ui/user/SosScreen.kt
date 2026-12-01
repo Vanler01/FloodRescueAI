@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.thaiCtx
+import com.example.floodrescue.ui.common.Lang
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,13 +89,6 @@ import kotlinx.coroutines.launch
 /** ผลที่เตรียมไว้ก่อนส่ง (ไม่เก็บลงดิสก์) */
 private class Prepared(val draft: IncidentDraft, val triage: TriageResult, val share: Map<String, String>, val lat: Double?, val lng: Double?)
 
-private val SHARE_LABELS = mapOf(
-    "name" to "ชื่อ", "phone" to "เบอร์โทร", "address" to "ที่อยู่", "landmark" to "จุดสังเกต",
-    "diseases" to "โรคประจำตัว", "bloodType" to "กรุ๊ปเลือด", "medications" to "ยาที่ใช้",
-)
-
-private fun n(v: Int?) = v?.toString() ?: "ไม่ทราบ"
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SosScreen(nav: NavController) {
@@ -106,7 +103,7 @@ fun SosScreen(nav: NavController) {
     var sBed by rememberSaveable { mutableStateOf(false) }
     var sChild by rememberSaveable { mutableStateOf(false) }
     var sDisease by rememberSaveable { mutableStateOf(false) }
-    var sNone by rememberSaveable { mutableStateOf(false) }   // v3: "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย"
+    var sNone by rememberSaveable { mutableStateOf(false) }   // v3: ปุ่มลัด ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย
     var hazards by rememberSaveable { mutableStateOf(listOf<String>()) }   // id จาก HAZARDS
     var prepared by remember { mutableStateOf<Prepared?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -163,7 +160,7 @@ fun SosScreen(nav: NavController) {
         if (sElder && (d.elders ?: 0) < 1) d = d.copy(elders = 1)
         if (sBed && (d.bedridden ?: 0) < 1) d = d.copy(bedridden = 1)
         if (sChild && (d.children ?: 0) < 1) d = d.copy(children = 1)
-        if (sDisease && d.diseases.isEmpty()) d = d.copy(diseases = listOf("โรคประจำตัว"))
+        if (sDisease && d.diseases.isEmpty()) d = d.copy(diseases = listOf(Lang.tr(thaiCtx(ctx), "chip.disease")))   // ข้อมูลที่ผู้ช่วยเหลืออ่าน = ไทยเสมอ
         if (hazards.isNotEmpty()) d = d.copy(hazards = (d.hazards + hazards).distinct())
         // เติมจากข้อมูลของฉัน เฉพาะช่องที่ยังไม่ทราบ
         d = d.copy(
@@ -188,11 +185,11 @@ fun SosScreen(nav: NavController) {
             val fam = contacts.mapNotNull { if (it.keyId != null && it.pub != null) RecipientKey(it.keyId, it.pub) else null }
             SosSession.smsNote = null; SosSession.cancelNote = null
             c.incidents.send(p.draft, p.triage, lat, lng, null, p.share, text.trim(), ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D), fam)
-            val senderLabel = p.share["name"] ?: "คนในครอบครัวของคุณ"
+            val senderLabel = p.share["name"] ?: ctx.getString(R.string.u_sos_default_sender)
             val sent = sendFamilySms(ctx, contacts, senderLabel, p.triage.priority, lat, lng)
             SosSession.smsNote = when {
-                sent > 0 -> "ส่ง SMS ถึงครอบครัว $sent เบอร์แล้ว"
-                sent < 0 -> "ยังไม่ได้ส่ง SMS — ไปที่เมนูครอบครัวเพื่ออนุญาต"
+                sent > 0 -> ctx.getString(R.string.u_sos_sms_sent, sent)
+                sent < 0 -> ctx.getString(R.string.u_sos_sms_not_sent)
                 else -> null
             }
             nav.navigate(Routes.CASE_STATUS) { popUpTo(Routes.SOS) { inclusive = true } }
@@ -209,16 +206,16 @@ fun SosScreen(nav: NavController) {
 
     fun sendFromGuidance(contacts: List<com.example.floodrescue.data.store.FamilyContact>) {
         val p = prepared
-        val sent = sendFamilySms(ctx, contacts, p?.share?.get("name") ?: "คนในครอบครัวของคุณ", p?.triage?.priority ?: TriagePriority.HIGH, null, null)
+        val sent = sendFamilySms(ctx, contacts, p?.share?.get("name") ?: ctx.getString(R.string.u_sos_default_sender), p?.triage?.priority ?: TriagePriority.HIGH, null, null)
         val note = when {
-            sent > 0 -> "ส่ง SMS ถึงครอบครัว $sent เบอร์แล้ว (ไม่มีพิกัด)"
-            else -> "ยังไม่ได้ส่ง SMS — ไปที่เมนูครอบครัวเพื่ออนุญาต"
+            sent > 0 -> ctx.getString(R.string.u_sos_sms_sent_nogps, sent)
+            else -> ctx.getString(R.string.u_sos_sms_not_sent)
         }
         SosSession.smsNote = note
         smsGuidanceNote = note
     }
 
-    // ขั้นที่ 2 = หน้ายืนยันแบบแอปธนาคาร + ส่งเองหลังนับถอยหลัง (ตั้งค่า 3–30 วิ ค่าเริ่ม 10) · กด "หยุดนับ" เพื่ออ่านให้ละเอียด
+    // ขั้นที่ 2 = หน้ายืนยันแบบแอปธนาคาร + ส่งเองหลังนับถอยหลัง (ตั้งค่า 3–30 วิ ค่าเริ่ม 10) · กดหยุดนับเพื่ออ่านให้ละเอียด
     var left by remember { mutableStateOf<Int?>(null) }
     var paused by remember { mutableStateOf(false) }
 
@@ -234,7 +231,7 @@ fun SosScreen(nav: NavController) {
         }
     }
 
-    // กลับมาจากหน้า "ข้อมูลของฉัน" (หรือหน้าถูกสร้างใหม่) ที่ขั้น 2: prepared ไม่ได้ถูกเก็บข้ามหน้า → เตรียมใหม่
+    // กลับมาจากหน้าข้อมูลของฉัน (หรือหน้าถูกสร้างใหม่) ที่ขั้น 2: prepared ไม่ได้ถูกเก็บข้ามหน้า → เตรียมใหม่
     // (เดิมหมุนค้างตลอด · ได้ข้อมูลผู้ส่งล่าสุดที่เพิ่งกรอกด้วย)
     LaunchedEffect(step, prepared) { if (step == 2 && prepared == null && !busy) goConfirm() }
 
@@ -261,16 +258,16 @@ fun SosScreen(nav: NavController) {
         }
     }
 
-    AppScreen("ขอความช่วยเหลือ", onBack = {
+    AppScreen(stringResource(R.string.u_sos_title), onBack = {
         if (step == 2) { step = 1 } else nav.popBackStack()
-    }, subtitle = "ขั้นที่ $step จาก 3", headerColor = red) {
+    }, subtitle = stringResource(R.string.u_sos_step_of, step), headerColor = red) {
         StepDots(step)
         when (step) {
             1, 2 -> {   // ขั้น 2 = ป๊อปอัปตรวจข้อมูลทับหน้าขั้น 1 (ไม่ต้องเปิดหน้าใหม่ยาว ๆ · ปุ่มอยู่ล่างป๊อปอัปเสมอ)
-                Text("เกิดอะไรขึ้น?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.u_sos_what), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     text, { text = it.take(500) }, Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                    placeholder = { Text("พิมพ์หรือกดไมค์ เช่น ยายติดเตียง น้ำถึงเอว") },
+                    placeholder = { Text(stringResource(R.string.u_sos_placeholder)) },
                     textStyle = MaterialTheme.typography.bodyLarge,
                 )
                 if (micSupported) {
@@ -280,39 +277,39 @@ fun SosScreen(nav: NavController) {
                             else if (hasPermission(ctx, Manifest.permission.RECORD_AUDIO)) { baseText = text; mic.start() }
                             else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }, Modifier.size(64.dp).background(if (listening) red else MaterialTheme.colorScheme.primary, CircleShape)) {
-                            Icon(if (listening) Icons.Filled.MicOff else Icons.Filled.Mic, contentDescription = if (listening) "หยุดฟัง" else "พูด", tint = Color.White)
+                            Icon(if (listening) Icons.Filled.MicOff else Icons.Filled.Mic, contentDescription = if (listening) stringResource(R.string.u_sos_mic_stop) else stringResource(R.string.u_sos_mic_talk), tint = Color.White)
                         }
                         Text(
-                            if (listening) "กำลังฟัง... แตะอีกครั้งเพื่อหยุด" else if (micDenied) "ไม่ได้อนุญาตไมค์ ใช้การพิมพ์หรือปุ่มลัดแทน" else "แตะไมค์แล้วพูด (ถอดเสียงในเครื่อง)",
+                            if (listening) stringResource(R.string.u_sos_mic_listening) else if (micDenied) stringResource(R.string.u_sos_mic_denied) else stringResource(R.string.u_sos_mic_tap),
                             Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 } else {
-                    Text("เครื่องนี้ถอดเสียงในเครื่องไม่ได้ ใช้ปุ่มลัดแทน", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.u_sos_no_speech), style = MaterialTheme.typography.bodyMedium)
                 }
-                Text("ปุ่มลัด (แตะได้หลายอัน)", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.u_sos_shortcuts), style = MaterialTheme.typography.titleMedium)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(sElder, { sElder = !sElder }, { Text("ผู้สูงอายุ") }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sBed, { sBed = !sBed }, { Text("ติดเตียง") }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sChild, { sChild = !sChild }, { Text("เด็ก") }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sDisease, { sDisease = !sDisease }, { Text("โรคประจำตัว") }, Modifier.heightIn(min = 48.dp))
-                    HAZARDS.forEach { (id, label) ->
-                        FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id }, { Text(label) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sElder, { sElder = !sElder }, { Text(stringResource(R.string.chip_elders)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sBed, { sBed = !sBed }, { Text(stringResource(R.string.chip_bedridden)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sChild, { sChild = !sChild }, { Text(stringResource(R.string.chip_children)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sDisease, { sDisease = !sDisease }, { Text(stringResource(R.string.chip_disease)) }, Modifier.heightIn(min = 48.dp))
+                    HAZARDS.forEach { (id, _) ->
+                        FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id }, { Text(Lang.hazard(ctx, id)) }, Modifier.heightIn(min = 48.dp))
                     }
-                    FilterChip(sNone, { sNone = !sNone }, { Text("ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย") }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sNone, { sNone = !sNone }, { Text(stringResource(R.string.chip_none)) }, Modifier.heightIn(min = 48.dp))
                 }
-                if (!locGranted) Text("ยังไม่ได้อนุญาตตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium, color = red)
-                BigButton("ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)", red, enabled = !busy && !sending) { sendNow() }
-                // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ "ส่ง SOS เลย"
+                if (!locGranted) Text(stringResource(R.string.u_sos_no_gps_perm), style = MaterialTheme.typography.bodyMedium, color = red)
+                BigButton(stringResource(R.string.u_sos_send_now), red, enabled = !busy && !sending) { sendNow() }
+                // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ปุ่มส่ง SOS เลย
                 val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || sNone || hazards.isNotEmpty()
                 OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
-                    Text(if (busy) "กำลังเตรียม..." else "ตรวจข้อมูลก่อนส่ง →", style = MaterialTheme.typography.titleMedium)
+                    Text(if (busy) stringResource(R.string.u_sos_preparing) else stringResource(R.string.u_sos_review_btn), style = MaterialTheme.typography.titleMedium)
                 }
-                if (!hasInfo) Text("พิมพ์เล่าเหตุการณ์หรือแตะปุ่มลัดก่อน จึงจะตรวจข้อมูลได้ · ไม่มีเวลา กด \"ส่ง SOS เลย\"", style = MaterialTheme.typography.bodyMedium)
+                if (!hasInfo) Text(stringResource(R.string.u_sos_need_info), style = MaterialTheme.typography.bodyMedium)
                 Call1669Outlined()
                 if (step == 2) prepared?.let { p ->
                     ConfirmDialog(
-                        p, text.trim(), listOfNotNull("ผู้สูงอายุ".takeIf { sElder }, "ติดเตียง".takeIf { sBed }, "เด็ก".takeIf { sChild }, "โรคประจำตัว".takeIf { sDisease }),
+                        p, text.trim(), listOfNotNull(Lang.tr(ctx, "chip.elders").takeIf { sElder }, Lang.tr(ctx, "chip.bedridden").takeIf { sBed }, Lang.tr(ctx, "chip.children").takeIf { sChild }, Lang.tr(ctx, "chip.disease").takeIf { sDisease }),
                         left, paused, sending,
                         onPause = { paused = true }, onSend = { scope.launch { doSend(p) } },
                         onEdit = { step = 1 }, onCancel = { nav.popBackStack() }, onProfile = { nav.navigate(Routes.PROFILE) },
@@ -322,17 +319,17 @@ fun SosScreen(nav: NavController) {
             else -> {
                 if (noDest) {
                     NoLocationCard(hasSmsNumbers, smsGuidanceNote) { sendFromGuidance(contacts) }
-                    prepared?.let { p -> BigButton("ลองส่งอีกครั้ง", red, enabled = !sending) { scope.launch { doSend(p) } } }
-                    OutlinedButton({ step = 1; noDest = false }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("กลับไปแก้ไข") }
+                    prepared?.let { p -> BigButton(stringResource(R.string.u_sos_retry), red, enabled = !sending) { scope.launch { doSend(p) } } }
+                    OutlinedButton({ step = 1; noDest = false }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.u_sos_back_edit)) }
                 } else if (sendError) {
-                    Text("ส่งไม่สำเร็จ", style = MaterialTheme.typography.headlineSmall, color = red, fontWeight = FontWeight.Bold)
-                    Text("ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือโทรสายด่วนได้ทันที")
-                    prepared?.let { p -> BigButton("ลองส่งอีกครั้ง", red, enabled = !sending) { scope.launch { doSend(p) } } }
-                    OutlinedButton({ step = 1; sendError = false }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("กลับไปแก้ไข") }
+                    Text(stringResource(R.string.u_sos_fail), style = MaterialTheme.typography.headlineSmall, color = red, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.u_sos_fail_hint))
+                    prepared?.let { p -> BigButton(stringResource(R.string.u_sos_retry), red, enabled = !sending) { scope.launch { doSend(p) } } }
+                    OutlinedButton({ step = 1; sendError = false }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.u_sos_back_edit)) }
                     Call1669Outlined()
                 } else {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    Text("กำลังเข้ารหัสและส่ง...", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.u_sos_encrypting), style = MaterialTheme.typography.titleLarge)
                     Call1669Outlined()
                 }
             }
@@ -348,7 +345,7 @@ private fun Call1669Outlined() {
         border = BorderStroke(2.dp, ModeColors.User)) {
         Icon(Icons.Filled.Call, contentDescription = null, tint = ModeColors.User)
         Spacer(Modifier.width(8.dp))
-        Text("โทร 1669 (การแพทย์ฉุกเฉิน)", style = MaterialTheme.typography.titleMedium, color = ModeColors.User)
+        Text(stringResource(R.string.common_call1669), style = MaterialTheme.typography.titleMedium, color = ModeColors.User)
     }
 }
 
@@ -356,15 +353,15 @@ private fun Call1669Outlined() {
 private fun NoLocationCard(hasSmsNumbers: Boolean, smsNote: String?, onSms: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(ModeColors.User.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ไม่พบตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.titleMedium, color = ModeColors.User, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.u_sos_no_loc), style = MaterialTheme.typography.titleMedium, color = ModeColors.User, fontWeight = FontWeight.Bold)
         val ctx = androidx.compose.ui.platform.LocalContext.current
         OutlinedButton({ if (com.example.floodrescue.ui.settings.isLocationServiceOn(ctx)) com.example.floodrescue.ui.settings.openAppPermissionSettings(ctx) else com.example.floodrescue.ui.settings.openLocationSettings(ctx) },
             Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
-            Text("เปิดตำแหน่ง / อนุญาตตำแหน่ง", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.u_sos_open_loc), style = MaterialTheme.typography.titleMedium)
         }
         Call1669Button()
         if (hasSmsNumbers) OutlinedButton(onSms, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp)) {
-            Text("ส่ง SMS ถึงครอบครัว", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.u_sos_sms_family), style = MaterialTheme.typography.titleMedium)
         }
         smsNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
     }
@@ -374,7 +371,7 @@ private fun NoLocationCard(hasSmsNumbers: Boolean, smsNote: String?, onSms: () -
 private fun StepDots(step: Int) {
     // v0.3.0: วงกลมเลข + ป้ายสั้นใต้วง บรรทัดเดียว (เดิมป้ายยาวในแถบ ตัดบรรทัดบนจอแคบ/ตัวอักษรใหญ่)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-        listOf("เล่า", "ตรวจ", "ส่ง").forEachIndexed { i, label ->
+        listOf(stringResource(R.string.u_sos_dot_tell), stringResource(R.string.u_sos_dot_check), stringResource(R.string.u_sos_dot_send)).forEachIndexed { i, label ->
             val on = i + 1 <= step
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(32.dp).background(if (on) ModeColors.User else MaterialTheme.colorScheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
@@ -395,34 +392,35 @@ private fun ConfirmDialog(
     onPause: () -> Unit, onSend: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit, onProfile: () -> Unit,
 ) {
     val red = Color(0xFFD32F2F)
+    val ctx = LocalContext.current
     AlertDialog(
         onDismissRequest = onEdit,
-        title = { Text("ตรวจข้อมูลก่อนส่ง", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.u_sos_dialog_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (left != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ส่งอัตโนมัติใน $left วินาที", color = red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    TextButton(onPause) { Text("หยุดนับ") }
-                } else Text(if (paused) "หยุดนับแล้ว — ถูกต้องแล้วกด \"ยืนยันส่ง\"" else "ถูกต้องแล้วกด \"ยืนยันส่ง\"")
-                Text(p.triage.priority.labelTh, color = Color.White, style = MaterialTheme.typography.labelLarge,
+                    Text(stringResource(R.string.u_sos_auto_in, left), color = red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    TextButton(onPause) { Text(stringResource(R.string.u_sos_pause)) }
+                } else Text(if (paused) stringResource(R.string.u_sos_paused_hint) else stringResource(R.string.u_sos_ok_hint))
+                Text(Lang.prio(ctx, p.triage.priority), color = Color.White, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.background(Color(p.triage.priority.colorHex), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
-                Text(note.ifBlank { "ไม่ได้พิมพ์ข้อความ" }, style = MaterialTheme.typography.titleMedium, fontWeight = if (note.isBlank()) FontWeight.Normal else FontWeight.SemiBold)
+                Text(note.ifBlank { stringResource(R.string.u_sos_no_text) }, style = MaterialTheme.typography.titleMedium, fontWeight = if (note.isBlank()) FontWeight.Normal else FontWeight.SemiBold)
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "))
-                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { hazardLabel(it) }, color = red, fontWeight = FontWeight.Bold)
-                Text(if (p.lat != null) "📍 ได้ตำแหน่ง GPS แล้ว" else "⚠️ ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium)
+                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { Lang.hazard(ctx, it) }, color = red, fontWeight = FontWeight.Bold)
+                Text(if (p.lat != null) stringResource(R.string.u_sos_gps_ok) else stringResource(R.string.u_sos_gps_missing), style = MaterialTheme.typography.bodyMedium)
                 if (p.share.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ผู้ส่ง: ไม่ได้แชร์ข้อมูล", style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onProfile) { Text("กรอก/เปิดแชร์") }
-                } else Text("ผู้ส่ง: " + p.share.values.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.u_sos_sender_none), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onProfile) { Text(stringResource(R.string.u_sos_fill_share)) }
+                } else Text(stringResource(R.string.u_sos_sender, p.share.values.joinToString(" · ")), style = MaterialTheme.typography.bodyMedium)
             }
         },
         confirmButton = {
             Button(onSend, enabled = !sending, colors = ButtonDefaults.buttonColors(containerColor = red)) {
-                Text(if (sending) "กำลังส่ง..." else if (left != null) "ยืนยันส่งเลย ($left)" else "ยืนยันส่ง")
+                Text(if (sending) stringResource(R.string.u_sos_sending) else if (left != null) stringResource(R.string.u_sos_confirm_now, left) else stringResource(R.string.u_sos_confirm))
             }
         },
         dismissButton = {
-            Row { TextButton(onCancel) { Text("ยกเลิก") }; TextButton(onEdit) { Text("แก้ไข") } }
+            Row { TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) }; TextButton(onEdit) { Text(stringResource(R.string.u_sos_edit)) } }
         },
     )
 }

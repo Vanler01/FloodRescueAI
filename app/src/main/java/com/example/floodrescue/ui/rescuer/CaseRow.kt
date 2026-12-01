@@ -1,5 +1,10 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.example.floodrescue.ui.common.Lang
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,27 +31,30 @@ import com.example.floodrescue.data.IncidentPayload
 import com.example.floodrescue.data.RescuerCase
 import com.example.floodrescue.ui.theme.ModeColors
 
-internal fun unk(v: Int?): String = v?.toString() ?: "ไม่ทราบ"
+@Composable
+internal fun unk(v: Int?): String = v?.toString() ?: stringResource(R.string.r_common_unknown)
 
+@Composable
 internal fun ago(at: Long): String {
     val m = ((System.currentTimeMillis() - at) / 60_000).coerceAtLeast(0)
     return when {
-        m < 1 -> "เมื่อสักครู่"
-        m < 60 -> "$m นาทีที่แล้ว"
-        m < 1440 -> "${m / 60} ชม.ที่แล้ว"
-        else -> "${m / 1440} วันที่แล้ว"
+        m < 1 -> stringResource(R.string.r_time_just_now)
+        m < 60 -> stringResource(R.string.r_time_min_ago, m)
+        m < 1440 -> stringResource(R.string.r_time_hour_ago, m / 60)
+        else -> stringResource(R.string.r_time_day_ago, m / 1440)
     }
 }
 
+@Composable
 internal fun peopleSummary(p: IncidentPayload): String {
     val d = p.draft
     val parts = listOfNotNull(
-        d.totalPeople?.let { "$it คน" },
-        d.elders?.let { "ผู้สูงอายุ $it" },
-        d.children?.let { "เด็ก $it" },
-        d.bedridden?.let { "ติดเตียง $it" },
+        d.totalPeople?.let { stringResource(R.string.r_people_count, it) },
+        d.elders?.let { stringResource(R.string.r_people_elders, it) },
+        d.children?.let { stringResource(R.string.r_people_children, it) },
+        d.bedridden?.let { stringResource(R.string.r_people_bedridden, it) },
     )
-    return if (parts.isEmpty()) "ยังไม่ทราบจำนวนคน" else parts.joinToString(" · ")
+    return if (parts.isEmpty()) stringResource(R.string.r_people_unknown) else parts.joinToString(" · ")
 }
 
 @Composable
@@ -59,20 +67,21 @@ internal fun Chip(text: String, color: Color) {
 @Composable
 internal fun CaseRow(c: RescuerCase, onClick: () -> Unit) {
     val p = c.payload
+    val ctx = LocalContext.current
     val col = Color(p.priority.colorHex)
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(2.dp)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(10.dp).fillMaxHeight().background(col))
             Column(Modifier.padding(14.dp)) {
-                Text(p.priority.labelTh, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = col)
-                Text("คะแนน ${p.score} · ${peopleSummary(p)}", style = MaterialTheme.typography.bodyMedium)
+                Text(Lang.prio(ctx, p.priority), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = col)
+                Text(stringResource(R.string.r_case_score_people, p.score, peopleSummary(p)), style = MaterialTheme.typography.bodyMedium)
                 val water = p.draft.waterLabel.ifBlank { p.draft.water?.toString() ?: "" }
-                Text((if (water.isBlank()) "" else "น้ำ: $water · ") + ago(p.createdAt), style = MaterialTheme.typography.bodyMedium,
+                Text((if (water.isBlank()) "" else stringResource(R.string.r_case_water_prefix, water)) + ago(p.createdAt), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = .7f))
                 Row(Modifier.padding(top = 6.dp)) {
-                    if (!p.hasGps) { Chip("ไม่มี GPS", ModeColors.Warn); androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp)) }
-                    if (c.myStatus != CaseStatus.SENT) Chip(c.myStatus.labelTh, ModeColors.Rescuer)
+                    if (!p.hasGps) { Chip(stringResource(R.string.r_case_no_gps), ModeColors.Warn); androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp)) }
+                    if (c.myStatus != CaseStatus.SENT) Chip(Lang.status(ctx, c.myStatus), ModeColors.Rescuer)
                 }
             }
         }

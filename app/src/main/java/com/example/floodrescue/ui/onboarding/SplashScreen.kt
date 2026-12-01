@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.onboarding
 
+import com.example.floodrescue.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +51,7 @@ fun SplashScreen(nav: NavController) {
             }
             Text("FloodRescue AI", style = MaterialTheme.typography.headlineLarge, color = Color.White, fontWeight = FontWeight.Bold)
             Text(
-                "ขอความช่วยเหลือช่วงน้ำท่วม ปลอดภัย เป็นส่วนตัว",
+                stringResource(R.string.r_splash_tagline),
                 style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = .9f), textAlign = TextAlign.Center,
             )
             Spacer(Modifier.size(16.dp))

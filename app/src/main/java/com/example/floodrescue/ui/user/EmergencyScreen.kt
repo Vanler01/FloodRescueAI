@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.thaiCtx
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,32 +33,44 @@ import com.example.floodrescue.ui.common.dial
 import com.example.floodrescue.ui.theme.ModeColors
 import kotlinx.coroutines.launch
 
-private data class Hotline(val number: String, val name: String, val note: String)
+private data class Hotline(val number: String, @StringRes val name: Int, @StringRes val note: Int)
 
 private val hotlines = listOf(
-    Hotline("1669", "การแพทย์ฉุกเฉิน", "ป่วยหนัก บาดเจ็บ หมดสติ"),
-    Hotline("1784", "ศูนย์ ปภ.", "แจ้งภัยพิบัติ น้ำท่วม ขอความช่วยเหลือ"),
-    Hotline("191", "เหตุด่วนเหตุร้าย", "ตำรวจ"),
-    Hotline("199", "ดับเพลิง/กู้ภัย", "ไฟไหม้ ติดอยู่ในที่อันตราย"),
-    Hotline("1146", "กรมทางหลวงชนบท", "สภาพเส้นทาง ถนนน้ำท่วม"),
+    Hotline("1669", R.string.u_emergency_h1669_name, R.string.u_emergency_h1669_note),
+    Hotline("1784", R.string.u_emergency_h1784_name, R.string.u_emergency_h1784_note),
+    Hotline("191", R.string.u_emergency_h191_name, R.string.u_emergency_h191_note),
+    Hotline("199", R.string.u_emergency_h199_name, R.string.u_emergency_h199_note),
+    Hotline("1146", R.string.u_emergency_h1146_name, R.string.u_emergency_h1146_note),
 )
 
+/** รายการเตรียมของ (resource id) — ค่าที่เก็บใน DataStore ยังเป็นข้อความไทยเดิม (thaiCtx) เพื่อให้เปลี่ยนภาษาแล้วติ๊กไม่หาย */
 private val checklistItems = listOf(
-    "ยาประจำตัว 7 วัน", "เอกสารสำคัญใส่ถุงกันน้ำ", "ไฟฉาย + ถ่านสำรอง", "พาวเวอร์แบงก์ชาร์จเต็ม",
-    "น้ำดื่ม 3 วัน", "อาหารแห้ง", "นกหวีด", "เสื้อชูชีพ", "ย้ายของขึ้นที่สูง",
-    "รู้ตำแหน่งเบรกเกอร์ (ปิดเมื่อน้ำเข้า)", "จุดนัดพบครอบครัว", "บันทึกเบอร์ฉุกเฉินไว้ในเครื่อง", "ชุดปฐมพยาบาล", "เงินสดสำรอง",
+    R.string.u_emergency_chk_1,
+    R.string.u_emergency_chk_2,
+    R.string.u_emergency_chk_3,
+    R.string.u_emergency_chk_4,
+    R.string.u_emergency_chk_5,
+    R.string.u_emergency_chk_6,
+    R.string.u_emergency_chk_7,
+    R.string.u_emergency_chk_8,
+    R.string.u_emergency_chk_9,
+    R.string.u_emergency_chk_10,
+    R.string.u_emergency_chk_11,
+    R.string.u_emergency_chk_12,
+    R.string.u_emergency_chk_13,
+    R.string.u_emergency_chk_14,
 )
 
 private val tips = listOf(
-    "ตัดไฟ: ปิดเบรกเกอร์ก่อนน้ำเข้าบ้าน อย่าแตะปลั๊ก/สายไฟขณะเปียก",
-    "ขึ้นที่สูง: ย้ายคนและของสำคัญขึ้นชั้นบนหรือหลังคาที่มั่นคง",
-    "อย่าเดินลุยน้ำไหลแรง: น้ำสูงเพียงเข่าก็พัดล้มได้",
-    "ระวังไฟดูดจากเสาไฟ/สายไฟที่จมน้ำ",
-    "ระวังสัตว์มีพิษ เช่น งู ตะขาบ ที่หนีน้ำเข้าบ้าน",
-    "ห้ามขับรถผ่านน้ำท่วมขัง ถ้าไม่รู้ความลึก",
-    "ติดตามประกาศจากหน่วยงานทางการ ปภ. กรมอุตุฯ",
-    "แจ้งครอบครัวว่าคุณอยู่ที่ไหน และเก็บโทรศัพท์ให้แบตเตอรี่เหลือมากที่สุด",
-    "ถ้าอันตรายถึงชีวิต โทร 1669 หรือกด SOS ในแอป",
+    R.string.u_emergency_tip_1,
+    R.string.u_emergency_tip_2,
+    R.string.u_emergency_tip_3,
+    R.string.u_emergency_tip_4,
+    R.string.u_emergency_tip_5,
+    R.string.u_emergency_tip_6,
+    R.string.u_emergency_tip_7,
+    R.string.u_emergency_tip_8,
+    R.string.u_emergency_tip_9,
 )
 
 @Composable
@@ -63,38 +79,39 @@ fun EmergencyScreen(nav: NavController) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val done by c.settings.checklist.collectAsState(initial = emptySet())
-    val doneCount = checklistItems.count { it in done }
+    val doneCount = checklistItems.count { thaiCtx(ctx).getString(it) in done }
 
-    AppScreen("เบอร์ฉุกเฉิน & เตรียมรับน้ำท่วม", onBack = { nav.popBackStack() }, headerColor = ModeColors.User,
-        subtitle = "กดเพื่อเปิดหน้าโทร แล้วกดโทรอีกครั้ง") {
+    AppScreen(stringResource(R.string.u_emergency_title), onBack = { nav.popBackStack() }, headerColor = ModeColors.User,
+        subtitle = stringResource(R.string.u_emergency_subtitle)) {
         hotlines.forEach { h ->
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text("${h.number}  ${h.name}", style = MaterialTheme.typography.titleMedium)
-                        Text(h.note, style = MaterialTheme.typography.bodyMedium)
+                        Text("${h.number}  ${stringResource(h.name)}", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(h.note), style = MaterialTheme.typography.bodyMedium)
                     }
                     androidx.compose.material3.Button({ dial(ctx, h.number) }, Modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp),
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = ModeColors.User)) { Text("โทร") }
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = ModeColors.User)) { Text(stringResource(R.string.u_emergency_call)) }
                 }
             }
         }
 
-        SectionTitle("เตรียมรับน้ำท่วม")
-        ExpandableCard("รายการเตรียมของ", "เตรียมแล้ว $doneCount/${checklistItems.size}", initiallyOpen = true) {
+        SectionTitle(stringResource(R.string.u_emergency_prepare))
+        ExpandableCard(stringResource(R.string.u_emergency_checklist), stringResource(R.string.u_emergency_prepared_count, doneCount, checklistItems.size), initiallyOpen = true) {
             checklistItems.forEach { item ->
-                val checked = item in done
+                val itemTh = thaiCtx(ctx).getString(item)
+                val checked = itemTh in done
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                    scope.launch { c.settings.toggleChecklist(item, on = !checked) }
+                    scope.launch { c.settings.toggleChecklist(itemTh, on = !checked) }
                 }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked, onCheckedChange = null)
-                    Text(item, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(item), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
-        ExpandableCard("เมื่อน้ำมา ทำอย่างไร", "${tips.size} ข้อควรทำ") {
-            tips.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
+        ExpandableCard(stringResource(R.string.u_emergency_when_flood), stringResource(R.string.u_emergency_tips_count, tips.size)) {
+            tips.forEach { Text("• " + stringResource(it), style = MaterialTheme.typography.bodyLarge) }
         }
-        BigButton("ขอความช่วยเหลือ (SOS)", ModeColors.User) { nav.navigate(com.example.floodrescue.ui.nav.Routes.SOS) }
+        BigButton(stringResource(R.string.u_menu_sos_title), ModeColors.User) { nav.navigate(com.example.floodrescue.ui.nav.Routes.SOS) }
     }
 }

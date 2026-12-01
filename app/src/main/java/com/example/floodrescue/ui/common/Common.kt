@@ -1,5 +1,9 @@
 package com.example.floodrescue.ui.common
 
+import java.util.Locale
+import android.content.res.Configuration
+import androidx.compose.ui.res.stringResource
+import com.example.floodrescue.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -83,7 +87,7 @@ fun AppScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "กลับ", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Color.White)
             } else Spacer(Modifier.width(16.dp))
             Column {
                 Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White)
@@ -123,7 +127,7 @@ fun MenuCard(title: String, subtitle: String, icon: ImageVector, accent: Color, 
     }
 }
 
-/** การ์ดแบบ "สรุปก่อน รายละเอียดกดขยาย" — ไม่ให้ทุกอย่างขึ้นมาพร้อมกัน */
+/** การ์ดแบบ สรุปก่อน รายละเอียดกดขยาย — ไม่ให้ทุกอย่างขึ้นมาพร้อมกัน */
 @Composable
 fun ExpandableCard(title: String, summary: String, initiallyOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
@@ -135,7 +139,7 @@ fun ExpandableCard(title: String, summary: String, initiallyOpen: Boolean = fals
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .7f))
                 }
-                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = if (open) "ย่อ" else "ดูเพิ่ม")
+                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = if (open) stringResource(R.string.u_common_collapse) else stringResource(R.string.u_common_expand))
             }
             AnimatedVisibility(open) { Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
         }
@@ -170,7 +174,7 @@ fun Call1669Button(modifier: Modifier = Modifier) {
         colors = ButtonDefaults.buttonColors(containerColor = ModeColors.User, contentColor = Color.White)) {
         Icon(Icons.Filled.Call, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text("โทร 1669 (การแพทย์ฉุกเฉิน)", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.common_call1669), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -186,12 +190,19 @@ fun navigateTo(ctx: Context, lat: Double, lng: Double) {
 
 /** ให้ผู้ใช้เลือกแอปแผนที่เอง (เช่นแอปแผนที่ออฟไลน์) */
 fun openInOtherMapApp(ctx: Context, lat: Double, lng: Double) =
-    safeStart(ctx, Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng")), "เปิดด้วยแอปแผนที่"))
+    safeStart(ctx, Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng")), ctx.getString(R.string.u_common_open_map_app)))
 
 fun openUrl(ctx: Context, url: String) = safeStart(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
 fun shareText(ctx: Context, text: String) =
-    safeStart(ctx, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "แชร์"))
+    safeStart(ctx, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), ctx.getString(R.string.u_common_share)))
+
+/** Context ที่ใช้ภาษาไทยเสมอ (values/ = ไทย) — สำหรับค่าที่เก็บ/ส่งเป็นไทย ไม่ขึ้นกับภาษาหน้าจอ */
+fun thaiCtx(ctx: Context): Context {
+    val cfg = Configuration(ctx.resources.configuration)
+    cfg.setLocale(Locale.forLanguageTag("th"))
+    return ctx.createConfigurationContext(cfg)
+}
 
 fun safeStart(ctx: Context, i: Intent): Boolean = try {
     ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
