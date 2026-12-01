@@ -78,8 +78,11 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       if (env.cell) updates[`incidents/${env.cell}/${env.id}`] = data;
       for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${env.id}`] = data;
       if (!Object.keys(updates).length) throw new Error("no destination");
-      await withTimeout(update(ref(db), updates));
+      // มือถือเน็ตช้า: ต่อฐานข้อมูลครั้งแรก + เขียน อาจเกิน 10 วิ → รอ 25 วิ (id เดิม เขียนซ้ำได้ ไม่เกิดเคสซ้ำ)
+      await withTimeout(update(ref(db), updates), 25000, "เซิร์ฟเวอร์ไม่ตอบใน 25 วินาที");
     },
+    /** สถานะการเชื่อมต่อฐานข้อมูล (.info/connected) — ให้ผู้ใช้เห็นว่าต่อเซิร์ฟเวอร์ติดหรือยัง */
+    onConnected(cb) { return onValue(ref(db, ".info/connected"), (s) => cb(s.val() === true), () => cb(false)); },
     async addRecipients(cell, id, wrapped) {
       await uid();
       const updates = {};

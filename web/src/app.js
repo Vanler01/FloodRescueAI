@@ -130,6 +130,7 @@ const { AUTO_SEND, clampAutoSend } = fr;
 const autoSendSec = () => clampAutoSend(store.get("autoSendSec", AUTO_SEND.def));
 const sendLabel = () => (S.busy ? "กำลังส่ง..." : S.left != null ? `ยืนยันส่งเลย (${S.left})` : "ยืนยันส่ง");
 function startAutoSend() {
+  if (S.sendError) { S.left = null; S.paused = true; return; }   // เพิ่งส่งไม่สำเร็จ: ไม่นับส่งซ้ำเอง ให้ผู้ใช้กดเอง
   S.paused = false; S.left = autoSendSec();
   S.timer = setInterval(() => {
     if (S.screen !== "confirm" || S.busy || S.left == null) { clearInterval(S.timer); return; }
@@ -140,7 +141,14 @@ function startAutoSend() {
     const t = $("[data-testid=auto-send-left]"); if (t) t.textContent = S.left;
   }, 1000);
 }
-function go(screen) { S.screen = screen; clearInterval(S.timer); S.left = null; if (screen === "confirm") startAutoSend(); render(); window.scrollTo(0, 0); }
+// มีข้อมูลให้ตรวจไหม (ข้อความที่พิมพ์ หรือปุ่มลัดอย่างน้อย 1) — ไม่มี = ใช้ได้แค่ "ส่ง SOS เลย"
+const hasInfo = () => !!(S.sos.text.trim() || S.sos.shortcuts.size);
+const netPill = () => `<p class="small" data-testid="net-status">${S.online === true ? "🟢 ต่อเซิร์ฟเวอร์แล้ว" : S.online === false ? "🔴 ยังต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจเน็ต (ส่งแล้วจะรอให้ต่อได้)" : "⚪ กำลังต่อเซิร์ฟเวอร์…"}</p>`;
+function watchNet() {   // ต่อเมื่อเข้าหน้า SOS เท่านั้น (Spark จำกัด 100 การเชื่อมต่อพร้อมกัน — ไม่เปิดค้างทุกหน้า)
+  if (S.offNet || !be.onConnected) return;
+  S.offNet = be.onConnected((v) => { S.online = v; const el = $("[data-testid=net-status]"); if (el) el.outerHTML = netPill(); });
+}
+function go(screen) { if (screen === "sos" || screen === "confirm") watchNet(); S.screen = screen; clearInterval(S.timer); S.left = null; if (screen === "confirm") startAutoSend(); render(); window.scrollTo(0, 0); }
 function toast(m) { S.msg = m; render(); setTimeout(() => { if (S.msg === m) { S.msg = ""; render(); } }, 3500); }
 
 // ---------------- หน้าจอ ----------------
@@ -187,33 +195,40 @@ const screens = {
       <p class="small">🎤 แตะปุ่มไมค์บนคีย์บอร์ดเพื่อพูดแทนพิมพ์</p>
       <div class="chips">${chips.map(([k, t]) => `<button class="chip ${S.sos.shortcuts.has(k) ? "on" : ""}" data-act="chip" data-k="${k}" data-testid="chip-${k}">${t}</button>`).join("")}</div>
       <button class="btn red" data-act="sendNoInfo" data-testid="sos-send-now" ${S.busy ? "disabled" : ""}>ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)</button>
-      <button class="btn outline" data-act="prepare" data-testid="sos-next" ${S.busy ? "disabled" : ""}>ตรวจข้อมูลก่อนส่ง →</button>
+      <button class="btn outline" data-act="prepare" data-testid="sos-next" ${S.busy || !hasInfo() ? "disabled" : ""}>ตรวจข้อมูลก่อนส่ง →</button>
+      <p class="small" data-testid="sos-next-hint" ${hasInfo() ? "hidden" : ""}>พิมพ์เล่าเหตุการณ์หรือแตะปุ่มลัดก่อน จึงจะตรวจข้อมูลได้ · ไม่มีเวลา กด "ส่ง SOS เลย"</p>
       ${call1669}</main>`;
   },
   confirm() {
-    // หน้ายืนยันแบบแอปธนาคาร: แสดงทุกช่องเปิดไว้ · ส่งเองหลังนับถอยหลังตามตั้งค่า หรือกด "ยืนยันส่ง"
+    // ป๊อปอัปตรวจข้อมูลก่อนส่ง (ทับหน้า SOS): แสดงแค่สิ่งที่ต้องตรวจ · ปุ่มอยู่ล่างป๊อปอัปเสมอ ไม่ต้องเลื่อนหา
+    // ส่งเองหลังนับถอยหลังตามตั้งค่า (3–30 วิ) · หยุดนับ/แก้ไข/ยกเลิก = ไม่ส่ง
     const p = S.prepared; const [lab, col] = TH_PRI[p.triage.priority];
-    const d = p.draft; const u = (v) => (v == null ? "ไม่ทราบ" : v);
+    const d = p.draft;
+    const tags = [["elders", "ผู้สูงอายุ"], ["bedridden", "ติดเตียง"], ["children", "เด็ก"], ["disease", "โรคประจำตัว"]]
+      .filter(([k]) => S.sos.shortcuts.has(k)).map(([, t]) => t);
+    const hz = d.hazards.map((h) => fr.HAZARDS[h]);
     const prof = Object.entries(p.profile || {});
-    const fam = store.get("familyContacts", []).length;
-    return header("ยืนยันข้อมูลก่อนส่ง", "ขั้นที่ 2 จาก 3", "#D32F2F") + `<main>
-      ${S.left != null ? `<p class="autosend" data-testid="auto-send">จะส่งอัตโนมัติใน <b data-testid="auto-send-left">${S.left}</b> วินาที</p>
-        <button class="btn outline" data-act="pauseAuto" data-testid="auto-send-pause">หยุดนับ — ขออ่านให้ละเอียดก่อน</button>`
-        : `<p>${S.paused ? "หยุดนับแล้ว — " : ""}อ่านให้ครบ แล้วกด <b>ยืนยันส่ง</b></p>`}
-      <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${p.triage.score}</div>
-      ${p.lat == null ? `<div class="card warn">ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ<button class="btn outline" data-act="settings" data-testid="go-perm-settings">ไปตั้งค่าสิทธิ์ตำแหน่ง</button> ${call1669}</div>` : ""}
-      <div class="card" data-testid="confirm-situation"><b>สถานการณ์</b><br>
-        ข้อความ: ${esc(p.note.trim() || "ไม่มี")}<br>
-        ผู้สูงอายุ ${u(d.elders)} · เด็ก ${u(d.children)} · ติดเตียง ${u(d.bedridden)} · โรคประจำตัว ${d.diseases.length ? esc(d.diseases.join(", ")) : "ไม่ทราบ"}<br>
-        ${d.hazards.length ? `<b style="color:#D32F2F">แจ้งเพิ่ม: ${d.hazards.map((h) => fr.HAZARDS[h]).join(" · ")}</b><br>` : ""}
-        ระดับน้ำ ${esc(d.waterLabel || "ไม่ทราบ")} · ตำแหน่ง ${p.lat != null ? "ได้พิกัด GPS แล้ว" : "ไม่พบพิกัด"}</div>
-      <div class="card" data-testid="confirm-sender"><b>ข้อมูลผู้ส่ง (ผู้ช่วยเหลือเห็น)</b><br>
-        ${prof.length ? prof.map(([k, v]) => `${PROFILE_LABEL[k] || k}: ${esc(v)}`).join("<br>")
-          : `ไม่มี — ยังไม่ได้กรอกหรือยังไม่ได้เปิดแชร์ ผู้ช่วยเหลือจะเห็นแค่พิกัดกับสถานการณ์<br><button class="btn outline" data-act="profile" data-testid="confirm-go-profile">กรอก/เปิดแชร์ข้อมูลของฉัน</button>`}</div>
-      <p class="small">เข้ารหัสในเครื่องก่อนส่ง · เปิดอ่านได้เฉพาะผู้ช่วยเหลือในพื้นที่${fam ? ` และญาติ ${fam} คน` : ""}</p>
-      <button class="btn red big" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>${sendLabel()}</button>
-      <div class="row2"><button class="btn outline" data-act="sos" data-testid="sos-edit">แก้ไข</button><button class="btn outline" data-act="cancelPrep" data-testid="sos-cancel">ยกเลิก</button></div>
-      ${call1669}</main>`;
+    return screens.sos() + `<div class="modal-back" data-testid="confirm-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+      <div class="modal-body">
+        <h2 id="cfTitle">ตรวจข้อมูลก่อนส่ง</h2>
+        ${S.left != null ? `<p class="autosend" data-testid="auto-send">ส่งอัตโนมัติใน <b data-testid="auto-send-left">${S.left}</b> วินาที <button class="linkbtn" data-act="pauseAuto" data-testid="auto-send-pause">หยุดนับ</button></p>`
+          : `<p class="small">${S.paused ? "หยุดนับแล้ว — " : ""}ถูกต้องแล้วกด <b>ยืนยันส่ง</b></p>`}
+        ${S.sendError ? `<div class="card warn" data-testid="send-error">${esc(S.sendError)}<br><span class="small">กด "ยืนยันส่ง" เพื่อลองใหม่ (ไม่เกิดเคสซ้ำ) หรือโทร 1669</span></div>` : ""}
+        <div class="cf" data-testid="confirm-situation">
+          <span class="pill" style="background:${col}">${lab}</span>
+          <p class="cf-text">${p.note.trim() ? esc(p.note.trim()) : `<span class="small">ไม่ได้พิมพ์ข้อความ</span>`}</p>
+          ${tags.length ? `<p>${tags.join(" · ")}</p>` : ""}
+          ${hz.length ? `<p class="cf-hz">${hz.join(" · ")}</p>` : ""}
+          <p class="small">${p.lat != null ? "📍 ได้ตำแหน่ง GPS แล้ว" : `⚠️ ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ <button class="linkbtn" data-act="settings" data-testid="go-perm-settings">เปิดสิทธิ์ตำแหน่ง</button>`}</p>
+        </div>
+        <p class="small" data-testid="confirm-sender">ผู้ส่ง: ${prof.length ? prof.map(([, v]) => esc(v)).join(" · ")
+          : `ไม่ได้แชร์ข้อมูล <button class="linkbtn" data-act="profile" data-testid="confirm-go-profile">กรอก/เปิดแชร์</button>`}</p>
+        ${netPill()}
+      </div>
+      <div class="modal-foot">
+        <button class="btn red big" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>${sendLabel()}</button>
+        <div class="row2"><button class="btn outline" data-act="sos" data-testid="sos-edit">แก้ไข</button><button class="btn outline" data-act="cancelPrep" data-testid="sos-cancel">ยกเลิก</button></div>
+      </div></div></div>`;
   },
   profile() {
     const pr = store.get("profile", {});
@@ -235,7 +250,7 @@ const screens = {
     const rescued = last?.status === "RESCUED";
     return header("สถานะเคสของฉัน", "", "#D32F2F") + `<main>
       <div class="card pri" style="background:${rescued ? "#2E7D32" : "#D32F2F"}" data-testid="case-status"><b>${fr.STATUS_TH[last?.status || "SENT"]}</b><br>ส่งเมื่อ ${new Date(a.createdAt).toLocaleTimeString("th-TH")}</div>
-      <div class="card small">ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน · ญาติ ${a.familyCount || 0} คน</div>
+      <div class="card small" data-testid="case-saved">✅ เซิร์ฟเวอร์ยืนยันรับเคสแล้ว${a.savedAt ? ` ${new Date(a.savedAt).toLocaleTimeString("th-TH")}` : ""} · รหัสเคส <code>${esc(a.id)}</code><br>ส่งถึง: ผู้ช่วยเหลือ ${a.rescuerCount} คน · ญาติ ${a.familyCount || 0} คน</div>
       ${a.rescuerCount === 0 && !last ? `<div class="card warn">ยังไม่มีผู้ช่วยเหลือในพื้นที่ — หน้านี้จะหาเพิ่มทุก 30 วินาที ${call1669}</div>` : ""}
       <div class="card"><b>ความคืบหน้า</b><ul>${[["SENT", a.createdAt], ...S.statuses.map((s) => [s.status, s.at])].map(([s, t]) => `<li>${new Date(t).toLocaleTimeString("th-TH")} ${fr.STATUS_TH[s]}</li>`).join("")}</ul></div>
       ${rescued ? `<button class="btn green" data-act="finish" data-testid="case-finish">ปิดเคส (ลบข้อมูลในเครื่อง)</button>` : `<button class="btn outline" data-act="cancelCase" data-testid="case-cancel">ยกเลิกเคส</button>`}
@@ -356,8 +371,7 @@ function render() {
 
 // ---------------- การกระทำ ----------------
 async function prepare(withText) {
-  const text = withText ? ($("#sosText")?.value || "") : "";
-  S.sos.text = text;
+  const text = withText ? S.sos.text : "";
   let d = fr.validateDraft(fr.keywordExtract(text));
   if (S.sos.shortcuts.has("elders")) d.elders = Math.max(d.elders || 0, 1);
   if (S.sos.shortcuts.has("bedridden")) d.bedridden = Math.max(d.bedridden || 0, 1);
@@ -381,11 +395,12 @@ function locate() {
   });
 }
 
+const STAGE_TH = { start: "เริ่มส่ง", findRescuers: "หาผู้ช่วยเหลือ", family: "เตรียมส่งญาติ", publish: "บันทึกลงเซิร์ฟเวอร์", published: "หลังบันทึก" };
 async function send() {
   if (S.busy) return; S.busy = true; clearInterval(S.timer); render();
   const stage = (x) => { S.stage = x; };
   try {
-    const p = S.prepared; stage("start");
+    S.sendError = ""; const p = S.prepared; stage("start");
     if (p.lat == null) throw new Error("ไม่มีตำแหน่ง — โทร 1669");
     const cell = fr.geohash(p.lat, p.lng);
     stage("findRescuers"); const rescuers = await be.findRescuers(cell);
@@ -394,10 +409,13 @@ async function send() {
     for (const c of store.get("familyContacts", [])) if (await fr.isValidKey(c)) family.push({ keyId: c.keyId, pub: c.pub });
     const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, profile: p.profile || {}, rescuers, family, archiveKey });
     stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
-    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
+    store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
     watchStatus(); go("status");
-  } catch (e) { toast("ส่งไม่สำเร็จ: " + (e.message || e)); }
+  } catch (e) {
+    S.sendError = `ส่งไม่สำเร็จ ตอน${STAGE_TH[S.stage] || S.stage}: ${e.message || e}`;
+    toast(S.sendError);
+  }
   finally { S.busy = false; render(); }
 }
 
@@ -538,7 +556,7 @@ document.addEventListener("click", async (e) => {
     case "sos": return go("sos");
     case "chip": { S.sos.text = $("#sosText")?.value || S.sos.text; const k = b.dataset.k; S.sos.shortcuts.has(k) ? S.sos.shortcuts.delete(k) : S.sos.shortcuts.add(k); return render(); }
     case "sendNoInfo": S.busy = true; render(); await prepare(false); S.busy = false; return send();
-    case "prepare": S.busy = true; render(); await prepare(true); S.busy = false; return go("confirm");   // ไม่ส่งเอง ต้องกดยืนยัน
+    case "prepare": if (!hasInfo()) return; S.sendError = ""; S.busy = true; render(); await prepare(true); S.busy = false; return go("confirm");   // ไม่ส่งเอง ต้องกดยืนยัน
     case "profile": S.sos.text = $("#sosText")?.value ?? S.sos.text; S.profileFrom = S.screen; return go("profile");
     case "saveProfile": {
       const pr = {};
@@ -560,7 +578,13 @@ document.addEventListener("click", async (e) => {
     case "nextStatus": return nextStatus();
   }
 });
-document.addEventListener("input", (e) => {   // นับตัวอักษร feedback / ค่าส่งอัตโนมัติ โดยไม่วาดใหม่ทั้งหน้า
+document.addEventListener("input", (e) => {   // นับตัวอักษร feedback / ค่าส่งอัตโนมัติ / ข้อความ SOS โดยไม่วาดใหม่ทั้งหน้า
+  if (e.target.id === "sosText") {   // เก็บทุกครั้งที่พิมพ์ — กดปุ่มไหนแล้ววาดหน้าใหม่ ข้อความก็ไม่หาย
+    S.sos.text = e.target.value;
+    const b = $("[data-testid=sos-next]"); if (b) b.disabled = S.busy || !hasInfo();
+    const h = $("[data-testid=sos-next-hint]"); if (h) h.hidden = hasInfo();
+    return;
+  }
   if (e.target.dataset.autoSend !== undefined) { const v = clampAutoSend(e.target.value); store.set("autoSendSec", v); const o = $("[data-testid=auto-send-value]"); if (o) o.textContent = v; return; }
   if (e.target.id === "fbMsg") { S.fb.message = e.target.value; const n = e.target.nextElementSibling; if (n) n.textContent = `${S.fb.message.length}/1000 · อย่าใส่ข้อมูลส่วนตัวของคนอื่น`;
     const btn = document.querySelector("[data-testid=fb-send]"); if (btn) btn.disabled = !(S.fb.category && S.fb.rating && S.fb.message.trim()); }

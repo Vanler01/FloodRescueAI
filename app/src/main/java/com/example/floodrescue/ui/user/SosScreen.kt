@@ -23,6 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -32,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -256,7 +262,7 @@ fun SosScreen(nav: NavController) {
     }, subtitle = "ขั้นที่ $step จาก 3", headerColor = red) {
         StepDots(step)
         when (step) {
-            1 -> {
+            1, 2 -> {   // ขั้น 2 = ป๊อปอัปตรวจข้อมูลทับหน้าขั้น 1 (ไม่ต้องเปิดหน้าใหม่ยาว ๆ · ปุ่มอยู่ล่างป๊อปอัปเสมอ)
                 Text("เกิดอะไรขึ้น?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     text, { text = it.take(500) }, Modifier.fillMaxWidth().heightIn(min = 120.dp),
@@ -292,60 +298,20 @@ fun SosScreen(nav: NavController) {
                 }
                 if (!locGranted) Text("ยังไม่ได้อนุญาตตำแหน่ง GPS — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium, color = red)
                 BigButton("ส่ง SOS เลย (ไม่ต้องใส่ข้อมูล)", red, enabled = !busy && !sending) { sendNow() }
-                OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = !busy && !sending) {
+                // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ "ส่ง SOS เลย"
+                val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || hazards.isNotEmpty()
+                OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
                     Text(if (busy) "กำลังเตรียม..." else "ตรวจข้อมูลก่อนส่ง →", style = MaterialTheme.typography.titleMedium)
                 }
+                if (!hasInfo) Text("พิมพ์เล่าเหตุการณ์หรือแตะปุ่มลัดก่อน จึงจะตรวจข้อมูลได้ · ไม่มีเวลา กด \"ส่ง SOS เลย\"", style = MaterialTheme.typography.bodyMedium)
                 Call1669Outlined()
-            }
-            2 -> {
-                val p = prepared
-                if (p == null) { CircularProgressIndicator() } else {
-                    val pc = Color(p.triage.priority.colorHex)
-                    Text("ยืนยันข้อมูลก่อนส่ง", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    val l = left
-                    if (l != null) {
-                        Text("จะส่งอัตโนมัติใน $l วินาที", style = MaterialTheme.typography.titleLarge, color = red, fontWeight = FontWeight.Bold)
-                        OutlinedButton({ paused = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("หยุดนับ — ขออ่านให้ละเอียดก่อน") }
-                    } else if (paused) {
-                        Text("หยุดนับแล้ว — อ่านให้ครบ แล้วกด \"ยืนยันส่ง\"", style = MaterialTheme.typography.bodyLarge)
-                    }
-                    Box(Modifier.fillMaxWidth().background(pc, RoundedCornerShape(16.dp)).padding(16.dp)) {
-                        Column {
-                            Text(p.triage.priority.labelTh, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("คะแนน ${p.triage.score} · ผู้ประสบภัย ${if (p.draft.totalPeople != null) "${p.triage.totalPeople} คน" else "ไม่ทราบจำนวน"}", color = Color.White, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    if (p.triage.incomplete) Text("ข้อมูลยังไม่ครบ ผู้ช่วยเหลือจะถามเพิ่มเมื่อติดต่อ", style = MaterialTheme.typography.bodyMedium)
-                    // แสดงทุกช่องเปิดไว้เลย (ไม่ต้องแตะขยาย) — แบบหน้าสรุปก่อนโอนเงิน
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val d = p.draft
-                            Text("สถานการณ์", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("ข้อความ: ${text.trim().ifBlank { "ไม่มี" }}")
-                            Text("ผู้สูงอายุ: ${n(d.elders)} · เด็ก: ${n(d.children)} · ติดเตียง: ${n(d.bedridden)}")
-                            Text("ช่วยตัวเองไม่ได้: ${n(d.cannotSelfHelp)} · โรคประจำตัว: ${if (d.diseases.isEmpty()) "ไม่ทราบ" else d.diseases.joinToString(", ")}")
-                            if (d.hazards.isNotEmpty()) Text("แจ้งเพิ่ม: ${d.hazards.joinToString(" · ") { HAZARDS[it] ?: it }}", color = red, fontWeight = FontWeight.Bold)
-                            Text("ระดับน้ำ: ${d.waterLabel.ifBlank { "ไม่ทราบ" }} · จุดสังเกต: ${d.landmark.ifBlank { "ไม่ทราบ" }}")
-                            Text("ตำแหน่ง: ${if (p.lat != null) "ได้พิกัด GPS แล้ว (ส่งไปด้วย)" else "ไม่พบพิกัด GPS"}")
-                        }
-                    }
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("ข้อมูลผู้ส่ง (ผู้ช่วยเหลือเห็น)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            if (p.share.isEmpty()) {
-                                Text("ไม่มี — คุณยังไม่ได้กรอก \"ข้อมูลของฉัน\" หรือยังไม่ได้อนุญาตให้แชร์ ผู้ช่วยเหลือจะเห็นแค่พิกัดกับสถานการณ์")
-                                OutlinedButton({ nav.navigate(Routes.PROFILE) }, Modifier.heightIn(min = 48.dp)) { Text("กรอก/อนุญาตข้อมูลของฉัน") }
-                            } else p.share.forEach { (k, v) -> Text("${SHARE_LABELS[k] ?: k}: $v") }
-                        }
-                    }
-                    Text("เข้ารหัสในเครื่องก่อนส่ง · เปิดอ่านได้เฉพาะผู้ช่วยเหลือในพื้นที่${if (contacts.any { it.keyId != null }) "และญาติที่เชื่อมไว้" else ""}", style = MaterialTheme.typography.bodyMedium)
-                    if (p.lat == null) NoLocationCard(hasSmsNumbers, smsGuidanceNote) { sendFromGuidance(contacts) }
-                    BigButton(if (sending) "กำลังส่ง..." else if (left != null) "ยืนยันส่งเลย ($left)" else "ยืนยันส่ง", red, enabled = !busy && !sending) { scope.launch { doSend(p) } }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton({ step = 1 }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("แก้ไข") }
-                        OutlinedButton({ nav.popBackStack() }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("ยกเลิก") }
-                    }
-                    Call1669Outlined()
+                if (step == 2) prepared?.let { p ->
+                    ConfirmDialog(
+                        p, text.trim(), listOfNotNull("ผู้สูงอายุ".takeIf { sElder }, "ติดเตียง".takeIf { sBed }, "เด็ก".takeIf { sChild }, "โรคประจำตัว".takeIf { sDisease }),
+                        left, paused, sending,
+                        onPause = { paused = true }, onSend = { scope.launch { doSend(p) } },
+                        onEdit = { step = 1 }, onCancel = { nav.popBackStack() }, onProfile = { nav.navigate(Routes.PROFILE) },
+                    )
                 }
             }
             else -> {
@@ -409,4 +375,44 @@ private fun StepDots(step: Int) {
             }
         }
     }
+}
+
+
+/** ป๊อปอัปตรวจข้อมูลก่อนส่ง: แสดงแค่สิ่งที่ต้องตรวจ · ปุ่มยืนยัน/แก้ไข/ยกเลิกอยู่ล่างเสมอ */
+@Composable
+private fun ConfirmDialog(
+    p: Prepared, note: String, tags: List<String>, left: Int?, paused: Boolean, sending: Boolean,
+    onPause: () -> Unit, onSend: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit, onProfile: () -> Unit,
+) {
+    val red = Color(0xFFD32F2F)
+    AlertDialog(
+        onDismissRequest = onEdit,
+        title = { Text("ตรวจข้อมูลก่อนส่ง", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (left != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("ส่งอัตโนมัติใน $left วินาที", color = red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    TextButton(onPause) { Text("หยุดนับ") }
+                } else Text(if (paused) "หยุดนับแล้ว — ถูกต้องแล้วกด \"ยืนยันส่ง\"" else "ถูกต้องแล้วกด \"ยืนยันส่ง\"")
+                Text(p.triage.priority.labelTh, color = Color.White, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.background(Color(p.triage.priority.colorHex), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
+                Text(note.ifBlank { "ไม่ได้พิมพ์ข้อความ" }, style = MaterialTheme.typography.titleMedium, fontWeight = if (note.isBlank()) FontWeight.Normal else FontWeight.SemiBold)
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "))
+                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { HAZARDS[it] ?: it }, color = red, fontWeight = FontWeight.Bold)
+                Text(if (p.lat != null) "📍 ได้ตำแหน่ง GPS แล้ว" else "⚠️ ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium)
+                if (p.share.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("ผู้ส่ง: ไม่ได้แชร์ข้อมูล", style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onProfile) { Text("กรอก/เปิดแชร์") }
+                } else Text("ผู้ส่ง: " + p.share.values.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            Button(onSend, enabled = !sending, colors = ButtonDefaults.buttonColors(containerColor = red)) {
+                Text(if (sending) "กำลังส่ง..." else if (left != null) "ยืนยันส่งเลย ($left)" else "ยืนยันส่ง")
+            }
+        },
+        dismissButton = {
+            Row { TextButton(onCancel) { Text("ยกเลิก") }; TextButton(onEdit) { Text("แก้ไข") } }
+        },
+    )
 }
