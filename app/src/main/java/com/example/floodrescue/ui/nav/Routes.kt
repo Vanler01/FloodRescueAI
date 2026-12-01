@@ -28,6 +28,9 @@ object Routes {
     const val RESCUER_PROFILE = "rescuer/profile"
     const val RESCUER_TERMS = "rescuer/terms"
 
+    // v0.3.0 ข้อ k: โหมดผู้ประสานงาน (ใช้ข้อตกลงผู้ช่วยเหลือเดียวกัน)
+    const val COORDINATOR = "coordinator"
+
     // ใช้ร่วมกันทั้ง 2 โหมด (mode = user | rescuer)
     const val VIDEOS = "videos/{mode}"
     fun videos(mode: String) = "videos/$mode"

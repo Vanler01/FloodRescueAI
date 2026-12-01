@@ -81,6 +81,7 @@ fun AppNavigation(nav: NavHostController = rememberNavController()) {
         composable(Routes.RESCUER_MINE) { RescuerMineScreen(nav) }
         composable(Routes.RESCUER_PROFILE) { RescuerProfileScreen(nav) }
         composable(Routes.RESCUER_TERMS) { RescuerTermsScreen(nav) }
+        composable(Routes.COORDINATOR) { com.example.floodrescue.ui.coordinator.CoordinatorScreen(nav) }
         // worker D
         composable(Routes.FAMILY) { FamilyScreen(nav) }
         composable(Routes.EMERGENCY) { EmergencyScreen(nav) }

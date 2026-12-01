@@ -77,6 +77,12 @@ class AppContainer(val context: Context) {
 
     val updates by lazy { com.example.floodrescue.data.UpdateManager({ backend }, versionCode) }
 
+    /** v0.3.0 ข้อ g: ดาวน์โหลด + ติดตั้ง APK อัปเดต */
+    val apkUpdater by lazy { com.example.floodrescue.data.ApkUpdater(context, appScope) }
+    /** v0.3.0 ข้อ k: ผู้ประสานงาน — กุญแจแยกจากผู้ช่วยเหลือ */
+    val coordinator by lazy { com.example.floodrescue.ui.coordinator.CoordinatorService(backend, secure.identity("coord"), appScope) }
+    val notifyPrefs by lazy { com.example.floodrescue.notify.NotifyPrefs(secure) }
+
     private val caseStore = object : com.example.floodrescue.data.CaseStore {
         override suspend fun save(json: String, caseKey: com.example.floodrescue.data.crypto.Identity) { secure.put("activeCase", json); secure.putIdentity("case", caseKey) }
         override suspend fun load() = secure.get("activeCase")?.let { j -> secure.getIdentity("case")?.let { j to it } }

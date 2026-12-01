@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- แชร์ไฟล์ APK อัปเดตที่ดาวน์โหลดไว้ให้ตัวติดตั้งของระบบ (โฟลเดอร์ Download ของแอปเท่านั้น) -->
+<paths>
+    <external-files-path name="update_apk" path="Download/" />
+</paths>

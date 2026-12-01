@@ -52,6 +52,7 @@ import com.example.floodrescue.ui.common.ActionRow
 import com.example.floodrescue.ui.common.AppScreen
 import com.example.floodrescue.ui.common.BigButton
 import com.example.floodrescue.ui.common.ExpandableCard
+import com.example.floodrescue.notify.NotifyWatchSection
 import com.example.floodrescue.ui.common.SectionTitle
 import com.example.floodrescue.ui.common.appContainer
 import com.example.floodrescue.ui.common.openUrl
@@ -97,6 +98,8 @@ fun SettingsScreen(nav: NavController, mode: String) {
         }
         SectionTitle(stringResource(R.string.r_settings_perm_section))
         PermissionsSection()
+
+        NotifyWatchSection()
 
         if (mode != "rescuer") {
             SectionTitle(stringResource(R.string.r_settings_auto_section))
@@ -177,7 +180,7 @@ fun SettingsScreen(nav: NavController, mode: String) {
                 Text(cfg.changelog, style = MaterialTheme.typography.bodyMedium)
             }
             if (cfg != null && cfg.downloadUrl.startsWith("https://") && info.state != UpdateState.UP_TO_DATE)
-                BigButton(stringResource(R.string.r_settings_download), ModeColors.Rescuer) { openUrl(ctx, cfg.downloadUrl) }
+                UpdateNowButton(cfg.downloadUrl, cfg.latestVersionName)
         }
         if (c.backendMode == BackendMode.DEMO) {
             ExpandableCard(stringResource(R.string.r_settings_sim_title), stringResource(R.string.r_settings_sim_sub)) {

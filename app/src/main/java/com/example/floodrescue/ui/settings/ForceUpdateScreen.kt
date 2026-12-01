@@ -54,7 +54,7 @@ fun ForceUpdateScreen(nav: NavController) {
         )
         if (!cfg?.changelog.isNullOrBlank()) Text(stringResource(R.string.r_force_whats_new, cfg!!.changelog), style = MaterialTheme.typography.bodyMedium)
         val url = cfg?.downloadUrl.orEmpty()
-        if (url.startsWith("https://")) BigButton(stringResource(R.string.r_force_download), ModeColors.Rescuer) { openUrl(ctx, url) }
+        if (url.startsWith("https://")) UpdateNowButton(url, cfg?.latestVersionName.orEmpty())
         else Text(stringResource(R.string.r_force_no_link), style = MaterialTheme.typography.bodyMedium)
 
         OutlinedButton(

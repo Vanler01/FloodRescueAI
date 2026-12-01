@@ -19,9 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.floodrescue.domain.UpdateState
@@ -68,6 +70,52 @@ fun UpdateBanner(nav: NavController, mode: String) {
             Text(stringResource(R.string.r_update_banner), color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
             if (cfg.criticalMessage.isNotBlank()) Text(cfg.criticalMessage, color = Color.White,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** v0.3.0 ข้อ g: "อัปเดตเลย" = ดาวน์โหลดในแอป → ตัวติดตั้งของระบบ · ลิงก์ไม่ใช่ https ใช้ไม่ได้ */
+@Composable
+fun UpdateNowButton(downloadUrl: String, versionName: String, color: Color = ModeColors.Rescuer) {
+    val c = appContainer()
+    val ctx = LocalContext.current
+    val st by c.apkUpdater.state.collectAsState()
+    var clicked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(st) { if (st is com.example.floodrescue.data.ApkState.Ready && clicked) { clicked = false; c.apkUpdater.install() } }
+    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        when (val s = st) {
+            is com.example.floodrescue.data.ApkState.Running -> {
+                if (s.pct != null) androidx.compose.material3.LinearProgressIndicator(progress = { s.pct / 100f }, modifier = Modifier.fillMaxWidth())
+                else androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(if (s.pct != null) stringResource(R.string.g_update_downloading, s.pct) else stringResource(R.string.g_update_downloading_unknown),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+            }
+            is com.example.floodrescue.data.ApkState.Ready -> {
+                Text(stringResource(R.string.g_update_ready), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                com.example.floodrescue.ui.common.BigButton(stringResource(R.string.g_update_install), color) { c.apkUpdater.install() }
+            }
+            else -> {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("update-now")) {
+                    com.example.floodrescue.ui.common.BigButton(stringResource(R.string.g_update_now), color) {
+                        clicked = true; c.apkUpdater.start(downloadUrl, versionName)
+                    }
+                }
+            }
+        }
+        (st as? com.example.floodrescue.data.ApkState.Failed)?.let { f ->
+            Text(
+                stringResource(when (f.reason) {
+                    com.example.floodrescue.data.Reason.BAD_URL -> R.string.g_update_err_url
+                    com.example.floodrescue.data.Reason.DOWNLOAD -> R.string.g_update_err_download
+                    com.example.floodrescue.data.Reason.INSTALL -> R.string.g_update_err_install
+                    com.example.floodrescue.data.Reason.NEED_PERMISSION -> R.string.g_update_need_perm
+                }),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("update-error"),
+            )
+            if (f.reason != com.example.floodrescue.data.Reason.NEED_PERMISSION && downloadUrl.startsWith("https://"))
+                androidx.compose.material3.OutlinedButton({ com.example.floodrescue.ui.common.openUrl(ctx, downloadUrl) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.g_update_open_browser)) }
         }
     }
 }

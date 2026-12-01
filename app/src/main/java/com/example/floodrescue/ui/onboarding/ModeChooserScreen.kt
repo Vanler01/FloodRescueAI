@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Emergency
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -41,12 +42,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.floodrescue.data.store.AppMode
 import com.example.floodrescue.ui.common.appContainer
+import com.example.floodrescue.ui.coordinator.CoordinatorColor
 import com.example.floodrescue.ui.nav.Routes
 import com.example.floodrescue.ui.theme.ModeColors
 import kotlinx.coroutines.launch
@@ -99,6 +102,15 @@ fun ModeChooserScreen(nav: NavController) {
                 subtitle = stringResource(R.string.r_mode_rescuer_sub),
                 onClick = { go(AppMode.RESCUER, Routes.RESCUER_MENU) },
             ) {}
+            // การ์ดม่วง: ผู้ประสานงาน (v0.3.0 ข้อ k)
+            ModeCard(
+                brush = Brush.linearGradient(listOf(CoordinatorColor, Color(0xFF311B92))),
+                icon = Icons.Rounded.Hub,
+                title = stringResource(R.string.g_mode_coordinator),
+                subtitle = stringResource(R.string.g_mode_coordinator_sub),
+                onClick = { nav.navigate(Routes.COORDINATOR) },
+                modifier = Modifier.testTag("mode-coordinator"),
+            ) {}
         }
         Text(
             stringResource(R.string.r_mode_footer, stringResource(if (c.backendMode == BackendMode.DEMO) R.string.r_backend_demo else R.string.r_backend_firebase), c.versionName),
@@ -117,10 +129,11 @@ private fun ModeCard(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     extra: @Composable () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 190.dp).clip(RoundedCornerShape(28.dp)).background(brush)
+        modifier.fillMaxWidth().heightIn(min = 190.dp).clip(RoundedCornerShape(28.dp)).background(brush)
             .clickable(onClick = onClick).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
