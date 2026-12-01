@@ -1,4 +1,4 @@
-/* FloodRescue AI — เว็บ v0.2.2 (ต่อ Firebase ตัวเดียวกับแอป Android)
+/* FloodRescue AI — เว็บ v0.3.0-beta.1 (ต่อ Firebase ตัวเดียวกับแอป Android)
  * หน้าจอหลักเหมือนแอป: ยินยอม → เลือกโหมด (แดง ผู้ใช้ / ฟ้า ผู้ช่วยเหลือ) → SOS / สถานะ · พร้อมช่วยเหลือ / เคส / นำทาง
  * ทุกปุ่มมี data-testid ให้บอทกดได้ (ดู BOT-GUIDE)
  */
@@ -6,7 +6,7 @@ import * as fr from "./frcore.js";
 import { createBackend } from "./backend.js";
 import qrcode from "qrcode-generator";
 
-const VERSION = "0.2.2";
+const VERSION = "0.3.0-beta.1";
 const POLICY_VERSION = 2;
 const cfg = window.FR_CONFIG || {};
 const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: cfg.emulatorHost || "127.0.0.1" } : null });
@@ -457,7 +457,9 @@ async function finishCase(cancel) {
   const a = store.get("activeCase"); if (!a) return;
   try {
     if (cancel) {
-      await be.postStatus(a.id, await fr.seal(JSON.stringify({ status: "CANCELLED", at: Date.now(), by: "user", note: "" }), [fr.publicOf(a.caseKey)]));
+      // ญาติที่ได้รับเคสต้องเปิดสถานะ "ยกเลิก" ได้ด้วย (เดิมส่งถึงกุญแจเคสอย่างเดียว ญาติเห็นค้าง "ส่งคำขอแล้ว") — ตรงกับ Android (payload.reply)
+      const fam = store.get("familyContacts", []).filter((c) => (a.familyIds || []).includes(c.keyId)).map((c) => ({ keyId: c.keyId, pub: c.pub }));
+      await be.postStatus(a.id, await fr.seal(JSON.stringify({ status: "CANCELLED", at: Date.now(), by: "user", note: "" }), [fr.publicOf(a.caseKey), ...fam]));
       await be.closeIncident(a.cell, a.id);
     }
     const now = Date.now();
