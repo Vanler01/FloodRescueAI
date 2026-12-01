@@ -18,7 +18,11 @@ data class TriageResult(
     val incomplete: Boolean,
     val equipment: List<String>,
     val policy: String = "triage-v3",
+    val equipmentKeys: List<EqItem> = emptyList(),
 )
+
+/** รายการอุปกรณ์แบบ key ภาษา + ค่าที่ใส่ใน {n} / {list} */
+data class EqItem(val key: String, val args: Map<String, String> = emptyMap())
 
 object TriagePolicy {
     private val DANGER = setOf("electric", "snake", "vehicle", "trapped", "rising", "unsafe")
@@ -49,18 +53,23 @@ object TriagePolicy {
         val danger = p == TriagePriority.CRITICAL || hz.any { it in DANGER } || chronic >= 1 || vulnerable >= 2
         if ("safe" in hz && !incomplete && !danger) p = TriagePriority.NORMAL
         if (incomplete && p.level < TriagePriority.HIGH.level) p = TriagePriority.HIGH
-        val eq = mutableListOf("เสื้อชูชีพ $total ตัว", "น้ำดื่มและอาหารยังชีพ")
+        // v0.3.0: แต่ละรายการมี key ภาษา (i18n/*/common.json "eq.*") ให้หน้าจอแสดงตามภาษาผู้ดู · ข้อความไทยคงไว้ในซอง (ซองเก่า/แอปเก่า)
+        val eq = mutableListOf<String>()
+        val eqKeys = mutableListOf<EqItem>()
+        fun add(th: String, key: String, vararg args: Pair<String, String>) { eq += th; eqKeys += EqItem(key, mapOf(*args)) }
+        add("เสื้อชูชีพ $total ตัว", "eq.lifejackets", "n" to "$total")
+        add("น้ำดื่มและอาหารยังชีพ", "eq.water_food")
         if (bed >= 1) {
-            eq += "เปลสนามเคลื่อนย้ายผู้ป่วยติดเตียง ($bed เตียง)"; eq += "ทีมแพทย์ฉุกเฉิน / เรือท้องแบนขนาดใหญ่"
-        } else if (cant >= 1) eq += "อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง ($cant คน)"
-        if (chronic >= 1) eq += "เวชภัณฑ์/ยาประจำตัว (${d.diseases.joinToString(", ")})"
-        if ((d.children ?: 0) >= 1) eq += "ชูชีพเด็กเล็กและนม/อาหารเด็ก"
-        if ("medical" in hz) eq += "ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล"
-        if ("electric" in hz) eq += "ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า"
-        if ("snake" in hz) eq += "ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง"
-        if ("pet" in hz) eq += "กรงหรือสายจูงสัตว์เลี้ยง"
-        if ("vehicle" in hz) eq += "ทีมกู้ภัยทางน้ำ/เชือกโยน · ค้อนทุบกระจกรถ"
-        else if ("trapped" in hz || roof) eq += "เรือ + เชือกโยน/ห่วงชูชีพ (ผู้ติดค้าง)"
-        return TriageResult(p, score, total, incomplete, eq)
+            add("เปลสนามเคลื่อนย้ายผู้ป่วยติดเตียง ($bed เตียง)", "eq.stretcher", "n" to "$bed"); add("ทีมแพทย์ฉุกเฉิน / เรือท้องแบนขนาดใหญ่", "eq.medic_boat")
+        } else if (cant >= 1) add("อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง ($cant คน)", "eq.support", "n" to "$cant")
+        if (chronic >= 1) add("เวชภัณฑ์/ยาประจำตัว (${d.diseases.joinToString(", ")})", "eq.meds", "list" to d.diseases.joinToString(", "))
+        if ((d.children ?: 0) >= 1) add("ชูชีพเด็กเล็กและนม/อาหารเด็ก", "eq.child")
+        if ("medical" in hz) add("ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล", "eq.medic")
+        if ("electric" in hz) add("ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า", "eq.electric")
+        if ("snake" in hz) add("ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง", "eq.snake")
+        if ("pet" in hz) add("กรงหรือสายจูงสัตว์เลี้ยง", "eq.pet")
+        if ("vehicle" in hz) add("ทีมกู้ภัยทางน้ำ/เชือกโยน · ค้อนทุบกระจกรถ", "eq.vehicle")
+        else if ("trapped" in hz || roof) add("เรือ + เชือกโยน/ห่วงชูชีพ (ผู้ติดค้าง)", "eq.trapped")
+        return TriageResult(p, score, total, incomplete, eq, equipmentKeys = eqKeys)
     }
 }

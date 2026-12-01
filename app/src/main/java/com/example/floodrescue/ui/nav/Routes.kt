@@ -3,6 +3,7 @@ package com.example.floodrescue.ui.nav
 /** เส้นทางทุกหน้า — ชื่อตายตัว (สัญญากลาง) ห้ามเปลี่ยนโดยไม่แก้ CONTRACTS */
 object Routes {
     const val SPLASH = "splash"
+    const val LANGUAGE = "language"          // v0.3.0 เลือกภาษา (ครั้งแรก + จากหน้ายินยอม/ตั้งค่า)
     const val CONSENT = "consent"            // หน้ายินยอมแบบแอปธนาคาร (ครั้งแรก / นโยบายเปลี่ยน)
     const val MODE = "mode"                  // เลือกโหมด: การ์ดแดงผู้ใช้ / การ์ดฟ้าผู้ช่วยเหลือ
     const val PERMISSIONS = "permissions"    // ขอสิทธิ์แบบแอปธนาคาร (หลังยินยอม แสดงครั้งเดียว)

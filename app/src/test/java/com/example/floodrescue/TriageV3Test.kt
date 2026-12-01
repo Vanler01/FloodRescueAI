@@ -55,4 +55,19 @@ class TriageV3Test {
         }
         assertEquals("", fails.joinToString("\n"))
     }
+
+    @Test fun equipmentKeysRenderToThaiText() {
+        val th = JSONObject(File("../i18n/th/common.json").readText())
+        val cases = JSONObject(File("../web/test/vectors/triage_v3.json").readText()).getJSONArray("cases")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val t = TriagePolicy.evaluate(draftFor(c))
+            assertEquals(c.getString("id"), t.equipment.size, t.equipmentKeys.size)
+            t.equipmentKeys.forEachIndexed { j, e ->
+                assertTrue("missing ${e.key}", th.has(e.key))
+                val r = Regex("\\{(\\w+)\\}").replace(th.getString(e.key)) { m -> e.args[m.groupValues[1]] ?: m.value }
+                assertEquals("${c.getString("id")} ${e.key}", t.equipment[j], r)
+            }
+        }
+    }
 }

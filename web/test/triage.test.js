@@ -33,3 +33,15 @@ test("triage v3: policy label + old envelope without situations reads the same",
   assert.equal(fr.hazardLabel("vehicle"), "ติดอยู่ในรถ");
   assert.equal(fr.hazardLabel("medical"), "ต้องการการรักษาด่วน");
 });
+
+test("v0.3.0: equipment keys render to the same Thai text (catalog i18n/th/common.json)", () => {
+  const th = JSON.parse(readFileSync(new URL("../../i18n/th/common.json", import.meta.url)));
+  for (const c of cases) {
+    const t = fr.triage(draftFor(c));
+    assert.equal(t.equipmentKeys.length, t.equipment.length, c.id);
+    t.equipmentKeys.forEach(({ k, v }, i) => {
+      assert.ok(th[k], `missing ${k}`);
+      assert.equal(th[k].replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m), t.equipment[i], `${c.id} ${k}`);
+    });
+  }
+});

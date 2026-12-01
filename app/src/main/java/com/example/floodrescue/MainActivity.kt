@@ -11,6 +11,9 @@ import com.example.floodrescue.ui.nav.AppNavigation
 import com.example.floodrescue.ui.theme.FloodTheme
 
 class MainActivity : ComponentActivity() {
+    /** v0.3.0: ภาษาที่ผู้ใช้เลือก (12 ภาษา) */
+    override fun attachBaseContext(newBase: android.content.Context) { super.attachBaseContext(com.example.floodrescue.ui.common.Lang.wrap(newBase)) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

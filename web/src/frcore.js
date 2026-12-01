@@ -221,18 +221,22 @@ export async function open(sealed, id) {
     const danger = p === 'CRITICAL' || [...hz].some((h) => DANGER.has(h)) || chronic >= 1 || vulnerable >= 2;
     if (hz.has('safe') && !incomplete && !danger) p = 'NORMAL'; // v3: "ยังอยู่ได้" + ข้อมูลครบ → เขียว
     if (incomplete && PRIORITY[p].level < PRIORITY.HIGH.level) p = 'HIGH'; // กฎ UNKNOWN: ขั้นต่ำ "เร่งด่วน"
-    const eq = [`เสื้อชูชีพ ${total} ตัว`, 'น้ำดื่มและอาหารยังชีพ'];
-    if (bed >= 1) { eq.push(`เปลสนามเคลื่อนย้ายผู้ป่วยติดเตียง (${bed} เตียง)`); eq.push('ทีมแพทย์ฉุกเฉิน / เรือท้องแบนขนาดใหญ่'); }
-    else if (cant >= 1) eq.push(`อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง (${cant} คน)`);
-    if (chronic >= 1) eq.push(`เวชภัณฑ์/ยาประจำตัว (${d.diseases.join(', ')})`);
-    if (n(d.children) >= 1) eq.push('ชูชีพเด็กเล็กและนม/อาหารเด็ก');
-    if (hz.has('medical')) eq.push('ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล');
-    if (hz.has('electric')) eq.push('ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า');
-    if (hz.has('snake')) eq.push('ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง');
-    if (hz.has('pet')) eq.push('กรงหรือสายจูงสัตว์เลี้ยง');
-    if (hz.has('vehicle')) eq.push('ทีมกู้ภัยทางน้ำ/เชือกโยน · ค้อนทุบกระจกรถ');
-    else if (hz.has('trapped') || roof) eq.push('เรือ + เชือกโยน/ห่วงชูชีพ (ผู้ติดค้าง)');
-    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, policy: 'triage-v3' };
+    // v0.3.0: key ภาษาคู่กับข้อความไทย (ตรงกับ EqItem ใน Kotlin)
+    const eq = [], eqKeys = [];
+    const add = (th, k, v = {}) => { eq.push(th); eqKeys.push({ k, v }); };
+    add(`เสื้อชูชีพ ${total} ตัว`, 'eq.lifejackets', { n: String(total) });
+    add('น้ำดื่มและอาหารยังชีพ', 'eq.water_food');
+    if (bed >= 1) { add(`เปลสนามเคลื่อนย้ายผู้ป่วยติดเตียง (${bed} เตียง)`, 'eq.stretcher', { n: String(bed) }); add('ทีมแพทย์ฉุกเฉิน / เรือท้องแบนขนาดใหญ่', 'eq.medic_boat'); }
+    else if (cant >= 1) add(`อุปกรณ์พยุงตัวและเจ้าหน้าที่ช่วยพยุง (${cant} คน)`, 'eq.support', { n: String(cant) });
+    if (chronic >= 1) add(`เวชภัณฑ์/ยาประจำตัว (${d.diseases.join(', ')})`, 'eq.meds', { list: d.diseases.join(', ') });
+    if (n(d.children) >= 1) add('ชูชีพเด็กเล็กและนม/อาหารเด็ก', 'eq.child');
+    if (hz.has('medical')) add('ทีมแพทย์ฉุกเฉิน / ชุดปฐมพยาบาล', 'eq.medic');
+    if (hz.has('electric')) add('ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า', 'eq.electric');
+    if (hz.has('snake')) add('ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง', 'eq.snake');
+    if (hz.has('pet')) add('กรงหรือสายจูงสัตว์เลี้ยง', 'eq.pet');
+    if (hz.has('vehicle')) add('ทีมกู้ภัยทางน้ำ/เชือกโยน · ค้อนทุบกระจกรถ', 'eq.vehicle');
+    else if (hz.has('trapped') || roof) add('เรือ + เชือกโยน/ห่วงชูชีพ (ผู้ติดค้าง)', 'eq.trapped');
+    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, equipmentKeys: eqKeys, policy: 'triage-v3' };
   }
 
   // ---------------- geohash ----------------

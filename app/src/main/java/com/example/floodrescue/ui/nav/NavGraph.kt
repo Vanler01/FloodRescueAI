@@ -47,6 +47,7 @@ suspend fun decideStart(c: AppContainer): String {
     val upd = runCatching { kotlinx.coroutines.withTimeoutOrNull(4000) { c.updates.check() } }.getOrNull()   // เน็ตแย่ = ไม่รอนาน
     if (upd?.state == UpdateState.FORCE) return Routes.FORCE_UPDATE
     c.incidents.restore()
+    if (com.example.floodrescue.ui.common.Lang.saved(c.context) == null) return Routes.LANGUAGE   // v0.3.0: ครั้งแรกเลือกภาษาก่อน
     return if (ConsentGate.isValid(runCatching { c.consent.current.first() }.getOrNull())) Routes.MODE else Routes.CONSENT
 }
 
@@ -62,6 +63,7 @@ fun AppNavigation(nav: NavHostController = rememberNavController()) {
     ) {
         // worker A
         composable(Routes.SPLASH) { SplashScreen(nav) }
+        composable(Routes.LANGUAGE) { com.example.floodrescue.ui.onboarding.LanguageScreen(nav) }
         composable(Routes.CONSENT) { ConsentScreen(nav) }
         composable(Routes.PERMISSIONS) { PermissionsOnboardingScreen(nav) }
         composable(Routes.MODE) { ModeChooserScreen(nav) }
