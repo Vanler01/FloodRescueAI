@@ -31,7 +31,12 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
-        run: node retention.js
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ] || [ -z "$FIREBASE_DATABASE_URL" ]; then
+            echo "Secrets FIREBASE_SERVICE_ACCOUNT / FIREBASE_DATABASE_URL not set yet - skipping (no failure email)."
+            exit 0
+          fi
+          node retention.js
       # To actually delete, the maintainer replaces the step above with this one (both switches are required):
       # - name: Retention (DELETE)
       #   working-directory: tools
