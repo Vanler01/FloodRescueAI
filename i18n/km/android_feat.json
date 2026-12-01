@@ -1,0 +1,17 @@
+{
+ "f.case.distance": "ចម្ងាយ {km} គ.ម.",
+ "f.case.assigned_badge": "អ្នកសម្របសម្រួលបានចាត់ករណីនេះឱ្យអ្នក",
+ "f.track.title": "អ្នកជួយសង្គ្រោះកំពុងធ្វើដំណើរមក",
+ "f.track.eta": "ចម្ងាយ {km} គ.ម. · នឹងមកដល់ក្នុងប្រហែល {min} នាទី",
+ "f.track.eta_now": "ចម្ងាយ {km} គ.ម. · ជិតដល់ហើយ",
+ "f.track.stale": "ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ {min} នាទីមុន",
+ "f.track.moving": "កំពុងធ្វើដំណើរមក",
+ "f.track.progress_desc": "វឌ្ឍនភាពដំណើររបស់អ្នកជួយសង្គ្រោះ",
+ "f.share.line": "ផ្ញើតាម LINE",
+ "f.share.messenger": "ផ្ញើតាម Messenger",
+ "f.share.system": "ចែករំលែក",
+ "f.share.note": "ត្រូវការអ៊ីនធឺណិត · គ្មានអ៊ីនធឺណិត៖ ប្រើ SMS",
+ "f.share.intro": "ស្នើសុំជំនួយ · {prio}",
+ "f.share.people": "ចំនួនមនុស្ស៖ {n}",
+ "f.share.footer": "ផ្ញើពី FloodRescue AI"
+}

@@ -1,0 +1,17 @@
+{
+ "f.case.distance": "{km} ကီလိုမီတာအကွာ",
+ "f.case.assigned_badge": "ညှိနှိုင်းရေးမှူးက ဤကိစ္စကို သင့်အား တာဝန်ပေးထားသည်",
+ "f.track.title": "ကယ်ဆယ်သူ လာနေသည်",
+ "f.track.eta": "{km} ကီလိုမီတာအကွာ · ခန့်မှန်း {min} မိနစ်အတွင်း ရောက်မည်",
+ "f.track.eta_now": "{km} ကီလိုမီတာအကွာ · နီးပါးရောက်ပြီ",
+ "f.track.stale": "နောက်ဆုံးအပ်ဒိတ် {min} မိနစ်က",
+ "f.track.moving": "လမ်းတွင်ရှိသည်",
+ "f.track.progress_desc": "ကယ်ဆယ်သူ၏ ခရီးတိုးတက်မှု",
+ "f.share.line": "LINE ဖြင့်ပို့",
+ "f.share.messenger": "Messenger ဖြင့်ပို့",
+ "f.share.system": "မျှဝေ",
+ "f.share.note": "အင်တာနက်လို · မရှိလျှင် SMS သုံးပါ",
+ "f.share.intro": "အကူအညီတောင်းနေသည် · {prio}",
+ "f.share.people": "လူဦးရေ: {n}",
+ "f.share.footer": "FloodRescue AI မှ ပို့သည်"
+}

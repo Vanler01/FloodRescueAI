@@ -1,0 +1,17 @@
+{
+ "f.case.distance": "ຫ່າງ {km} ກມ",
+ "f.case.assigned_badge": "ຜູ້ປະສານງານມອບເຄສນີ້ໃຫ້ທ່ານ",
+ "f.track.title": "ຜູ້ຊ່ວຍເຫຼືອກຳລັງມາ",
+ "f.track.eta": "ຫ່າງ {km} ກມ · ຈະຮອດໃນປະມານ {min} ນາທີ",
+ "f.track.eta_now": "ຫ່າງ {km} ກມ · ໃກ້ຮອດແລ້ວ",
+ "f.track.stale": "ອັບເດດຄັ້ງລ່າສຸດ {min} ນາທີກ່ອນ",
+ "f.track.moving": "ກຳລັງມາ",
+ "f.track.progress_desc": "ຄວາມຄືບໜ້າການເດີນທາງຂອງຜູ້ຊ່ວຍເຫຼືອ",
+ "f.share.line": "ສົ່ງທາງ LINE",
+ "f.share.messenger": "ສົ່ງທາງ Messenger",
+ "f.share.system": "ແບ່ງປັນ",
+ "f.share.note": "ຕ້ອງມີອິນເຕີເນັດ · ບໍ່ມີ: ໃຊ້ SMS",
+ "f.share.intro": "ຂໍຄວາມຊ່ວຍເຫຼືອ · {prio}",
+ "f.share.people": "ຈຳນວນຄົນ: {n}",
+ "f.share.footer": "ສົ່ງຈາກ FloodRescue AI"
+}
