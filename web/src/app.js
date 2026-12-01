@@ -547,7 +547,6 @@ async function send() {
     const { env, caseKey, dek } = await fr.buildIncident({ draft: p.draft, lat: p.lat, lng: p.lng, note: p.note, profile: p.profile || {}, rescuers, family, archiveKey });
     stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
     store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), lat: p.lat, lng: p.lng, priority: p.triage.priority, people: p.triage.total, rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
-    be.markStatus(env.id, [], null, env.expiresAt).catch(() => {});   // v0.3.0 (ข้อ d): จองความเป็นเจ้าของสถานะ · ไม่รอ ไม่อยู่ในเส้นทางส่ง
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
     watchStatus(); go("status");
   } catch (e) {

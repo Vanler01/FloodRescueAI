@@ -7,12 +7,14 @@ import { pathToFileURL } from "node:url";
 const HOUR = 3600_000;
 export const PRESENCE_MAX_AGE = 24 * HOUR;
 export const BATCH = 500;
-const ALLOWED = /^(incidents\/[^/]+\/[^/]+|status\/[^/]+|familyInbox\/[^/]+\/[^/]+|archive\/[^/]+|rescuers\/[^/]+\/[^/]+)$/;
+const ALLOWED = /^(incidents\/[^/]+\/[^/]+|status\/[^/]+|familyInbox\/[^/]+\/[^/]+|archive\/[^/]+|rescuers\/[^/]+\/[^/]+|track\/[^/]+|assign\/[^/]+)$/;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const obj = (v) => (v && typeof v === "object" ? v : {});
 
 // Pure decision function. snapshot = { incidents, status, familyInbox, archive, rescuers } (other roots ignored).
 // Returns { deletions:[{path,reason,kind,id}], openPastExpiry:[id], legacyOrphan:[id], rescuersNoTimestamp:n }
+const TRACK_MAX_AGE = 2 * 3600_000;
+const ASSIGN_MAX_AGE = 24 * 3600_000;
 export function plan(snapshot, now) {
   const s = obj(snapshot);
   const deletions = [], openPastExpiry = [], legacyOrphan = [];
@@ -48,13 +50,21 @@ export function plan(snapshot, now) {
       else if (t < now - PRESENCE_MAX_AGE) add("rescuers", `rescuers/${cell}/${key}`, key, "presence older than 24h");
     }
   }
+  // v0.3.0: ตำแหน่งผู้ช่วยเหลือ — ปกติผู้ช่วยเหลือลบเองเมื่อถึงจุด · ค้าง (แอปปิดกลางทาง) เกิน 2 ชม. = ลบ
+  for (const [id, e] of Object.entries(obj(s.track))) {
+    if (isNum(obj(e).at) && e.at < now - TRACK_MAX_AGE) add("track", `track/${id}`, id, "rescuer position older than 2h");
+  }
+  // การมอบเคส/เคสซ้ำ — เคสไม่อยู่แล้วและเก่ากว่า 24 ชม. = ลบ (เคสที่ยังเปิดอยู่ไม่แตะ)
+  for (const [id, e] of Object.entries(obj(s.assign))) {
+    if (!incidentIds.has(id) && isNum(obj(e).at) && e.at < now - ASSIGN_MAX_AGE) add("assign", `assign/${id}`, id, "case gone, older than 24h");
+  }
   return { deletions, openPastExpiry, legacyOrphan, rescuersNoTimestamp };
 }
 
 const hash8 = (s) => createHash("sha256").update(s).digest("hex").slice(0, 8);
 
 export function summarize(result, mode, now) {
-  const kinds = ["incidentsClosedExpired", "status", "familyInbox", "archive", "rescuers"];
+  const kinds = ["incidentsClosedExpired", "status", "familyInbox", "archive", "rescuers", "track", "assign"];
   const counts = Object.fromEntries(kinds.map((k) => [k, 0]));
   const sampleIds = Object.fromEntries([...kinds, "openPastExpiry", "legacyOrphan"].map((k) => [k, []]));
   for (const d of result.deletions) {
@@ -105,7 +115,7 @@ export async function main(env = process.env, argv = process.argv.slice(2)) {
   const db = await connect(env, argv);
   const now = Date.now();
   const snapshot = {};
-  for (const k of ["incidents", "status", "familyInbox", "archive", "rescuers"]) snapshot[k] = (await db.ref(k).get()).val();
+  for (const k of ["incidents", "status", "familyInbox", "archive", "rescuers", "track", "assign"]) snapshot[k] = (await db.ref(k).get()).val();
   const result = plan(snapshot, now);
   const del = deleteEnabled(env, argv);
   const out = summarize(result, del ? "delete" : "dry-run", now);

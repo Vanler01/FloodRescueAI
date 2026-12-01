@@ -98,7 +98,6 @@ class IncidentService(
         val c = ActiveCase(id, cell, now, payload, caseKey, dek, sealed.recipients.keys, rescuers.size, goodFamily.size, archiveKey != null, env)
         _active.value = c
         persist(c)
-        scope?.launch { runCatching { backend.markStatus(id, emptyList(), null, env.expiresAt) } }   // v0.3.0 (ข้อ d): จองความเป็นเจ้าของสถานะ · ไม่อยู่ในเส้นทางส่ง
         c
     }
 

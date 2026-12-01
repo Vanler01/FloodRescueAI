@@ -1,6 +1,7 @@
 package com.example.floodrescue
 
 import android.os.Bundle
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +19,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as FloodApp).container
+        // โหมดเฝ้าแจ้งเตือนเปิดค้างไว้ แต่บริการหายไป (เช่น รีสตาร์ทเครื่อง) → เริ่มใหม่เมื่อเปิดแอป สวิตช์จะได้ไม่โกหก
+        container.appScope.launch {
+            if (runCatching { com.example.floodrescue.notify.NotifyPrefs(container.secure).isOn() }.getOrDefault(false))
+                com.example.floodrescue.notify.WatchControl.start(applicationContext)
+        }
         setContent {
             val theme by container.settings.theme.collectAsState(initial = AppThemeId.RESCUE_BLUE)
             FloodTheme(theme) { AppNavigation() }

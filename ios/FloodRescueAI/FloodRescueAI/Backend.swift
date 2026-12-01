@@ -89,6 +89,8 @@ actor Backend {
         if !inc.cell.isEmpty { updates["incidents/\(inc.cell)/\(inc.id)"] = env }
         for k in familyKeyIds where k.rangeOfCharacter(from: CharacterSet(charactersIn: ".#$[]/")) == nil { updates["familyInbox/\(k)/\(inc.id)"] = env }
         if updates.isEmpty { throw Failure(errorDescription: "no destination") }
+        // ข้อ d: จองความเป็นเจ้าของสถานะในการเขียนครั้งเดียวกัน
+        updates["status/\(inc.id)/_meta"] = ["owner": me, "closedAt": NSNull(), "expiresAt": inc.expiresAt] as [String: Any]
         try await call("PATCH", "", body: updates)
     }
 

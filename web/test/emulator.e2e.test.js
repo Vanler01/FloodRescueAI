@@ -85,8 +85,8 @@ test("v0.3.0 ข้อ a/d: ปิดเคสแล้วสถานะยั�
   const user = mk("u"), stranger = mk("s");
   const fam = await fr.newIdentity();
   const { env, caseKey } = await fr.buildIncident({ draft: fr.keywordExtract("ติดอยู่ในรถ"), lat: HATYAI[0], lng: HATYAI[1], rescuers: [], family: [fr.publicOf(fam)] });
-  await user.publishIncident(env, [fam.keyId]);
-  await user.markStatus(env.id, [], null, env.expiresAt);
+  await user.publishIncident(env, [fam.keyId]);   // _meta ถูกเขียนพร้อมเคสในครั้งเดียว (ข้อ d)
+  await assert.rejects(stranger.markStatus(env.id, [], null, env.expiresAt), "คนอื่นต้องแย่งจอง _meta ไม่ได้หลังส่งเคส");
   await user.postStatus(env.id, await fr.seal(JSON.stringify({ status: "CANCELLED", at: Date.now(), by: "user", note: "" }), [fr.publicOf(caseKey), fr.publicOf(fam)]));
   const now = Date.now();
   await user.markStatus(env.id, [fam.keyId], now, now + 24 * 3600_000);

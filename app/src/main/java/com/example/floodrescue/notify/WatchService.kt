@@ -55,6 +55,9 @@ class WatchService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** ข้อความแจ้งเตือนใช้ภาษาที่เลือกในแอป (ไม่ใช่ภาษาเครื่อง) */
+    override fun attachBaseContext(base: Context) { super.attachBaseContext(Lang.wrap(base)) }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val c = (application as FloodApp).container
         if (intent?.action == WatchControl.ACTION_STOP) {

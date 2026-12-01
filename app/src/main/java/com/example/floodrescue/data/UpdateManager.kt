@@ -50,7 +50,8 @@ class ApkUpdater(private val context: android.content.Context, private val scope
         if (!url.startsWith("https://")) { _state.value = ApkState.Failed(Reason.BAD_URL); return }
         val dir = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
         if (dir == null) { _state.value = ApkState.Failed(Reason.DOWNLOAD); return }
-        val f = java.io.File(dir, apkFileName(versionName)).also { runCatching { it.delete() }; file = it }
+        dir.listFiles { x -> x.name.endsWith(".apk") }?.forEach { runCatching { it.delete() } }   // ลบไฟล์อัปเดตรุ่นเก่าที่ค้าง (รุ่นละ ~26 MB)
+        val f = java.io.File(dir, apkFileName(versionName)).also { file = it }
         val dm = context.getSystemService(android.app.DownloadManager::class.java)
         if (dm == null) { _state.value = ApkState.Failed(Reason.DOWNLOAD); return }
         val id = runCatching {

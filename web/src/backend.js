@@ -79,6 +79,8 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       if (env.cell) updates[`incidents/${env.cell}/${env.id}`] = data;
       for (const k of familyKeyIds) if (!/[.#$\[\]\/]/.test(k)) updates[`familyInbox/${k}/${env.id}`] = data;
       if (!Object.keys(updates).length) throw new Error("no destination");
+      // ข้อ d: จองความเป็นเจ้าของสถานะในการเขียนครั้งเดียวกัน (แยกเขียนทีหลัง = คนอื่นแย่งจองก่อนได้ / เน็ตหลุดแล้วไม่มี _meta)
+      updates[`status/${env.id}/_meta`] = { owner: me, closedAt: null, expiresAt: env.expiresAt };
       // มือถือเน็ตช้า: ต่อฐานข้อมูลครั้งแรก + เขียน อาจเกิน 10 วิ → รอ 25 วิ (id เดิม เขียนซ้ำได้ ไม่เกิดเคสซ้ำ)
       await withTimeout(update(ref(db), updates), 25000, "เซิร์ฟเวอร์ไม่ตอบใน 25 วินาที");
     },

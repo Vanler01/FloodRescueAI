@@ -125,7 +125,6 @@ final class AppModel: NSObject, ObservableObject {
             let ac = ActiveCase(id: inc.id, cell: cell, createdAt: inc.createdAt, expiresAt: inc.expiresAt, caseKey: inc.caseKey,
                                 rescuerCount: rescuers.count, familyCount: family.count, priority: inc.triage.priority)
             activeCase = ac; Store.set("activeCase", ac)
-            Task { try? await backend.markStatus(id: inc.id, closedAt: nil, expiresAt: inc.expiresAt) }
             events = []; serverSaved = true
             text = ""; shortcuts = []; showConfirm = false
             push(.status)

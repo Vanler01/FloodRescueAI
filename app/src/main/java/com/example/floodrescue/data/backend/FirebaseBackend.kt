@@ -119,6 +119,8 @@ class FirebaseBackend(private val db: FirebaseDatabase, private val auth: Fireba
         if (env.cell.isNotEmpty()) updates["incidents/${env.cell}/${env.id}"] = data   // ไม่มีตำแหน่ง = ส่งได้แค่ครอบครัว
         familyKeyIds.filter { k -> k.none { it in ".#$[]/" } }.forEach { updates["familyInbox/$it/${env.id}"] = data }
         if (updates.isEmpty()) error("no destination")
+        // ข้อ d: จองความเป็นเจ้าของสถานะในการเขียนครั้งเดียวกัน (กันคนอื่นแย่งจอง _meta ก่อน)
+        updates["status/${env.id}/_meta"] = hashMapOf<String, Any?>("owner" to me, "closedAt" to null, "expiresAt" to env.expiresAt)
         root.updateChildren(updates).awaitW()
     }
 

@@ -95,3 +95,14 @@ test("sampleIds capped at 5", () => {
   assert.equal(s.counts.archive, 9);
   assert.equal(s.sampleIds.archive.length, 5);
 });
+
+test("v0.3.0: stale rescuer position (>2h) and orphan assignment (>24h, case gone) are deleted; fresh/open ones kept", () => {
+  const now = 10 * 24 * 3600_000;
+  const r = plan({
+    incidents: { w1: { copen: { expiresAt: now + 1000 } } },
+    track: { told: { at: now - 3 * 3600_000 }, tnew: { at: now - 60_000 } },
+    assign: { copen: { by: "k", at: now - 30 * 3600_000 }, cgone: { by: "k", at: now - 30 * 3600_000 }, cgonenew: { by: "k", at: now - 3600_000 } },
+  }, now);
+  const paths = r.deletions.map((d) => d.path).sort();
+  assert.deepEqual(paths, ["assign/cgone", "track/told"]);
+});
