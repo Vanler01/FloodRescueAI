@@ -28,7 +28,7 @@ data class IncidentDraft(
             cannotSelfHelp = ok(cannotSelfHelp), totalPeople = ok(totalPeople),
             water = water?.takeIf { it in 1..5 },
             diseases = diseases.take(10), landmark = landmark.take(120),
-            hazards = hazards.filter { it in HAZARDS }.distinct(),
+            hazards = hazards.filter { it in HAZARDS || it in SITUATIONS }.distinct(),
         )
     }
 }
@@ -40,6 +40,20 @@ val HAZARDS = linkedMapOf(
     "snake" to "งู/สัตว์เลื้อยคลานอันตราย",
     "pet" to "สุนัข/แมว/สัตว์เลี้ยงหายหรือติดอยู่",
 )
+
+/**
+ * v3 (2 ธ.ค. 2569): สถานการณ์ที่ตัวจับคำเจอในข้อความ (ไม่ใช่ปุ่ม) — ส่งในช่อง hazards เดียวกัน (แอปเก่ากรองทิ้งเอง)
+ * ลำดับใน map = ลำดับในผลลัพธ์ · ต้องตรงกับ SITUATIONS ใน web/src/frcore.js
+ */
+val SITUATIONS = linkedMapOf(
+    "vehicle" to "ติดอยู่ในรถ",
+    "trapped" to "ติดอยู่ ออกไม่ได้",
+    "rising" to "น้ำขึ้นเร็ว",
+    "unsafe" to "แจ้งว่าไม่ปลอดภัย",
+    "safe" to "แจ้งว่ายังปลอดภัย/รอได้",
+)
+/** ป้ายของทั้งปุ่มลัดและสถานการณ์ */
+fun hazardLabel(id: String): String = HAZARDS[id] ?: SITUATIONS[id] ?: id
 
 object ThaiNumbers {
     private val words = mapOf("หนึ่ง" to 1, "สอง" to 2, "สาม" to 3, "สี่" to 4, "ห้า" to 5,
@@ -54,6 +68,8 @@ object ThaiNumbers {
 }
 
 object KeywordExtractor {
+    /** คำคู่ = 2 คนเมื่อไม่มีตัวเลข ("ตายายสองคน" = 2 ไม่ใช่ 3) — ต้องมาก่อนคำเดี่ยว */
+    private val ELDER_PAIRS = listOf("ตายาย", "ยายตา", "ปู่ย่า", "ย่าปู่")
     private val ELDERS = listOf("ผู้สูงอายุ", "คนแก่", "คนชรา", "ผู้เฒ่า", "ยาย", "ย่า", "ปู่", "ทวด", "ตา(?![มยกงนบดลวหสค])")
     private val CHILDREN = listOf("ทารก", "เด็กอ่อน", "เด็กเล็ก", "ลูกอ่อน", "ลูกเล็ก", "เด็ก", "ลูก", "หลาน")
     private val BEDRIDDEN = Regex("ติดเตียง|อัมพาต|ลุกไม่ได้|ลุกไม่ไหว")
@@ -65,12 +81,25 @@ object KeywordExtractor {
     )
     private val WATER = listOf(
         Triple(Regex("หลังคา"), 5, "ถึงหลังคา"), Triple(Regex("ชั้น\\s*(2|สอง)|ชั้นบน"), 4, "ท่วมชั้นล่างมิด"),
-        Triple(Regex("ถึงคอ|ระดับคอ"), 4, "ถึงคอ"), Triple(Regex("ถึงอก|ระดับอก|อก"), 4, "ถึงอก"),
+        Triple(Regex("ถึงคอ|ระดับคอ"), 4, "ถึงคอ"), Triple(Regex("ถึงอก|ระดับอก|(?<![ก-ฮ])อก"), 4, "ถึงอก"),
         Triple(Regex("เอว"), 3, "ถึงเอว"), Triple(Regex("เข่า"), 2, "ถึงเข่า"), Triple(Regex("ข้อเท้า|ตาตุ่ม"), 1, "ถึงข้อเท้า"),
     )
     private val N = ThaiNumbers.PATTERN
 
-    private fun countGroup(text: String, words: List<String>): Int? {
+    private val SITUATION_RE = listOf(
+        "vehicle" to Regex("ในรถ|รถจม|รถติดน้ำ|รถลอย|ออกจากรถ"),
+        "trapped" to Regex("ติดอยู่|ติดค้าง|ติดในรถ|ออกไม่ได้|ออกจากบ้านไม่ได้|ออกจากรถไม่ได้|หนีไม่ได้|หนีไม่ทัน"),
+        "rising" to Regex("น้ำขึ้นเร็ว|น้ำขึ้นเรื่อย|น้ำยังขึ้น|น้ำขึ้นสูงขึ้น|น้ำไหลแรง|กระแสน้ำแรง|น้ำเชี่ยว"),
+        "unsafe" to Regex("ไม่ปลอดภัย|อยู่ไม่ได้|อยู่ไม่ไหว"),
+        "safe" to Regex("(?<!ไม่)ปลอดภัย|ยังอยู่ได้|ยังไหว|ไม่ด่วน|รอได้"),
+    )
+
+    fun situations(t: String): List<String> {
+        val found = SITUATION_RE.filter { it.second.containsMatchIn(t) }.map { it.first }
+        return if ("unsafe" in found) found - "safe" else found
+    }
+
+    private fun countGroup(text: String, words: List<String>, unit: Int = 1): Int? {
         var count = 0
         var matched = false
         var used = text
@@ -79,15 +108,24 @@ object KeywordExtractor {
             val before = Regex("$N\\s*(คน)?\\s*($w)")
             used = after.replace(used) { m -> count += ThaiNumbers.parse(m.groupValues[2]) ?: 1; matched = true; " ".repeat(m.value.length) }
             used = before.replace(used) { m -> count += ThaiNumbers.parse(m.groupValues[1]) ?: 1; matched = true; " ".repeat(m.value.length) }
-            used = Regex(w).replace(used) { m -> count += 1; matched = true; " ".repeat(m.value.length) }
+            used = Regex(w).replace(used) { m -> count += unit; matched = true; " ".repeat(m.value.length) }
         }
         return if (matched) count else null
+    }
+
+    /** คำคู่ก่อน แล้วลบออกจากข้อความ ไม่ให้ "ตา"/"ยาย" นับซ้ำ */
+    private fun countElders(text: String): Int? {
+        val pairs = countGroup(text, ELDER_PAIRS, unit = 2)
+        var rest = text
+        for (w in ELDER_PAIRS) rest = rest.replace(Regex("$w(\\s*$N\\s*(คน)?)?")) { " ".repeat(it.value.length) }
+        val singles = countGroup(rest, ELDERS)
+        return if (pairs == null && singles == null) null else (pairs ?: 0) + (singles ?: 0)
     }
 
     fun extract(text: String): IncidentDraft {
         val t = text.trim()
         if (t.isEmpty()) return IncidentDraft(source = "keyword")
-        val elders = countGroup(t, ELDERS)
+        val elders = countElders(t)
         val children = countGroup(t, CHILDREN)
         val bed = if (BEDRIDDEN.containsMatchIn(t)) {
             Regex("$N\\s*คน\\s*ติดเตียง").find(t)?.let { ThaiNumbers.parse(it.groupValues[1]) } ?: 1
@@ -99,7 +137,10 @@ object KeywordExtractor {
         val identified = (elders ?: 0) + (children ?: 0)
         var total: Int? = null
         var estimate = false
+        // v3: "ออกไม่ได้ 3 คน" / "สามคน" — ตัวเลขหน้า "คน" ที่ไม่ได้บอกชัดว่าทั้งหมด (ไม่นับ "3 คนติดเตียง" ซ้ำ ใช้ค่ามากสุด)
+        val loose = Regex("$N\\s*คน").findAll(t).mapNotNull { ThaiNumbers.parse(it.groupValues[1]) }.maxOrNull()
         if (tot != null) total = ThaiNumbers.parse(tot.groupValues[2])
+        else if (loose != null) { total = maxOf(loose, identified); estimate = true }
         else if (identified > 0) { total = identified + 1; estimate = true } // + ผู้พูด
         val lm = Regex("(ตรงข้าม|ข้างๆ|ข้าง|ใกล้|หน้า|หลัง|ติดกับ)\\s*([^\\s,.]{2,30})").find(t)?.value
         val house = Regex("บ้าน(สี[^\\s,.]{1,10}|[^\\s,.]*ชั้น[^\\s,.]{0,6})").find(t)?.value
@@ -108,6 +149,7 @@ object KeywordExtractor {
             diseases = diseases, totalPeople = total, totalIsEstimate = estimate,
             water = water?.second, waterLabel = water?.third ?: "",
             landmark = listOfNotNull(house, lm).joinToString(" · "), source = "keyword",
+            hazards = situations(t),
         )
     }
 }

@@ -206,7 +206,7 @@ const screens = {
     const d = p.draft;
     const tags = [["elders", "ผู้สูงอายุ"], ["bedridden", "ติดเตียง"], ["children", "เด็ก"], ["disease", "โรคประจำตัว"]]
       .filter(([k]) => S.sos.shortcuts.has(k)).map(([, t]) => t);
-    const hz = d.hazards.map((h) => fr.HAZARDS[h]);
+    const hz = d.hazards.map((h) => fr.hazardLabel(h));
     const prof = Object.entries(p.profile || {});
     return screens.sos() + `<div class="modal-back" data-testid="confirm-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
       <div class="modal-body">
@@ -277,7 +277,7 @@ const screens = {
       <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${c.p.score} · ผู้สูงอายุ ${u(d.elders)} · ติดเตียง ${u(d.bedridden)} · เด็ก ${u(d.children)}</div>
       ${nxt ? `<button class="btn green" data-act="nextStatus" data-testid="rescuer-next-status" ${S.busy ? "disabled" : ""}>${fr.ACTION_TH[nxt]}</button>` : ""}
       <a class="btn blue" target="_blank" rel="noopener" data-testid="rescuer-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" data-act="navWarn">นำทาง (Google Maps)</a>
-      ${(d.hazards || []).length ? `<div class="card warn" data-testid="case-hazards"><b>แจ้งเพิ่ม: ${d.hazards.map((h) => esc(fr.HAZARDS[h] || h)).join(" · ")}</b></div>` : ""}
+      ${(d.hazards || []).length ? `<div class="card warn" data-testid="case-hazards"><b>แจ้งเพิ่ม: ${d.hazards.map((h) => esc(fr.hazardLabel(h))).join(" · ")}</b></div>` : ""}
       <div class="card" data-testid="case-sender"><b>ผู้ขอความช่วยเหลือ</b><br>${Object.entries(c.p.profile || {}).length
         ? Object.entries(c.p.profile).map(([k, v]) => k === "phone" ? `เบอร์: <a href="tel:${esc(String(v).replace(/[^0-9+]/g, ""))}">${esc(v)}</a>` : `${PROFILE_LABEL[k] || esc(k)}: ${esc(v)}`).join("<br>")
         : "ผู้ขอไม่ได้แชร์ชื่อ/เบอร์"}<br>ข้อความ: ${esc(c.p.note || "ไม่มี")}</div>

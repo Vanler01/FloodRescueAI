@@ -1,0 +1,27 @@
+{
+ "note": "TriagePolicy v3 shared cases — read by web/test/triage.test.js AND app/src/test/.../TriageV3Test.kt. Same expected result on both sides. form = fields set by quick buttons (override text).",
+ "cases": [
+  { "id": "car-rising", "text": "ติดอยู่ในรถ น้ำขึ้นเร็ว", "expect": { "priority": "CRITICAL", "situations": ["vehicle", "trapped", "rising"] } },
+  { "id": "car-only", "text": "รถจมน้ำ ออกจากรถไม่ได้", "expect": { "priority": "CRITICAL", "situations": ["vehicle", "trapped"] } },
+  { "id": "trapped-3", "text": "ออกไม่ได้ 3 คน", "expect": { "priority": "HIGH", "totalPeople": 3, "situations": ["trapped"] } },
+  { "id": "trapped-three-word", "text": "ติดอยู่ในบ้าน สามคน", "expect": { "priority": "HIGH", "totalPeople": 3 } },
+  { "id": "roof", "text": "ติดอยู่บนหลังคา", "expect": { "priority": "CRITICAL", "water": 5 } },
+  { "id": "trapped-chest", "text": "ติดค้างอยู่ น้ำถึงอกแล้ว", "expect": { "priority": "CRITICAL" } },
+  { "id": "rising-only", "text": "น้ำขึ้นเรื่อยๆ", "expect": { "priority": "HIGH", "situations": ["rising"] } },
+  { "id": "grandparents-two", "text": "ตายายสองคน เดินไม่ไหว", "expect": { "priority": "CRITICAL", "elders": 2 } },
+  { "id": "grandparents-no-num", "text": "มีตายายอยู่บ้าน", "expect": { "elders": 2 } },
+  { "id": "grandma-2", "text": "ยาย 2 คน", "expect": { "elders": 2 } },
+  { "id": "safe-text-only", "text": "ยังอยู่ได้ อยู่ชั้นสอง", "expect": { "priority": "HIGH", "situations": ["safe"], "incomplete": true } },
+  { "id": "safe-complete", "text": "ปลอดภัยแล้ว ยังอยู่ได้", "form": { "elders": 0, "children": 0, "bedridden": 0, "cannotSelfHelp": 0 }, "expect": { "priority": "NORMAL", "situations": ["safe"] } },
+  { "id": "safe-with-one-elder", "text": "ยังอยู่ได้ มียาย", "form": { "children": 0, "bedridden": 0, "cannotSelfHelp": 0 }, "expect": { "priority": "NORMAL", "elders": 1 } },
+  { "id": "not-safe", "text": "ไม่ปลอดภัย อยู่ไม่ได้แล้ว", "form": { "elders": 0, "children": 0, "bedridden": 0, "cannotSelfHelp": 0 }, "expect": { "priority": "HIGH", "situations": ["unsafe"] } },
+  { "id": "safe-but-rising", "text": "ยังอยู่ได้ แต่น้ำขึ้นเร็ว", "form": { "elders": 0, "children": 0, "bedridden": 0, "cannotSelfHelp": 0 }, "expect": { "priority": "HIGH", "situations": ["rising", "safe"] } },
+  { "id": "v2-unchanged", "text": "", "form": { "elders": 1, "children": 1, "bedridden": 1, "cannotSelfHelp": 0, "diseases": ["เบาหวาน"], "totalPeople": 3 }, "expect": { "priority": "CRITICAL", "score": 205 } },
+  { "id": "v2-medical", "text": "", "form": { "elders": 0, "children": 0, "bedridden": 0, "cannotSelfHelp": 0, "totalPeople": 1, "hazards": ["medical"] }, "expect": { "priority": "CRITICAL", "score": 95 } },
+  { "id": "empty-unknown", "text": "", "expect": { "priority": "HIGH", "incomplete": true } },
+  { "id": "kids-total", "text": "มีเด็ก 2 คน ทั้งหมด 5 คน", "expect": { "children": 2, "totalPeople": 5 } },
+  { "id": "bedridden-age-not-count", "text": "ยายอายุ 80 ปี ติดเตียง", "expect": { "priority": "CRITICAL", "elders": 1 } }
+,
+  { "id": "ok-not-chest", "text": "บอกว่าอยู่นอกบ้าน ออกมาแล้ว", "expect": { "water": null } }
+ ]
+}

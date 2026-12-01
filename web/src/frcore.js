@@ -113,20 +113,42 @@ export async function open(sealed, id) {
   ];
   const WATER = [
     [/หลังคา/, 5, 'ถึงหลังคา'], [/ชั้น\s*(2|สอง)|ชั้นบน/, 4, 'ท่วมชั้นล่างมิด'], [/ถึงคอ|ระดับคอ/, 4, 'ถึงคอ'],
-    [/ถึงอก|ระดับอก|อก/, 4, 'ถึงอก'], [/เอว/, 3, 'ถึงเอว'], [/เข่า/, 2, 'ถึงเข่า'], [/ข้อเท้า|ตาตุ่ม/, 1, 'ถึงข้อเท้า'],
+    [/ถึงอก|ระดับอก|(?<![ก-ฮ])อก/, 4, 'ถึงอก'], [/เอว/, 3, 'ถึงเอว'], [/เข่า/, 2, 'ถึงเข่า'], [/ข้อเท้า|ตาตุ่ม/, 1, 'ถึงข้อเท้า'],
   ];
 
-  function countGroup(text, words) {
-    // คืน {count, matched} — ตัวเลขที่อยู่ติดคำ (ก่อน/หลัง) ใช้เป็นจำนวน ถ้าไม่มีนับ 1 ต่อคำที่เจอ
+  // v3: คำคู่ = 2 คนเมื่อไม่มีตัวเลข ("ตายายสองคน" = 2 ไม่ใช่ 3) — ตรงกับ ELDER_PAIRS ใน Kotlin
+  const ELDER_PAIRS = ['ตายาย', 'ยายตา', 'ปู่ย่า', 'ย่าปู่'];
+  // v3: สถานการณ์จากข้อความ — ลำดับ = ลำดับในผลลัพธ์ · ตรงกับ SITUATION_RE ใน Kotlin
+  const SITUATION_RE = [
+    ['vehicle', /ในรถ|รถจม|รถติดน้ำ|รถลอย|ออกจากรถ/],
+    ['trapped', /ติดอยู่|ติดค้าง|ติดในรถ|ออกไม่ได้|ออกจากบ้านไม่ได้|ออกจากรถไม่ได้|หนีไม่ได้|หนีไม่ทัน/],
+    ['rising', /น้ำขึ้นเร็ว|น้ำขึ้นเรื่อย|น้ำยังขึ้น|น้ำขึ้นสูงขึ้น|น้ำไหลแรง|กระแสน้ำแรง|น้ำเชี่ยว/],
+    ['unsafe', /ไม่ปลอดภัย|อยู่ไม่ได้|อยู่ไม่ไหว/],
+    ['safe', /(?<!ไม่)ปลอดภัย|ยังอยู่ได้|ยังไหว|ไม่ด่วน|รอได้/],
+  ];
+  export function situations(t) {
+    const found = SITUATION_RE.filter(([, re]) => re.test(t)).map(([id]) => id);
+    return found.includes('unsafe') ? found.filter((x) => x !== 'safe') : found;
+  }
+
+  function countGroup(text, words, unit = 1) {
+    // คืน {count, matched} — ตัวเลขที่อยู่ติดคำ (ก่อน/หลัง) ใช้เป็นจำนวน ถ้าไม่มีนับ unit ต่อคำที่เจอ
     let count = 0, matched = false, used = text;
     for (const w of words) {
       const after = new RegExp(`(${w})\\s*${NUM_RE}\\s*(คน)?(?!\\s*(ขวบ|ปี|เดือน))`, 'g');
       const before = new RegExp(`${NUM_RE}\\s*(คน)?\\s*(${w})`, 'g');
       used = used.replace(after, (m, word, n) => { count += toNum(n) || 1; matched = true; return ' '.repeat(m.length); });
       used = used.replace(before, (m, n) => { count += toNum(n) || 1; matched = true; return ' '.repeat(m.length); });
-      used = used.replace(new RegExp(w, 'g'), m => { count += 1; matched = true; return ' '.repeat(m.length); });
+      used = used.replace(new RegExp(w, 'g'), m => { count += unit; matched = true; return ' '.repeat(m.length); });
     }
     return { count, matched };
+  }
+  function countElders(text) {
+    const pairs = countGroup(text, ELDER_PAIRS, 2);
+    let rest = text;
+    for (const w of ELDER_PAIRS) rest = rest.replace(new RegExp(`${w}(\\s*${NUM_RE}\\s*(คน)?)?`, 'g'), m => ' '.repeat(m.length));
+    const singles = countGroup(rest, GROUPS.elders);
+    return { count: pairs.count + singles.count, matched: pairs.matched || singles.matched };
   }
 
   const UNKNOWN = null;
@@ -140,7 +162,7 @@ export async function open(sealed, id) {
     const t = (text || '').trim();
     const d = emptyDraft('keyword');
     if (!t) return d;
-    const e = countGroup(t, GROUPS.elders); if (e.matched) d.elders = e.count;
+    const e = countElders(t); if (e.matched) d.elders = e.count;
     const c = countGroup(t, GROUPS.children); if (c.matched) d.children = c.count;
     if (BEDRIDDEN.test(t)) d.bedridden = Math.max(1, (t.match(new RegExp(NUM_RE + '\\s*คน\\s*(ติดเตียง)')) || [])[1] ? toNum(t.match(new RegExp(NUM_RE + '\\s*คน\\s*ติดเตียง'))[1]) : 1);
     else d.bedridden = 0;
@@ -149,11 +171,15 @@ export async function open(sealed, id) {
     for (const [re, lvl, label] of WATER) if (re.test(t)) { d.water = lvl; d.waterLabel = label; break; }
     const tot = t.match(new RegExp(`(ทั้งหมด|รวม|อยู่|มี)\\s*${NUM_RE}\\s*คน`));
     const identified = (d.elders || 0) + (d.children || 0);
+    // v3: "ออกไม่ได้ 3 คน" / "สามคน" — ใช้ค่ามากสุด (ตรงกับ Kotlin)
+    const loose = [...t.matchAll(new RegExp(`${NUM_RE}\\s*คน`, 'g'))].map((m) => toNum(m[1])).filter((x) => x != null);
     if (tot) d.totalPeople = toNum(tot[2]);
+    else if (loose.length) { d.totalPeople = Math.max(...loose, identified); d.totalIsEstimate = true; }
     else if (identified > 0) { d.totalPeople = identified + 1; d.totalIsEstimate = true; } // + ผู้พูด
     const lm = t.match(/(ตรงข้าม|ข้างๆ|ข้าง|ใกล้|หน้า|หลัง|ติดกับ)\s*([^\s,.]{2,30})/);
     const house = t.match(/บ้าน(สี[^\s,.]{1,10}|[^\s,.]*ชั้น[^\s,.]{0,6})/);
     d.landmark = [house && house[0], lm && lm[0]].filter(Boolean).join(' · ');
+    d.hazards = situations(t);
     return d;
   }
 
@@ -165,21 +191,31 @@ export async function open(sealed, id) {
     NORMAL: { level: 1, label: 'ทั่วไปสีเขียว', color: '#388E3C' },
   };
   // v2 (1 ธ.ค. 2569): + ปุ่มลัดอันตราย · ไม่มี hazards = เท่า v1 ทุกกรณี · ต้องตรงกับ TriagePolicy.kt
+  // v3 (2 ธ.ค. 2569): + สถานการณ์จากข้อความ (ดูคอมเมนต์ใน TriagePolicy.kt) · เทสต์ร่วม test/vectors/triage_v3.json
+  const DANGER = new Set(['electric', 'snake', 'vehicle', 'trapped', 'rising', 'unsafe']);
   export function triage(d) {
     const n = v => (v == null ? 0 : v);
     const hz = new Set(d.hazards || []);
     const bed = n(d.bedridden), cant = n(d.cannotSelfHelp), chronic = d.diseases.length;
     const vulnerable = n(d.elders) + n(d.children);
     const total = Math.max(n(d.totalPeople), bed, vulnerable, 1);
+    const roof = n(d.water) >= 5;
     // สูตรเดิมของ TriageCalculator.evaluateLocation (15.1a) แต่ใช้จำนวนแทนรายชื่อ
     const score = bed * 100 + cant * 70 + chronic * 40 + vulnerable * 25 + total * 5 +
-      (hz.has('medical') ? 90 : 0) + (hz.has('electric') ? 60 : 0) + (hz.has('snake') ? 50 : 0) + (hz.has('pet') ? 10 : 0);
+      (hz.has('medical') ? 90 : 0) + (hz.has('electric') ? 60 : 0) + (hz.has('snake') ? 50 : 0) + (hz.has('pet') ? 10 : 0) +
+      (hz.has('vehicle') ? 80 : 0) + (hz.has('trapped') ? 60 : 0) + (hz.has('rising') ? 30 : 0) +
+      (hz.has('unsafe') ? 30 : 0) + (roof ? 60 : 0);
+    const trappedDeep = hz.has('trapped') && (hz.has('rising') || n(d.water) >= 4);
     let p = bed >= 1 || cant >= 1 || hz.has('medical') ? 'CRITICAL'
+      : hz.has('vehicle') || trappedDeep || roof ? 'CRITICAL'
       : hz.has('electric') || hz.has('snake') ? 'HIGH'
+      : hz.has('trapped') || hz.has('rising') || hz.has('unsafe') ? 'HIGH'
       : chronic >= 1 || vulnerable >= 2 ? 'HIGH'
       : vulnerable === 1 || total >= 4 ? 'MEDIUM' : 'NORMAL';
     const keyUnknown = ['bedridden', 'cannotSelfHelp', 'elders', 'children'].filter(k => d[k] == null);
     const incomplete = keyUnknown.length > 0;
+    const danger = p === 'CRITICAL' || [...hz].some((h) => DANGER.has(h)) || chronic >= 1 || vulnerable >= 2;
+    if (hz.has('safe') && !incomplete && !danger) p = 'NORMAL'; // v3: "ยังอยู่ได้" + ข้อมูลครบ → เขียว
     if (incomplete && PRIORITY[p].level < PRIORITY.HIGH.level) p = 'HIGH'; // กฎ UNKNOWN: ขั้นต่ำ "เร่งด่วน"
     const eq = [`เสื้อชูชีพ ${total} ตัว`, 'น้ำดื่มและอาหารยังชีพ'];
     if (bed >= 1) { eq.push(`เปลสนามเคลื่อนย้ายผู้ป่วยติดเตียง (${bed} เตียง)`); eq.push('ทีมแพทย์ฉุกเฉิน / เรือท้องแบนขนาดใหญ่'); }
@@ -190,7 +226,9 @@ export async function open(sealed, id) {
     if (hz.has('electric')) eq.push('ประสานการไฟฟ้าตัดไฟก่อนลงน้ำ · ถุงมือ/รองเท้ากันไฟฟ้า');
     if (hz.has('snake')) eq.push('ไม้หนีบงู/ทีมจับสัตว์เลื้อยคลาน · รองเท้าบูทสูง');
     if (hz.has('pet')) eq.push('กรงหรือสายจูงสัตว์เลี้ยง');
-    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, policy: 'triage-v2' };
+    if (hz.has('vehicle')) eq.push('ทีมกู้ภัยทางน้ำ/เชือกโยน · ค้อนทุบกระจกรถ');
+    else if (hz.has('trapped') || roof) eq.push('เรือ + เชือกโยน/ห่วงชูชีพ (ผู้ติดค้าง)');
+    return { priority: p, ...PRIORITY[p], score, total, incomplete, equipment: eq, policy: 'triage-v3' };
   }
 
   // ---------------- geohash ----------------
@@ -233,13 +271,16 @@ export function scrubPII(text) {
 
 /** ปุ่มลัดอันตราย/ความต้องการพิเศษ — id ต้องตรงกับ HAZARDS ใน Kotlin (domain/Extraction.kt) */
 export const HAZARDS = { medical: "ต้องการการรักษาด่วน", electric: "มีไฟฟ้ารั่ว", snake: "งู/สัตว์เลื้อยคลานอันตราย", pet: "สุนัข/แมว/สัตว์เลี้ยงหายหรือติดอยู่" };
+/** v3: สถานการณ์จากข้อความ (ไม่ใช่ปุ่ม) — ส่งในช่อง hazards เดียวกัน · ตรงกับ SITUATIONS ใน Kotlin */
+export const SITUATIONS = { vehicle: "ติดอยู่ในรถ", trapped: "ติดอยู่ ออกไม่ได้", rising: "น้ำขึ้นเร็ว", unsafe: "แจ้งว่าไม่ปลอดภัย", safe: "แจ้งว่ายังปลอดภัย/รอได้" };
+export const hazardLabel = (id) => HAZARDS[id] || SITUATIONS[id] || id;
 export function validateDraft(d) {
   const ok = (v) => (Number.isInteger(v) && v >= 0 && v <= 50 ? v : null);
   return { elders: ok(d.elders), children: ok(d.children), bedridden: ok(d.bedridden), cannotSelfHelp: ok(d.cannotSelfHelp),
     diseases: Array.isArray(d.diseases) ? d.diseases.slice(0, 10) : [], totalPeople: ok(d.totalPeople), totalIsEstimate: !!d.totalIsEstimate,
     water: Number.isInteger(d.water) && d.water >= 1 && d.water <= 5 ? d.water : null, waterLabel: d.waterLabel || "",
     landmark: (d.landmark || "").slice(0, 120), source: d.source || "manual",
-    hazards: Array.isArray(d.hazards) ? [...new Set(d.hazards.filter((h) => h in HAZARDS))] : [] };
+    hazards: Array.isArray(d.hazards) ? [...new Set(d.hazards.filter((h) => h in HAZARDS || h in SITUATIONS))] : [] };
 }
 // ---------------- สถานะ ----------------
 export const CASE_STATUS = ["SENT", "ACCEPTED", "EN_ROUTE", "ARRIVED", "RESCUED", "CANCELLED"];

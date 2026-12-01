@@ -63,6 +63,7 @@ import com.example.floodrescue.data.crypto.RecipientKey
 import com.example.floodrescue.domain.ConsentGate
 import com.example.floodrescue.domain.ConsentItem
 import com.example.floodrescue.domain.HAZARDS
+import com.example.floodrescue.domain.hazardLabel
 import com.example.floodrescue.domain.IncidentDraft
 import com.example.floodrescue.domain.TriagePolicy
 import com.example.floodrescue.domain.TriagePriority
@@ -398,7 +399,7 @@ private fun ConfirmDialog(
                     modifier = Modifier.background(Color(p.triage.priority.colorHex), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
                 Text(note.ifBlank { "ไม่ได้พิมพ์ข้อความ" }, style = MaterialTheme.typography.titleMedium, fontWeight = if (note.isBlank()) FontWeight.Normal else FontWeight.SemiBold)
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "))
-                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { HAZARDS[it] ?: it }, color = red, fontWeight = FontWeight.Bold)
+                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { hazardLabel(it) }, color = red, fontWeight = FontWeight.Bold)
                 Text(if (p.lat != null) "📍 ได้ตำแหน่ง GPS แล้ว" else "⚠️ ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ", style = MaterialTheme.typography.bodyMedium)
                 if (p.share.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("ผู้ส่ง: ไม่ได้แชร์ข้อมูล", style = MaterialTheme.typography.bodyMedium)
