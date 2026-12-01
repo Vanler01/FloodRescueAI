@@ -265,3 +265,11 @@ export async function buildIncident({ draft, lat, lng, profile = {}, note = "", 
     env: ENV_VERSION, schema: "incident/1", suite: SUITE };
   return { env, caseKey, dek, payload, triage: t };
 }
+
+// หน้ายืนยันก่อนส่ง SOS: ส่งเองหลังนับถอยหลังกี่วินาที (ตรงกับแอป Android: 3–30 · ค่าเริ่ม 10)
+export const AUTO_SEND = Object.freeze({ min: 3, max: 30, def: 10 });
+export function clampAutoSend(v) {
+  if (v == null || v === "") return AUTO_SEND.def;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(AUTO_SEND.max, Math.max(AUTO_SEND.min, n)) : AUTO_SEND.def;
+}

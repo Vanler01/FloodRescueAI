@@ -195,4 +195,11 @@ class PairQrTest {
         org.junit.Assert.assertEquals("a" to "b", com.example.floodrescue.ui.user.parseFamilyQr("a|b"))
         org.junit.Assert.assertNull(com.example.floodrescue.ui.user.parseFamilyQr("https://x.web.app/#pair=bad"))
     }
+
+    @Test fun autoSendSeconds_clampTo3to30_default10() {
+        assertEquals(10, com.example.floodrescue.data.store.clampAutoSend(null))
+        assertEquals(3, com.example.floodrescue.data.store.clampAutoSend(1))
+        assertEquals(30, com.example.floodrescue.data.store.clampAutoSend(99))
+        assertEquals(15, com.example.floodrescue.data.store.clampAutoSend(15))
+    }
 }

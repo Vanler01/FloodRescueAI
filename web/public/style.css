@@ -43,3 +43,5 @@ ul,ol{margin:6px 0;padding-left:22px}
 .fld{display:block;margin:6px 0;font-size:14px}
 .fld input{display:block;width:100%;margin-top:4px;padding:10px 12px;font:inherit;border:1px solid #ccc;border-radius:10px;min-height:44px;background:inherit;color:inherit}
 [data-testid=case-sender] a{color:inherit;font-weight:700;text-decoration:underline}
+
+.autosend{font-size:1.2rem;font-weight:700;color:#D32F2F;margin:4px 0}

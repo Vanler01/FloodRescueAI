@@ -75,9 +75,18 @@ class SecureStore(private val context: Context) {
 enum class AppThemeId(val labelTh: String) { RESCUE_BLUE("ฟ้ากู้ภัย"), EMERGENCY_RED("แดงฉุกเฉิน"), FLOOD_TEAL("เขียวน้ำ"), HIGH_CONTRAST("มืดคอนทราสต์สูง") }
 enum class AppMode { USER, RESCUER }
 
+/** หน้ายืนยันก่อนส่ง SOS: ส่งเองหลังนับถอยหลังกี่วินาที (ผู้ใช้ปรับในตั้งค่า 3–30 · ค่าเริ่ม 10) */
+const val AUTO_SEND_MIN = 3
+const val AUTO_SEND_MAX = 30
+const val AUTO_SEND_DEFAULT = 10
+fun clampAutoSend(v: Int?): Int = (v ?: AUTO_SEND_DEFAULT).coerceIn(AUTO_SEND_MIN, AUTO_SEND_MAX)
+
 class SettingsRepo(private val s: SecureStore) {
     val theme: Flow<AppThemeId> = s.flow("theme").map { v -> AppThemeId.entries.firstOrNull { it.name == v } ?: AppThemeId.RESCUE_BLUE }
     suspend fun setTheme(t: AppThemeId) = s.put("theme", t.name)
+
+    val autoSendSec: Flow<Int> = s.flow("autoSendSec").map { clampAutoSend(it?.toIntOrNull()) }
+    suspend fun setAutoSendSec(v: Int) = s.put("autoSendSec", clampAutoSend(v).toString())
 
     val useFirebase: Flow<Boolean> = s.flow("useFirebase").map { it == "1" }
     suspend fun setUseFirebase(on: Boolean) = s.put("useFirebase", if (on) "1" else "0")

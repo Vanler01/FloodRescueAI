@@ -1,6 +1,6 @@
 {
   "name": "floodrescue-web",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "FloodRescue AI web client + test bots (talks to the same Firebase as the Android app)",

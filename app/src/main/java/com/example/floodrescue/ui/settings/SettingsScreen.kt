@@ -17,9 +17,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +35,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.floodrescue.data.backend.BackendMode
+import com.example.floodrescue.data.store.AUTO_SEND_DEFAULT
+import com.example.floodrescue.data.store.AUTO_SEND_MAX
+import com.example.floodrescue.data.store.AUTO_SEND_MIN
 import com.example.floodrescue.data.store.AppThemeId
 import com.example.floodrescue.domain.AiLevel
 import com.example.floodrescue.domain.AppConfig
@@ -82,6 +87,24 @@ fun SettingsScreen(nav: NavController, mode: String) {
     AppScreen("ตั้งค่า", onBack = { nav.popBackStack() }, subtitle = "สิทธิ์ ความเป็นส่วนตัว ธีม อัปเดต", headerColor = head) {
         SectionTitle("สิทธิ์ของแอป")
         PermissionsSection()
+
+        if (mode != "rescuer") {
+            SectionTitle("ส่ง SOS อัตโนมัติ")
+            val saved by c.settings.autoSendSec.collectAsState(initial = AUTO_SEND_DEFAULT)
+            var sec by remember { mutableStateOf(saved.toFloat()) }
+            LaunchedEffect(saved) { sec = saved.toFloat() }
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("หน้ายืนยันจะส่งเองหลัง ${sec.toInt()} วินาที", style = MaterialTheme.typography.bodyLarge)
+                    Slider(
+                        sec, { sec = it }, Modifier.fillMaxWidth(),
+                        valueRange = AUTO_SEND_MIN.toFloat()..AUTO_SEND_MAX.toFloat(), steps = AUTO_SEND_MAX - AUTO_SEND_MIN - 1,
+                        onValueChangeFinished = { scope.launch { c.settings.setAutoSendSec(sec.toInt()) } },
+                    )
+                    Text("$AUTO_SEND_MIN–$AUTO_SEND_MAX วินาที · ค่าเริ่ม $AUTO_SEND_DEFAULT · กด \"หยุดนับ\" ในหน้ายืนยันได้ทุกครั้ง", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
 
         SectionTitle("การแสดงผล")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

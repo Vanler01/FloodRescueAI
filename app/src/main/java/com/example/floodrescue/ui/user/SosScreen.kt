@@ -208,14 +208,16 @@ fun SosScreen(nav: NavController) {
         smsGuidanceNote = note
     }
 
-    // ขั้นที่ 2 = หน้ายืนยันแบบแอปธนาคาร: ไม่ส่งเอง ต้องกด "ยืนยันส่ง" เท่านั้น (เดิมนับถอยหลัง 5 วิ — อ่านไม่ทัน)
+    // ขั้นที่ 2 = หน้ายืนยันแบบแอปธนาคาร + ส่งเองหลังนับถอยหลัง (ตั้งค่า 3–30 วิ ค่าเริ่ม 10) · กด "หยุดนับ" เพื่ออ่านให้ละเอียด
+    var left by remember { mutableStateOf<Int?>(null) }
+    var paused by remember { mutableStateOf(false) }
 
     fun goConfirm() {
         mic.stop()
         scope.launch {
             if (busy || sending) return@launch
             busy = true
-            try { prepared = prepare(); step = 2 }
+            try { paused = false; prepared = prepare(); step = 2 }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { sendError = true; step = 3 }
             finally { busy = false }
@@ -225,6 +227,16 @@ fun SosScreen(nav: NavController) {
     // กลับมาจากหน้า "ข้อมูลของฉัน" (หรือหน้าถูกสร้างใหม่) ที่ขั้น 2: prepared ไม่ได้ถูกเก็บข้ามหน้า → เตรียมใหม่
     // (เดิมหมุนค้างตลอด · ได้ข้อมูลผู้ส่งล่าสุดที่เพิ่งกรอกด้วย)
     LaunchedEffect(step, prepared) { if (step == 2 && prepared == null && !busy) goConfirm() }
+
+    // นับถอยหลังส่งเอง: ออกจากขั้น 2 / ไปหน้าอื่น / กดหยุด → effect ถูกยกเลิก ไม่ส่ง
+    LaunchedEffect(step, prepared, paused) {
+        val p = prepared
+        if (step != 2 || p == null || paused) { left = null; return@LaunchedEffect }
+        var n = c.settings.autoSendSec.first()
+        while (n > 0) { left = n; delay(1000); n-- }
+        left = null
+        if (!busy && !sending) scope.launch { doSend(p) }   // ไม่เรียกใน effect ตรง ๆ: doSend เปลี่ยน step แล้ว effect จะถูกยกเลิกกลางทาง
+    }
 
     fun sendNow() {
         mic.stop()
@@ -290,7 +302,13 @@ fun SosScreen(nav: NavController) {
                 if (p == null) { CircularProgressIndicator() } else {
                     val pc = Color(p.triage.priority.colorHex)
                     Text("ยืนยันข้อมูลก่อนส่ง", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("อ่านให้ครบ แล้วกด \"ยืนยันส่ง\" — ระบบจะไม่ส่งเองจนกว่าคุณจะกด", style = MaterialTheme.typography.bodyLarge)
+                    val l = left
+                    if (l != null) {
+                        Text("จะส่งอัตโนมัติใน $l วินาที", style = MaterialTheme.typography.titleLarge, color = red, fontWeight = FontWeight.Bold)
+                        OutlinedButton({ paused = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("หยุดนับ — ขออ่านให้ละเอียดก่อน") }
+                    } else if (paused) {
+                        Text("หยุดนับแล้ว — อ่านให้ครบ แล้วกด \"ยืนยันส่ง\"", style = MaterialTheme.typography.bodyLarge)
+                    }
                     Box(Modifier.fillMaxWidth().background(pc, RoundedCornerShape(16.dp)).padding(16.dp)) {
                         Column {
                             Text(p.triage.priority.labelTh, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
@@ -322,7 +340,7 @@ fun SosScreen(nav: NavController) {
                     }
                     Text("เข้ารหัสในเครื่องก่อนส่ง · เปิดอ่านได้เฉพาะผู้ช่วยเหลือในพื้นที่${if (contacts.any { it.keyId != null }) "และญาติที่เชื่อมไว้" else ""}", style = MaterialTheme.typography.bodyMedium)
                     if (p.lat == null) NoLocationCard(hasSmsNumbers, smsGuidanceNote) { sendFromGuidance(contacts) }
-                    BigButton(if (sending) "กำลังส่ง..." else "ยืนยันส่ง", red, enabled = !busy && !sending) { scope.launch { doSend(p) } }
+                    BigButton(if (sending) "กำลังส่ง..." else if (left != null) "ยืนยันส่งเลย ($left)" else "ยืนยันส่ง", red, enabled = !busy && !sending) { scope.launch { doSend(p) } }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton({ step = 1 }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("แก้ไข") }
                         OutlinedButton({ nav.popBackStack() }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("ยกเลิก") }

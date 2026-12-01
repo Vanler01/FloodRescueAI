@@ -125,7 +125,22 @@ async function start() {
   }).catch(() => {});
 }
 
-function go(screen) { S.screen = screen; clearInterval(S.timer); render(); window.scrollTo(0, 0); }
+// หน้ายืนยัน: ส่งเองหลังนับถอยหลัง (ตั้งค่า 3–30 วิ ค่าเริ่ม 10) · ไปหน้าอื่น/แก้ไข/ยกเลิก/หยุดนับ = ไม่ส่ง
+const { AUTO_SEND, clampAutoSend } = fr;
+const autoSendSec = () => clampAutoSend(store.get("autoSendSec", AUTO_SEND.def));
+const sendLabel = () => (S.busy ? "กำลังส่ง..." : S.left != null ? `ยืนยันส่งเลย (${S.left})` : "ยืนยันส่ง");
+function startAutoSend() {
+  S.paused = false; S.left = autoSendSec();
+  S.timer = setInterval(() => {
+    if (S.screen !== "confirm" || S.busy || S.left == null) { clearInterval(S.timer); return; }
+    S.left -= 1;
+    if (S.left <= 0) { clearInterval(S.timer); S.left = null; send(); return; }
+    // อัปเดตเฉพาะตัวเลข ไม่วาดทั้งหน้าใหม่ (ไม่เลื่อนจอที่ผู้ใช้กำลังอ่าน)
+    const b = $("[data-testid=sos-confirm-send]"); if (b) b.textContent = sendLabel();
+    const t = $("[data-testid=auto-send-left]"); if (t) t.textContent = S.left;
+  }, 1000);
+}
+function go(screen) { S.screen = screen; clearInterval(S.timer); S.left = null; if (screen === "confirm") startAutoSend(); render(); window.scrollTo(0, 0); }
 function toast(m) { S.msg = m; render(); setTimeout(() => { if (S.msg === m) { S.msg = ""; render(); } }, 3500); }
 
 // ---------------- หน้าจอ ----------------
@@ -176,13 +191,15 @@ const screens = {
       ${call1669}</main>`;
   },
   confirm() {
-    // หน้ายืนยันแบบแอปธนาคาร: แสดงทุกช่องเปิดไว้ · ไม่ส่งเองจนกว่าจะกด "ยืนยันส่ง" (เดิมนับถอยหลัง 5 วิ อ่านไม่ทัน)
+    // หน้ายืนยันแบบแอปธนาคาร: แสดงทุกช่องเปิดไว้ · ส่งเองหลังนับถอยหลังตามตั้งค่า หรือกด "ยืนยันส่ง"
     const p = S.prepared; const [lab, col] = TH_PRI[p.triage.priority];
     const d = p.draft; const u = (v) => (v == null ? "ไม่ทราบ" : v);
     const prof = Object.entries(p.profile || {});
     const fam = store.get("familyContacts", []).length;
     return header("ยืนยันข้อมูลก่อนส่ง", "ขั้นที่ 2 จาก 3", "#D32F2F") + `<main>
-      <p>อ่านให้ครบ แล้วกด <b>ยืนยันส่ง</b> — ระบบจะไม่ส่งเองจนกว่าคุณจะกด</p>
+      ${S.left != null ? `<p class="autosend" data-testid="auto-send">จะส่งอัตโนมัติใน <b data-testid="auto-send-left">${S.left}</b> วินาที</p>
+        <button class="btn outline" data-act="pauseAuto" data-testid="auto-send-pause">หยุดนับ — ขออ่านให้ละเอียดก่อน</button>`
+        : `<p>${S.paused ? "หยุดนับแล้ว — " : ""}อ่านให้ครบ แล้วกด <b>ยืนยันส่ง</b></p>`}
       <div class="card pri" style="background:${col}"><b>${lab}</b><br>คะแนน ${p.triage.score}</div>
       ${p.lat == null ? `<div class="card warn">ไม่พบตำแหน่ง — ผู้ช่วยเหลือจะหาคุณไม่เจอ<button class="btn outline" data-act="settings" data-testid="go-perm-settings">ไปตั้งค่าสิทธิ์ตำแหน่ง</button> ${call1669}</div>` : ""}
       <div class="card" data-testid="confirm-situation"><b>สถานการณ์</b><br>
@@ -194,7 +211,7 @@ const screens = {
         ${prof.length ? prof.map(([k, v]) => `${PROFILE_LABEL[k] || k}: ${esc(v)}`).join("<br>")
           : `ไม่มี — ยังไม่ได้กรอกหรือยังไม่ได้เปิดแชร์ ผู้ช่วยเหลือจะเห็นแค่พิกัดกับสถานการณ์<br><button class="btn outline" data-act="profile" data-testid="confirm-go-profile">กรอก/เปิดแชร์ข้อมูลของฉัน</button>`}</div>
       <p class="small">เข้ารหัสในเครื่องก่อนส่ง · เปิดอ่านได้เฉพาะผู้ช่วยเหลือในพื้นที่${fam ? ` และญาติ ${fam} คน` : ""}</p>
-      <button class="btn red big" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>${S.busy ? "กำลังส่ง..." : "ยืนยันส่ง"}</button>
+      <button class="btn red big" data-act="send" data-testid="sos-confirm-send" ${S.busy ? "disabled" : ""}>${sendLabel()}</button>
       <div class="row2"><button class="btn outline" data-act="sos" data-testid="sos-edit">แก้ไข</button><button class="btn outline" data-act="cancelPrep" data-testid="sos-cancel">ยกเลิก</button></div>
       ${call1669}</main>`;
   },
@@ -292,6 +309,10 @@ const screens = {
         ${opt.map(([k, t]) => `<label class="row"><input type="checkbox" data-consent-live="${k}" data-testid="settings-consent-${k}" ${c[k] ? "checked" : ""}> ${t}</label>`).join("")}
         <p class="small">ข้อมูลที่ออกจากเครื่อง: ตอน SOS ส่งพิกัด + สถานการณ์แบบเข้ารหัสเท่านั้น · เว็บนี้ไม่ใช้ AI บนคลาวด์</p>
         <button class="btn outline" data-act="withdraw" data-testid="consent-withdraw">ถอนความยินยอมทั้งหมด</button></div>
+      ${S.mode !== "rescuer" ? `<h2>ส่ง SOS อัตโนมัติ</h2><div class="card">
+        <label class="fld">หน้ายืนยันจะส่งเองหลัง <b data-testid="auto-send-value">${autoSendSec()}</b> วินาที
+          <input type="range" min="${AUTO_SEND.min}" max="${AUTO_SEND.max}" step="1" value="${autoSendSec()}" data-auto-send data-testid="auto-send-range"></label>
+        <p class="small">${AUTO_SEND.min}–${AUTO_SEND.max} วินาที · ค่าเริ่ม ${AUTO_SEND.def} · กด "หยุดนับ" ในหน้ายืนยันได้ทุกครั้ง</p></div>` : ""}
       <h2>การแสดงผล</h2><div class="card">${[["system", "ตามอุปกรณ์"], ["light", "สว่าง"], ["dark", "มืด"]].map(([k, t]) => `<label class="row"><input type="radio" name="theme" data-theme-pick="${k}" data-testid="theme-${k}" ${theme === k ? "checked" : ""}> ${t}</label>`).join("")}</div>
       <h2>อัปเดต</h2><div class="card">
         <p>เว็บเวอร์ชัน ${VERSION} · แอป Android ล่าสุด ${u ? esc(u.latestVersionName || "-") : "…"}</p>
@@ -355,6 +376,7 @@ function locate() {
   }
   return new Promise((res) => {
     if (!navigator.geolocation) return res(null);
+    setTimeout(() => res(null), 10000);   // timeout ของ geolocation เริ่มนับหลังผู้ใช้ตอบสิทธิ์ — ถ้าไม่ตอบหน้าต่างขอสิทธิ์ จะค้างตลอด
     navigator.geolocation.getCurrentPosition((p) => res([p.coords.latitude, p.coords.longitude]), () => res(null), { timeout: 8000, maximumAge: 120000 });
   });
 }
@@ -527,6 +549,7 @@ document.addEventListener("click", async (e) => {
       return go("userMenu");
     }
     case "clearProfile": if (confirm("ลบข้อมูลของฉันทั้งหมดในเครื่องนี้?")) { store.del("profile"); toast("ลบแล้ว"); return render(); } return;
+    case "pauseAuto": clearInterval(S.timer); S.left = null; S.paused = true; return render();
     case "send": return send();
     case "cancelPrep": return go("userMenu");
     case "cancelCase": if (confirm("ยกเลิกเคสนี้?")) return finishCase(true); return;
@@ -537,7 +560,8 @@ document.addEventListener("click", async (e) => {
     case "nextStatus": return nextStatus();
   }
 });
-document.addEventListener("input", (e) => {   // นับตัวอักษร feedback โดยไม่วาดใหม่ทั้งหน้า
+document.addEventListener("input", (e) => {   // นับตัวอักษร feedback / ค่าส่งอัตโนมัติ โดยไม่วาดใหม่ทั้งหน้า
+  if (e.target.dataset.autoSend !== undefined) { const v = clampAutoSend(e.target.value); store.set("autoSendSec", v); const o = $("[data-testid=auto-send-value]"); if (o) o.textContent = v; return; }
   if (e.target.id === "fbMsg") { S.fb.message = e.target.value; const n = e.target.nextElementSibling; if (n) n.textContent = `${S.fb.message.length}/1000 · อย่าใส่ข้อมูลส่วนตัวของคนอื่น`;
     const btn = document.querySelector("[data-testid=fb-send]"); if (btn) btn.disabled = !(S.fb.category && S.fb.rating && S.fb.message.trim()); }
 });

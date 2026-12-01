@@ -43,3 +43,14 @@ test("triage v2: ปุ่มลัดอันตรายตรงกับ An
   assert.deepEqual(fr.validateDraft({ ...base, hazards: ["snake", "snake", "bogus"] }).hazards, ["snake"]);
   assert.deepEqual(fr.validateDraft(base).hazards, []);   // ซองเก่าไม่มีช่องนี้
 });
+
+test("auto-send seconds clamp to 3–30, default 10 (same as Android)", async () => {
+  const fr = await import("../src/frcore.js");
+  assert.equal(fr.clampAutoSend(undefined), 10);
+  assert.equal(fr.clampAutoSend(null), 10);
+  assert.equal(fr.clampAutoSend("abc"), 10);
+  assert.equal(fr.clampAutoSend(1), 3);
+  assert.equal(fr.clampAutoSend(99), 30);
+  assert.equal(fr.clampAutoSend("15"), 15);
+  assert.equal(fr.clampAutoSend(7.6), 8);
+});
