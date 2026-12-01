@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -30,8 +31,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // v0.3.0 (ข้อ g): กุญแจ release เดียวตลอด — อยู่ที่ keystore/ (ไม่ขึ้น git) · ไม่มีไฟล์ = release ไม่เซ็น (เครื่องอื่น build ได้ตามเดิม)
+    val ksProps = rootProject.file("keystore/keystore.properties")
+    signingConfigs {
+        if (ksProps.exists()) create("release") {
+            val p = Properties().apply { ksProps.inputStream().use { load(it) } }
+            storeFile = file(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    }
     buildTypes {
         release {
+            if (ksProps.exists()) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }

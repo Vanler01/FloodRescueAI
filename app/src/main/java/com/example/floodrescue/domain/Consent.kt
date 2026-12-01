@@ -1,7 +1,7 @@
 package com.example.floodrescue.domain
 
 /** เวอร์ชันนโยบายปัจจุบัน (ไฟล์นโยบายใน policy/ เวอร์ชัน 2) — เปลี่ยนเลขนี้ = แอปถามยินยอมใหม่ */
-const val POLICY_VERSION = 2
+const val POLICY_VERSION = 3
 
 /** รายการความยินยอมแบบแอปธนาคาร: ติ๊กทีละข้อ · ข้อเลือกได้ไม่มีการติ๊กไว้ก่อน */
 enum class ConsentItem(val required: Boolean, val title: String, val detail: String) {

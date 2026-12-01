@@ -23,7 +23,7 @@ enum Config {
     /// Origin used in family pairing links `<origin>/#pair=<keyId>.<pub b64url>`
     static let webOrigin = useEmulator ? "http://127.0.0.1:5000" : "https://REPLACE.web.app"
 
-    static let policyVersion = 2
+    static let policyVersion = 3
     static let version = "0.3.0"
     static var projectLabel: String { useEmulator ? "Firebase Emulator" : databaseURL }
 }

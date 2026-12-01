@@ -10,7 +10,7 @@ import { t, setLang, detectLang, lang, LANGS } from "./i18n.js";
 import thWeb from "../../i18n/th/web.json";   // ค่าที่ส่งขึ้นเซิร์ฟเวอร์ (หมวดข้อเสนอแนะ) ใช้ภาษาไทยเสมอ เหมือน Android
 
 const VERSION = "0.3.0-beta.1";
-const POLICY_VERSION = 2;
+const POLICY_VERSION = 3;
 const cfg = window.FR_CONFIG || {};
 const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: cfg.emulatorHost || "127.0.0.1" } : null });
 const $ = (s) => document.querySelector(s);

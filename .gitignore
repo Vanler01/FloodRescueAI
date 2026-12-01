@@ -48,3 +48,9 @@ web/public/config.emulator.js
 ios/**/xcuserdata/
 ios/**/DerivedData/
 ios/**/build/
+
+# release signing (never in git — back up keystore/ yourself)
+keystore/
+
+# monitor logs (counts only)
+monitor/
