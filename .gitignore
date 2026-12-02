@@ -60,3 +60,6 @@ web/public/download/
 
 # Firebase backups (local only — encrypted case data, receipts)
 backups/
+
+# Bot guide: local only (Vanler 2026-12-02) — never in git, never on Hosting
+web/public/bot-guide.html

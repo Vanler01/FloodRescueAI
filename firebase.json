@@ -8,7 +8,8 @@
       "**/.*",
       "config.emulator.js",
       "config.example.js",
-      "**/*.apk"
+      "**/*.apk",
+      "bot-guide.html"
     ],
     "headers": [
       {
