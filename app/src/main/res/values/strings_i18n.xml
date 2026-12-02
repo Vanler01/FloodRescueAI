@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">ยังไม่ได้ส่ง SMS — ไปที่เมนูครอบครัวเพื่ออนุญาต</string>
     <string name="u_sos_sms_sent">ส่ง SMS ถึงครอบครัว %1$s เบอร์แล้ว</string>
     <string name="u_sos_sms_sent_nogps">ส่ง SMS ถึงครอบครัว %1$s เบอร์แล้ว (ไม่มีพิกัด)</string>
+    <string name="u_sos_sms_also">ส่ง SMS ถึงครอบครัว %1$s เบอร์ด้วย</string>
     <string name="u_sos_step_of">ขั้นที่ %1$s จาก 3</string>
     <string name="u_sos_title" formatted="false">ขอความช่วยเหลือ</string>
     <string name="u_sos_what" formatted="false">เกิดอะไรขึ้น?</string>

@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">短信未发送。请前往「家人」菜单允许。</string>
     <string name="u_sos_sms_sent">已向 %1$s 个家人号码发送短信</string>
     <string name="u_sos_sms_sent_nogps">已向 %1$s 个家人号码发送短信(无位置)</string>
+    <string name="u_sos_sms_also">同时短信通知家人（%1$s 个号码）</string>
     <string name="u_sos_step_of">第 %1$s 步,共 3 步</string>
     <string name="u_sos_title" formatted="false">求助</string>
     <string name="u_sos_what" formatted="false">发生了什么?</string>

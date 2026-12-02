@@ -223,6 +223,7 @@
   "u.sos.sms_not_sent": "Chưa gửi SMS. Vào menu Gia đình để cho phép.",
   "u.sos.sms_sent": "Đã gửi SMS tới {n} số của gia đình",
   "u.sos.sms_sent_nogps": "Đã gửi SMS tới {n} số của gia đình (không có vị trí)",
+  "u.sos.sms_also": "Gửi cả SMS cho gia đình ({n} số)",
   "u.sos.step_of": "Bước {step}/3",
   "u.sos.title": "Nhờ giúp đỡ",
   "u.sos.what": "Chuyện gì đã xảy ra?",

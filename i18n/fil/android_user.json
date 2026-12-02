@@ -223,6 +223,7 @@
  "u.sos.sms_not_sent": "Hindi naipadala ang SMS. Pumunta sa Family menu para payagan.",
  "u.sos.sms_sent": "Naipadala ang SMS sa {n} numero ng pamilya",
  "u.sos.sms_sent_nogps": "Naipadala ang SMS sa {n} numero ng pamilya (walang lokasyon)",
+ "u.sos.sms_also": "I-text din ang pamilya ({n} numero)",
  "u.sos.step_of": "Hakbang {step} ng 3",
  "u.sos.title": "Humingi ng tulong",
  "u.sos.what": "Ano ang nangyari?",

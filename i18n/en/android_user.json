@@ -223,6 +223,7 @@
   "u.sos.sms_not_sent": "SMS not sent. Go to the Family menu to allow it.",
   "u.sos.sms_sent": "SMS sent to {n} family numbers",
   "u.sos.sms_sent_nogps": "SMS sent to {n} family numbers (no location)",
+  "u.sos.sms_also": "Also text my family by SMS ({n} numbers)",
   "u.sos.step_of": "Step {step} of 3",
   "u.sos.title": "Ask for help",
   "u.sos.what": "What happened?",

@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">Hindi naipadala ang SMS. Pumunta sa Family menu para payagan.</string>
     <string name="u_sos_sms_sent">Naipadala ang SMS sa %1$s numero ng pamilya</string>
     <string name="u_sos_sms_sent_nogps">Naipadala ang SMS sa %1$s numero ng pamilya (walang lokasyon)</string>
+    <string name="u_sos_sms_also">I-text din ang pamilya (%1$s numero)</string>
     <string name="u_sos_step_of">Hakbang %1$s ng 3</string>
     <string name="u_sos_title" formatted="false">Humingi ng tulong</string>
     <string name="u_sos_what" formatted="false">Ano ang nangyari?</string>

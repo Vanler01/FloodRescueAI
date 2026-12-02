@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">SMS tidak dihantar. Pergi ke menu Keluarga untuk membenarkannya.</string>
     <string name="u_sos_sms_sent">SMS dihantar kepada %1$s nombor keluarga</string>
     <string name="u_sos_sms_sent_nogps">SMS dihantar kepada %1$s nombor keluarga (tiada lokasi)</string>
+    <string name="u_sos_sms_also">Hantar SMS kepada keluarga juga (%1$s nombor)</string>
     <string name="u_sos_step_of">Langkah %1$s daripada 3</string>
     <string name="u_sos_title" formatted="false">Minta bantuan</string>
     <string name="u_sos_what" formatted="false">Apa yang berlaku?</string>

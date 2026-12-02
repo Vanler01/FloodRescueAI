@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -175,7 +176,7 @@ class IncidentService(
                     o.getInt("rescuerCount"), o.getInt("familyCount"), o.getBoolean("archived"), env)
             }
         }.getOrNull()
-        if (c == null) runCatching { store?.clear() } else { _active.value = c; runCatching { extendIfNeeded() } }
+        if (c == null) runCatching { store?.clear() } else { _active.value = c; runCatching { extendIfNeeded() }; scope?.launch { runCatching { refreshRecipients() } } }   // ไม่รอ: Splash ต้องไม่ค้างตอนไม่มีเน็ต
     }
 
     /**
@@ -216,6 +217,7 @@ class RescuerService(
     private val scope: kotlinx.coroutines.CoroutineScope? = null,
 ) {
     private var beat: kotlinx.coroutines.Job? = null
+    private var share: kotlinx.coroutines.Job? = null
     private val _cell = MutableStateFlow<String?>(null)
     val onlineCell: StateFlow<String?> = _cell.asStateFlow()
     private val myStatus = MutableStateFlow<Map<String, CaseStatus>>(emptyMap())
@@ -229,6 +231,38 @@ class RescuerService(
         // รายงานตัวทุก 15 นาทีขณะออนไลน์ ไม่ว่าจะอยู่หน้าไหน (H6)
         beat?.cancel()
         beat = scope?.launch { while (true) { kotlinx.coroutines.delay(15 * 60_000L); runCatching { heartbeat() } } }
+        // finding บอทรอบ 1 ข้อ 1: ห่อกุญแจต่อให้ผู้ช่วยเหลือที่เพิ่งออนไลน์ทุก ~1 นาที (สุ่มเวลาเล็กน้อย กันทุกเครื่องเขียนพร้อมกัน)
+        share?.cancel()
+        share = scope?.launch {
+            while (true) {
+                kotlinx.coroutines.delay(60_000L + kotlin.random.Random.nextLong(15_000L))
+                val c = _cell.value ?: continue
+                runCatching { shareWithNewRescuers(backend.observeIncidents(Geohash.neighbors9(c)).first()) }
+            }
+        }
+    }
+
+    /**
+     * finding บอทรอบ 1 ข้อ 1: เดิมมีแค่เครื่องผู้ส่ง (ตอนเปิดหน้าสถานะค้าง) ที่ห่อ DEK ให้ผู้ช่วยเหลือคนใหม่
+     * → ผู้ส่งปิดแอป = คนที่มาทีหลังไม่เห็นเคส · ตอนนี้ผู้ช่วยเหลือที่ถอดเคสได้อยู่แล้วห่อต่อให้ด้วย
+     * ผู้รับมาจาก `/rescuers` ซึ่งเขียนได้เฉพาะคนใน allowlist (กฎเดิม) · ข้ามเคสหมดอายุ/ไม่มีโซน · คืนจำนวนกุญแจที่เพิ่ม
+     */
+    suspend fun shareWithNewRescuers(envs: List<Envelope>): Int {
+        var added = 0
+        val byCell = HashMap<String, List<RecipientKey>>()
+        val now = clock()
+        for (e in envs) {
+            if (e.cell.isEmpty() || e.expiresAt < now) continue
+            val fresh = byCell.getOrPut(e.cell) { runCatching { backend.findRescuers(e.cell) }.getOrDefault(emptyList()) }
+                .filter { it.keyId !in e.sealed.recipients && CryptoBox.isValidKey(it) }
+            if (fresh.isEmpty()) continue
+            val dek = CryptoBox.unwrapDek(e.sealed, me) ?: continue
+            try {
+                val wrapped = fresh.mapNotNull { r -> runCatching { r.keyId to CryptoBox.wrapFor(dek, r) }.getOrNull() }.toMap()
+                if (wrapped.isNotEmpty() && runCatching { backend.addRecipients(e.cell, e.id, wrapped) }.isSuccess) added += wrapped.size
+            } finally { dek.fill(0) }
+        }
+        return added
     }
 
     /** รายงานตัวซ้ำทุก 15 นาทีขณะออนไลน์ */
@@ -236,6 +270,7 @@ class RescuerService(
 
     suspend fun goOffline() {
         beat?.cancel(); beat = null
+        share?.cancel(); share = null
         val cell = _cell.value
         _cell.value = null   // หน้าจอเป็นออฟไลน์ทันที แม้ไม่มีเน็ต (onDisconnect ลบให้เมื่อหลุด)
         cell?.let { runCatching { backend.setRescuerPresence(it, me.publicKey, false) } }

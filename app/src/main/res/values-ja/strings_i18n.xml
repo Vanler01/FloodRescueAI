@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">SMS は送信されませんでした。「家族」メニューで許可してください。</string>
     <string name="u_sos_sms_sent">家族の %1$s 件の番号に SMS を送信しました</string>
     <string name="u_sos_sms_sent_nogps">家族の %1$s 件の番号に SMS を送信しました(位置情報なし)</string>
+    <string name="u_sos_sms_also">家族にもSMSを送る（%1$s件）</string>
     <string name="u_sos_step_of">ステップ %1$s/3</string>
     <string name="u_sos_title" formatted="false">助けを求める</string>
     <string name="u_sos_what" formatted="false">何が起きましたか?</string>

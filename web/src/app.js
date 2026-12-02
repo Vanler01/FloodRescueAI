@@ -9,7 +9,7 @@ import qrcode from "qrcode-generator";
 import { t, setLang, detectLang, lang, LANGS } from "./i18n.js";
 import thWeb from "../../i18n/th/web.json";   // ค่าที่ส่งขึ้นเซิร์ฟเวอร์ (หมวดข้อเสนอแนะ) ใช้ภาษาไทยเสมอ เหมือน Android
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const POLICY_VERSION = 3;
 const cfg = window.FR_CONFIG || {};
 const be = createBackend({ config: cfg.firebase, emulator: cfg.emulator ? { host: cfg.emulatorHost || "127.0.0.1" } : null });
@@ -627,7 +627,7 @@ async function toggleOnline() {
     const id = await rescuerIdentity();
     const on = store.get("rescuerOnline");
     if (on) {
-      S.offCases?.(); S.offAssign?.(); clearInterval(S.posTimer); S.cases = []; S.allCases = []; S.myPos = null; stopTrack();
+      S.offCases?.(); S.offAssign?.(); clearInterval(S.posTimer); clearInterval(S.shareTimer); S.cases = []; S.allCases = []; S.myPos = null; stopTrack();
       await be.setRescuerPresence(on.cell, fr.publicOf(id), false); store.del("rescuerOnline");
     } else {
       const pos = await locate(); if (!pos) { S.busy = false; await readPerms(); if (S.perms.geolocation === "denied") showPermHelp("geolocation"); toast(t("w.rescuer.no_location")); return go("settings"); }
@@ -645,6 +645,8 @@ async function toggleOnline() {
 
 function listenCases(cell, id) {
   S.offCases?.(); S.offAssign?.(); S.seenCases = null;
+  // finding บอทรอบ 1 ข้อ 1: ห่อกุญแจต่อให้ผู้ช่วยเหลือที่เพิ่งออนไลน์ (ไม่ต้องรอเครื่องผู้ส่งเปิดค้าง)
+  clearInterval(S.shareTimer); S.shareTimer = setInterval(() => shareNewRescuers(id).catch(() => {}), 60000 + Math.floor(Math.random() * 15000));
   S.offAssign = be.observeAssign(async (map) => {   // ข้อ k: เคสซ้ำถูกซ่อน · เคสที่มอบให้เรามีป้าย
     const info = {};
     for (const [cid, a] of Object.entries(map || {})) {
@@ -669,6 +671,22 @@ function listenCases(cell, id) {
     applyCases();
     if (S.screen === "rescuer" || S.screen === "caseDetail") render();
   });
+}
+/** ผู้ช่วยเหลือที่ถอดเคสได้อยู่แล้ว ห่อ DEK ต่อให้คนใน /rescuers ที่ยังไม่มีกุญแจ (เหมือน Android RescuerService.shareWithNewRescuers) */
+async function shareNewRescuers(id) {
+  const byCell = {}, now = Date.now();
+  for (const { env } of S.allCases || []) {
+    if (!env.cell || (env.expiresAt || 0) < now) continue;
+    byCell[env.cell] ??= await be.findRescuers(env.cell).catch(() => []);
+    const cand = byCell[env.cell].filter((r) => !env.sealed?.recipients?.[r.keyId]);
+    const fresh = (await Promise.all(cand.map(async (r) => ((await fr.isValidKey(r)) ? r : null)))).filter(Boolean);
+    if (!fresh.length) continue;
+    const dek = await fr.unwrapDek(env.sealed, id); if (!dek) continue;
+    const wrapped = {};
+    for (const r of fresh) { try { wrapped[r.keyId] = await fr.wrapDek(dek, r); } catch { /* กุญแจเสีย = ข้าม */ } }
+    dek.fill(0);
+    if (Object.keys(wrapped).length) await be.addRecipients(env.cell, env.id, wrapped).catch(() => {});
+  }
 }
 function applyCases() {
   S.cases = S.allCases.filter((c) => !S.assignInfo[c.env.id]?.dup);
@@ -703,7 +721,7 @@ async function toggleCoord() {
   finally { S.busy = false; render(); }
 }
 function listenCoord(cell, id) {
-  S.offCases?.(); S.offAssign?.(); clearInterval(S.coordTimer);
+  S.offCases?.(); S.offAssign?.(); clearInterval(S.coordTimer); clearInterval(S.shareTimer);
   S.coordId = id;
   S.offCases = be.observeIncidents(fr.neighbors9(cell), async (list) => {
     const out = [];

@@ -57,3 +57,6 @@ monitor/
 
 # APK served by Hosting (binary, not in git)
 web/public/download/
+
+# Firebase backups (local only — encrypted case data, receipts)
+backups/

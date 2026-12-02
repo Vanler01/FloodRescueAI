@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">SMS မပို့ပါ။ ခွင့်ပြုရန် မိသားစုမီနူးသို့သွားပါ</string>
     <string name="u_sos_sms_sent">မိသားစုနံပါတ် %1$s ခုသို့ SMS ပို့ပြီး</string>
     <string name="u_sos_sms_sent_nogps">မိသားစုနံပါတ် %1$s ခုသို့ SMS ပို့ပြီး (တည်နေရာမပါ)</string>
+    <string name="u_sos_sms_also">မိသားစုထံ SMS လည်း ပို့မည် (နံပါတ် %1$s ခု)</string>
     <string name="u_sos_step_of">အဆင့် %1$s / ၃</string>
     <string name="u_sos_title" formatted="false">အကူအညီတောင်း</string>
     <string name="u_sos_what" formatted="false">ဘာဖြစ်သလဲ။</string>

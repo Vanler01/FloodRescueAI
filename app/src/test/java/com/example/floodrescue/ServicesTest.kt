@@ -9,6 +9,7 @@ import com.example.floodrescue.data.Json
 import com.example.floodrescue.data.RescuerService
 import com.example.floodrescue.data.backend.DemoBackend
 import com.example.floodrescue.data.crypto.CryptoBox
+import com.example.floodrescue.domain.Geohash
 import com.example.floodrescue.domain.IncidentDraft
 import com.example.floodrescue.domain.TriagePolicy
 import kotlinx.coroutines.flow.first
@@ -174,5 +175,26 @@ class ServicesTest {
         users.cancel()
         assertNull(users.active.value)
         assertTrue(be.observeIncidents(listOf(c.cell)).first().isEmpty())
+    }
+
+    /** finding บอทรอบ 1 ข้อ 1: ผู้ส่งปิดแอปแล้ว ผู้ช่วยเหลือที่มาทีหลังต้องได้กุญแจจากผู้ช่วยเหลือคนแรก */
+    @Test fun lateRescuer_getsKeyFromEarlyRescuer_whenOwnerAppClosed() = runTest {
+        val be = DemoBackend(2)
+        val early = RescuerService(be, CryptoBox.newIdentity())
+        early.goOnline(7.0120, 100.4700)
+        IncidentService(be).send(draft, TriagePolicy.evaluate(draft), hatyai.first, hatyai.second, null,
+            profileShare = emptyMap(), note = "ติดหลังคา", keepArchive = false, family = emptyList())
+        // ผู้ส่งไม่เรียก refreshRecipients อีก (ปิดแอป)
+        val late = RescuerService(be, CryptoBox.newIdentity())
+        late.goOnline(7.0120, 100.4700)
+        assertEquals("ก่อนแชร์: คนมาทีหลังยังถอดไม่ได้", 0, late.cases().first().size)
+        val cells = Geohash.neighbors9(Geohash.encode(7.0120, 100.4700, 5))
+        val outsider = RescuerService(be, CryptoBox.newIdentity())
+        assertEquals("คนที่ถอดไม่ได้ ห่อต่อไม่ได้", 0, outsider.shareWithNewRescuers(be.observeIncidents(cells).first()))
+        assertEquals(1, early.shareWithNewRescuers(be.observeIncidents(cells).first()))
+        val got = late.cases().first()
+        assertEquals(1, got.size)
+        assertEquals("ติดหลังคา", got[0].payload.note)
+        assertEquals("รอบสอง: ไม่เขียนซ้ำ", 0, early.shareWithNewRescuers(be.observeIncidents(cells).first()))
     }
 }

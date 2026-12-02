@@ -223,6 +223,7 @@
  "u.sos.sms_not_sent": "SMS tidak dihantar. Pergi ke menu Keluarga untuk membenarkannya.",
  "u.sos.sms_sent": "SMS dihantar kepada {n} nombor keluarga",
  "u.sos.sms_sent_nogps": "SMS dihantar kepada {n} nombor keluarga (tiada lokasi)",
+ "u.sos.sms_also": "Hantar SMS kepada keluarga juga ({n} nombor)",
  "u.sos.step_of": "Langkah {step} daripada 3",
  "u.sos.title": "Minta bantuan",
  "u.sos.what": "Apa yang berlaku?",

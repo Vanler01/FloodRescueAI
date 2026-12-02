@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">SMS tidak terkirim. Buka menu Keluarga untuk mengizinkan.</string>
     <string name="u_sos_sms_sent">SMS terkirim ke %1$s nomor keluarga</string>
     <string name="u_sos_sms_sent_nogps">SMS terkirim ke %1$s nomor keluarga (tanpa lokasi)</string>
+    <string name="u_sos_sms_also">Kirim SMS juga ke keluarga (%1$s nomor)</string>
     <string name="u_sos_step_of">Langkah %1$s dari 3</string>
     <string name="u_sos_title" formatted="false">Minta bantuan</string>
     <string name="u_sos_what" formatted="false">Apa yang terjadi?</string>

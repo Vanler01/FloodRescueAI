@@ -33,7 +33,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -112,6 +115,10 @@ fun SosScreen(nav: NavController) {
     var smsGuidanceNote by remember { mutableStateOf<String?>(null) }
     val contacts by c.family.contacts.collectAsState(initial = emptyList())
     val hasSmsNumbers = contacts.any { !it.smsNumber.isNullOrBlank() }
+    // finding บอทรอบ 1 ข้อ 3: SMS ถึงครอบครัวต้องเห็นก่อนส่ง และเอาติ๊กออกได้ (ค่าเริ่ม = ส่ง · K5 ทางออฟไลน์ห้ามตัด)
+    var smsOn by rememberSaveable { mutableStateOf(true) }
+    val smsCount = contacts.mapNotNull { it.smsNumber?.takeIf { n -> n.isNotBlank() } }.distinct().size
+    val smsReady = smsCount > 0 && hasPermission(ctx, Manifest.permission.SEND_SMS)
     var sendError by remember { mutableStateOf(false) }
     var locGranted by remember { mutableStateOf(hasPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) || hasPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     var listening by remember { mutableStateOf(false) }
@@ -186,7 +193,7 @@ fun SosScreen(nav: NavController) {
             SosSession.smsNote = null; SosSession.cancelNote = null
             c.incidents.send(p.draft, p.triage, lat, lng, null, p.share, text.trim(), ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D), fam)
             val senderLabel = p.share["name"] ?: ctx.getString(R.string.u_sos_default_sender)
-            val sent = sendFamilySms(ctx, contacts, senderLabel, p.triage.priority, lat, lng)
+            val sent = if (smsOn) sendFamilySms(ctx, contacts, senderLabel, p.triage.priority, lat, lng) else 0
             SosSession.smsNote = when {
                 sent > 0 -> ctx.getString(R.string.u_sos_sms_sent, sent)
                 sent < 0 -> ctx.getString(R.string.u_sos_sms_not_sent)
@@ -300,6 +307,7 @@ fun SosScreen(nav: NavController) {
                 }
                 if (!locGranted) Text(stringResource(R.string.u_sos_no_gps_perm), style = MaterialTheme.typography.bodyMedium, color = red)
                 BigButton(stringResource(R.string.u_sos_send_now), red, enabled = !busy && !sending) { sendNow() }
+                if (smsReady) SmsToggle(smsOn, smsCount) { smsOn = it }
                 // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ปุ่มส่ง SOS เลย
                 val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || sNone || hazards.isNotEmpty()
                 OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
@@ -311,6 +319,7 @@ fun SosScreen(nav: NavController) {
                     ConfirmDialog(
                         p, text.trim(), listOfNotNull(Lang.tr(ctx, "chip.elders").takeIf { sElder }, Lang.tr(ctx, "chip.bedridden").takeIf { sBed }, Lang.tr(ctx, "chip.children").takeIf { sChild }, Lang.tr(ctx, "chip.disease").takeIf { sDisease }),
                         left, paused, sending,
+                        sms = if (smsReady) ({ SmsToggle(smsOn, smsCount) { smsOn = it } }) else null,
                         onPause = { paused = true }, onSend = { scope.launch { doSend(p) } },
                         onEdit = { step = 1 }, onCancel = { nav.popBackStack() }, onProfile = { nav.navigate(Routes.PROFILE) },
                     )
@@ -334,6 +343,17 @@ fun SosScreen(nav: NavController) {
                 }
             }
         }
+    }
+}
+
+/** ติ๊ก "ส่ง SMS ถึงครอบครัว N เบอร์ด้วย" — แตะได้ทั้งแถว (เป้า ≥ 48dp) */
+@Composable
+private fun SmsToggle(on: Boolean, n: Int, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(on, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.u_sos_sms_also, n), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -389,6 +409,7 @@ private fun StepDots(step: Int) {
 @Composable
 private fun ConfirmDialog(
     p: Prepared, note: String, tags: List<String>, left: Int?, paused: Boolean, sending: Boolean,
+    sms: (@Composable () -> Unit)?,
     onPause: () -> Unit, onSend: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit, onProfile: () -> Unit,
 ) {
     val red = Color(0xFFD32F2F)
@@ -412,6 +433,7 @@ private fun ConfirmDialog(
                     Text(stringResource(R.string.u_sos_sender_none), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onProfile) { Text(stringResource(R.string.u_sos_fill_share)) }
                 } else Text(stringResource(R.string.u_sos_sender, p.share.values.joinToString(" · ")), style = MaterialTheme.typography.bodyMedium)
+                sms?.invoke()
             }
         },
         confirmButton = {

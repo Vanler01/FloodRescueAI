@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">SMS not sent. Go to the Family menu to allow it.</string>
     <string name="u_sos_sms_sent">SMS sent to %1$s family numbers</string>
     <string name="u_sos_sms_sent_nogps">SMS sent to %1$s family numbers (no location)</string>
+    <string name="u_sos_sms_also">Also text my family by SMS (%1$s numbers)</string>
     <string name="u_sos_step_of">Step %1$s of 3</string>
     <string name="u_sos_title" formatted="false">Ask for help</string>
     <string name="u_sos_what" formatted="false">What happened?</string>

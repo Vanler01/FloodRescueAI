@@ -76,6 +76,13 @@ export async function sealWithDek(plaintext, dek, recipients) {
 export async function seal(plaintext, recipients) { return sealWithDek(plaintext, newDek(), recipients); }
 export async function wrapDek(dek, key) { return wrapFor(dek, key); }
 
+/** unwrapDek: ถอดเฉพาะ DEK (ห่อต่อให้ผู้ช่วยเหลือคนใหม่) · null = ไม่ใช่ผู้รับ */
+export async function unwrapDek(sealed, id) {
+  const w = sealed?.recipients?.[id.keyId];
+  if (!w) return null;
+  try { return await unwrap(w, id); } catch { return null; }
+}
+
 /** open: คืน string หรือ null ถ้าไม่ใช่ผู้รับ/ซองถูกแก้ */
 export async function open(sealed, id) {
   const w = sealed?.recipients?.[id.keyId];

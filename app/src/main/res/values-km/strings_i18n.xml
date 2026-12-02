@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">មិនបានផ្ញើ SMS។ ទៅម៉ឺនុយគ្រួសារដើម្បីអនុញ្ញាត</string>
     <string name="u_sos_sms_sent">បានផ្ញើ SMS ទៅលេខគ្រួសារ %1$s លេខ</string>
     <string name="u_sos_sms_sent_nogps">បានផ្ញើ SMS ទៅលេខគ្រួសារ %1$s លេខ (គ្មានទីតាំង)</string>
+    <string name="u_sos_sms_also">ផ្ញើ SMS ទៅគ្រួសារផងដែរ (%1$s លេខ)</string>
     <string name="u_sos_step_of">ជំហាន %1$s ក្នុង 3</string>
     <string name="u_sos_title" formatted="false">ស្នើសុំជំនួយ</string>
     <string name="u_sos_what" formatted="false">កើតអ្វីឡើង?</string>

@@ -659,6 +659,7 @@
     <string name="u_sos_sms_not_sent" formatted="false">Chưa gửi SMS. Vào menu Gia đình để cho phép.</string>
     <string name="u_sos_sms_sent">Đã gửi SMS tới %1$s số của gia đình</string>
     <string name="u_sos_sms_sent_nogps">Đã gửi SMS tới %1$s số của gia đình (không có vị trí)</string>
+    <string name="u_sos_sms_also">Gửi cả SMS cho gia đình (%1$s số)</string>
     <string name="u_sos_step_of">Bước %1$s/3</string>
     <string name="u_sos_title" formatted="false">Nhờ giúp đỡ</string>
     <string name="u_sos_what" formatted="false">Chuyện gì đã xảy ra?</string>

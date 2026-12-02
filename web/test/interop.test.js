@@ -54,3 +54,13 @@ test("auto-send seconds clamp to 3–30, default 10 (same as Android)", async ()
   assert.equal(fr.clampAutoSend("15"), 15);
   assert.equal(fr.clampAutoSend(7.6), 8);
 });
+
+test("finding บอท 1: ผู้รับห่อ DEK ต่อให้คนใหม่ได้ · คนนอกได้ null", async () => {
+  const a = await fr.newIdentity(), late = await fr.newIdentity(), other = await fr.newIdentity();
+  const s = await fr.seal(JSON.stringify({ note: "ติดหลังคา" }), [fr.publicOf(a)]);
+  assert.equal(await fr.open(s, late), null);
+  assert.equal(await fr.unwrapDek(s, other), null);
+  const dek = await fr.unwrapDek(s, a);
+  s.recipients[late.keyId] = await fr.wrapDek(dek, fr.publicOf(late));
+  assert.equal(JSON.parse(await fr.open(s, late)).note, "ติดหลังคา");
+});

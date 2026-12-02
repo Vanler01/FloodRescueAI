@@ -98,6 +98,12 @@ object CryptoBox {
         try { return sealWithDek(plaintext, dek, recipients) } finally { dek.fill(0) }
     }
 
+    /** ถอดเฉพาะ DEK — ผู้รับที่ถอดได้อยู่แล้วใช้ห่อต่อให้ผู้ช่วยเหลือคนใหม่ · null = ไม่ใช่ผู้รับ · ผู้เรียกต้อง fill(0) เอง */
+    fun unwrapDek(sealed: Sealed, me: Identity): ByteArray? {
+        val wrapped = sealed.recipients[me.publicKey.keyId] ?: return null
+        return runCatching { me.handle.getPrimitive(HybridDecrypt::class.java).decrypt(unb64(wrapped), me.publicKey.keyId.toByteArray()) }.getOrNull()
+    }
+
     /** คืน null ถ้าไม่ใช่ผู้รับ หรือซองถูกแก้ */
     fun open(sealed: Sealed, me: Identity): ByteArray? {
         val wrapped = sealed.recipients[me.publicKey.keyId] ?: return null

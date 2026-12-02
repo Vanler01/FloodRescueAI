@@ -223,6 +223,7 @@
   "u.sos.sms_not_sent": "短信未发送。请前往「家人」菜单允许。",
   "u.sos.sms_sent": "已向 {n} 个家人号码发送短信",
   "u.sos.sms_sent_nogps": "已向 {n} 个家人号码发送短信(无位置)",
+  "u.sos.sms_also": "同时短信通知家人（{n} 个号码）",
   "u.sos.step_of": "第 {step} 步,共 3 步",
   "u.sos.title": "求助",
   "u.sos.what": "发生了什么?",

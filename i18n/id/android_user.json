@@ -223,6 +223,7 @@
   "u.sos.sms_not_sent": "SMS tidak terkirim. Buka menu Keluarga untuk mengizinkan.",
   "u.sos.sms_sent": "SMS terkirim ke {n} nomor keluarga",
   "u.sos.sms_sent_nogps": "SMS terkirim ke {n} nomor keluarga (tanpa lokasi)",
+  "u.sos.sms_also": "Kirim SMS juga ke keluarga ({n} nomor)",
   "u.sos.step_of": "Langkah {step} dari 3",
   "u.sos.title": "Minta bantuan",
   "u.sos.what": "Apa yang terjadi?",

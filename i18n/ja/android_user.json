@@ -223,6 +223,7 @@
   "u.sos.sms_not_sent": "SMS は送信されませんでした。「家族」メニューで許可してください。",
   "u.sos.sms_sent": "家族の {n} 件の番号に SMS を送信しました",
   "u.sos.sms_sent_nogps": "家族の {n} 件の番号に SMS を送信しました(位置情報なし)",
+  "u.sos.sms_also": "家族にもSMSを送る（{n}件）",
   "u.sos.step_of": "ステップ {step}/3",
   "u.sos.title": "助けを求める",
   "u.sos.what": "何が起きましたか?",
