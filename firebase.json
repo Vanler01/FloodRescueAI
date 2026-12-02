@@ -7,7 +7,8 @@
     "ignore": [
       "**/.*",
       "config.emulator.js",
-      "config.example.js"
+      "config.example.js",
+      "**/*.apk"
     ],
     "headers": [
       {
