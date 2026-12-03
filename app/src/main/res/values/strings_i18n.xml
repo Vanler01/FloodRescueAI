@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">ส่งถึง: ผู้ช่วยเหลือ %1$s คน · ครอบครัว %2$s</string>
     <string name="u_case_share" formatted="false">แชร์ให้คนอื่น</string>
     <string name="u_case_share_text">[FloodRescue] ขอความช่วยเหลือ ระดับ: %1$s%2$s เวลา %3$s</string>
+    <string name="u_case_shared_title" formatted="false">ข้อมูลที่แชร์กับผู้ช่วยเหลือ</string>
+    <string name="u_case_shared_none" formatted="false">ไม่ได้แชร์ข้อมูลส่วนตัว — เปิดแชร์ได้ที่ ข้อมูลของฉัน</string>
+    <string name="u_case_shared_landmark" formatted="false">จุดสังเกต</string>
     <string name="u_common_collapse" formatted="false">ย่อ</string>
     <string name="u_common_expand" formatted="false">ดูเพิ่ม</string>
     <string name="u_common_open_map_app" formatted="false">เปิดด้วยแอปแผนที่</string>

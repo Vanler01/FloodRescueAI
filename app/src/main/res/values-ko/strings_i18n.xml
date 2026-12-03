@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">전송 대상: 구조대원 %1$s명 · 가족 %2$s명</string>
     <string name="u_case_share" formatted="false">다른 사람에게 공유</string>
     <string name="u_case_share_text">[FloodRescue] 도움을 요청합니다. 등급: %1$s%2$s 시각: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">구조자와 공유한 정보</string>
+    <string name="u_case_shared_none" formatted="false">개인 정보를 공유하지 않았습니다 — 내 정보에서 공유를 켤 수 있습니다</string>
+    <string name="u_case_shared_landmark" formatted="false">랜드마크</string>
     <string name="u_common_collapse" formatted="false">접기</string>
     <string name="u_common_expand" formatted="false">더 보기</string>
     <string name="u_common_open_map_app" formatted="false">지도 앱으로 열기</string>

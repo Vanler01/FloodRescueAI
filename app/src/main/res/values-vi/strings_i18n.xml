@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">Đã gửi tới: %1$s người cứu hộ · %2$s người thân</string>
     <string name="u_case_share" formatted="false">Chia sẻ với người khác</string>
     <string name="u_case_share_text">[FloodRescue] Đang cần giúp. Mức: %1$s%2$s Thời gian: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">Đã chia sẻ với người cứu hộ</string>
+    <string name="u_case_shared_none" formatted="false">Chưa chia sẻ thông tin cá nhân — bật trong Thông tin của tôi</string>
+    <string name="u_case_shared_landmark" formatted="false">Điểm mốc</string>
     <string name="u_common_collapse" formatted="false">Thu gọn</string>
     <string name="u_common_expand" formatted="false">Xem thêm</string>
     <string name="u_common_open_map_app" formatted="false">Mở bằng ứng dụng bản đồ</string>

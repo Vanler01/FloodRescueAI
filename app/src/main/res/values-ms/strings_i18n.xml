@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">Dihantar kepada: %1$s penyelamat · %2$s keluarga</string>
     <string name="u_case_share" formatted="false">Kongsi dengan orang lain</string>
     <string name="u_case_share_text">[FloodRescue] Meminta bantuan. Tahap: %1$s%2$s Masa: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">Dikongsi dengan penyelamat</string>
+    <string name="u_case_shared_none" formatted="false">Tiada maklumat peribadi dikongsi — hidupkan di Maklumat saya</string>
+    <string name="u_case_shared_landmark" formatted="false">Mercu tanda</string>
     <string name="u_common_collapse" formatted="false">Kecilkan</string>
     <string name="u_common_expand" formatted="false">Tunjuk lagi</string>
     <string name="u_common_open_map_app" formatted="false">Buka dengan aplikasi peta</string>

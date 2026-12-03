@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">Terkirim ke: %1$s penyelamat · %2$s keluarga</string>
     <string name="u_case_share" formatted="false">Bagikan ke orang lain</string>
     <string name="u_case_share_text">[FloodRescue] Meminta bantuan. Tingkat: %1$s%2$s Waktu: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">Dibagikan ke penolong</string>
+    <string name="u_case_shared_none" formatted="false">Tidak ada info pribadi yang dibagikan — aktifkan di Info saya</string>
+    <string name="u_case_shared_landmark" formatted="false">Patokan</string>
     <string name="u_common_collapse" formatted="false">Ciutkan</string>
     <string name="u_common_expand" formatted="false">Lihat lebih banyak</string>
     <string name="u_common_open_map_app" formatted="false">Buka dengan aplikasi peta</string>

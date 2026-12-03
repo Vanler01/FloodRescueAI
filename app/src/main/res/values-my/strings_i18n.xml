@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">ပို့ထားသည်: ကယ်ဆယ်သူ %1$s ဦး · မိသားစု %2$s ဦး</string>
     <string name="u_case_share" formatted="false">အခြားသူများနှင့် မျှဝေ</string>
     <string name="u_case_share_text">[FloodRescue] အကူအညီတောင်းနေသည်။ အဆင့်: %1$s%2$s အချိန်: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">ကယ်ဆယ်သူနှင့် မျှဝေထားသော အချက်အလက်</string>
+    <string name="u_case_shared_none" formatted="false">ကိုယ်ရေးအချက်အလက် မမျှဝေထားပါ — ကျွန်ုပ်၏အချက်အလက် တွင် ဖွင့်နိုင်သည်</string>
+    <string name="u_case_shared_landmark" formatted="false">မှတ်သားစရာနေရာ</string>
     <string name="u_common_collapse" formatted="false">ခေါက်သိမ်း</string>
     <string name="u_common_expand" formatted="false">ပိုကြည့်</string>
     <string name="u_common_open_map_app" formatted="false">မြေပုံအက်ပ်ဖြင့်ဖွင့်</string>

@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">Ipinadala sa: %1$s rescuer · %2$s pamilya</string>
     <string name="u_case_share" formatted="false">Ibahagi sa iba</string>
     <string name="u_case_share_text">[FloodRescue] Humihingi ng tulong. Antas: %1$s%2$s Oras: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">Ibinahagi sa rescuer</string>
+    <string name="u_case_shared_none" formatted="false">Walang personal na impormasyong ibinahagi — i-on sa Aking impormasyon</string>
+    <string name="u_case_shared_landmark" formatted="false">Palatandaan</string>
     <string name="u_common_collapse" formatted="false">Itiklop</string>
     <string name="u_common_expand" formatted="false">Ipakita pa</string>
     <string name="u_common_open_map_app" formatted="false">Buksan sa map app</string>

@@ -168,6 +168,7 @@ fun CaseStatusScreen(nav: NavController) {
         )
         SosSession.smsNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold) }
         SosSession.cancelNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = ModeColors.Warn, fontWeight = FontWeight.Bold) }
+        SharedInfoCard(a.payload.profile)
         if (added > 0) Text(stringResource(R.string.u_case_added, added), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
 
         if (latest == CaseStatus.EN_ROUTE) TrackCard(a.id, track, a.payload.lat, a.payload.lng)
@@ -224,3 +225,23 @@ fun CaseStatusScreen(nav: NavController) {
 }
 
 private val PROGRESS = setOf(CaseStatus.ACCEPTED, CaseStatus.EN_ROUTE, CaseStatus.ARRIVED, CaseStatus.RESCUED)
+
+/** หลังส่ง: บอกผู้ใช้ว่าแชร์อะไรไปกับผู้ช่วยเหลือบ้าง (ตามที่ยินยอม + กรอกไว้ในข้อมูลของฉัน) — Vanler 4 ธ.ค. 2569 */
+@Composable
+internal fun SharedInfoCard(profile: Map<String, String>) {
+    val ctx = LocalContext.current
+    val labels = listOf(
+        "name" to stringResource(R.string.u_profile_name), "phone" to stringResource(R.string.u_profile_phone),
+        "address" to stringResource(R.string.u_profile_address), "landmark" to stringResource(R.string.u_case_shared_landmark),
+        "diseases" to Lang.tr(ctx, "chip.disease"), "bloodType" to stringResource(R.string.u_profile_blood),
+        "medications" to stringResource(R.string.u_profile_meds),
+    )
+    val rows = labels.mapNotNull { (k, label) -> profile[k]?.takeIf { it.isNotBlank() }?.let { label to it } }
+    if (rows.isEmpty()) {
+        Text(stringResource(R.string.u_case_shared_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
+        return
+    }
+    ExpandableCard(stringResource(R.string.u_case_shared_title), rows.joinToString(" · ") { it.first }, initiallyOpen = true) {
+        rows.forEach { (label, v) -> Text("$label: $v", style = MaterialTheme.typography.bodyLarge) }
+    }
+}

@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">已发送给:%1$s 名救援人员 · %2$s 名家人</string>
     <string name="u_case_share" formatted="false">分享给他人</string>
     <string name="u_case_share_text">[FloodRescue] 正在求助。级别:%1$s%2$s 时间:%3$s</string>
+    <string name="u_case_shared_title" formatted="false">已与救援人员共享</string>
+    <string name="u_case_shared_none" formatted="false">未共享个人信息 — 可在「我的信息」中开启</string>
+    <string name="u_case_shared_landmark" formatted="false">地标</string>
     <string name="u_common_collapse" formatted="false">收起</string>
     <string name="u_common_expand" formatted="false">展开</string>
     <string name="u_common_open_map_app" formatted="false">用地图应用打开</string>

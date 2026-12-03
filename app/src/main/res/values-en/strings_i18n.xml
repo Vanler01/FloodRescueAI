@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">Sent to: %1$s rescuers · %2$s family</string>
     <string name="u_case_share" formatted="false">Share with others</string>
     <string name="u_case_share_text">[FloodRescue] Asking for help. Level: %1$s%2$s Time: %3$s</string>
+    <string name="u_case_shared_title" formatted="false">Shared with rescuers</string>
+    <string name="u_case_shared_none" formatted="false">No personal info shared — turn sharing on in My info</string>
+    <string name="u_case_shared_landmark" formatted="false">Landmark</string>
     <string name="u_common_collapse" formatted="false">Collapse</string>
     <string name="u_common_expand" formatted="false">Show more</string>
     <string name="u_common_open_map_app" formatted="false">Open with a map app</string>

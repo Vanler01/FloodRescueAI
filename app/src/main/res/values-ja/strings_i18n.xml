@@ -463,6 +463,9 @@
     <string name="u_case_sent_to">送信先:救助隊 %1$s 人 · 家族 %2$s 人</string>
     <string name="u_case_share" formatted="false">他の人に共有</string>
     <string name="u_case_share_text">[FloodRescue] 助けを求めています。レベル:%1$s%2$s 時刻:%3$s</string>
+    <string name="u_case_shared_title" formatted="false">救助者と共有した情報</string>
+    <string name="u_case_shared_none" formatted="false">個人情報は共有していません — 「自分の情報」で共有をオンにできます</string>
+    <string name="u_case_shared_landmark" formatted="false">目印</string>
     <string name="u_common_collapse" formatted="false">折りたたむ</string>
     <string name="u_common_expand" formatted="false">もっと見る</string>
     <string name="u_common_open_map_app" formatted="false">地図アプリで開く</string>
