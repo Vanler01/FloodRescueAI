@@ -24,6 +24,6 @@ enum Config {
     static let webOrigin = useEmulator ? "http://127.0.0.1:5000" : "https://REPLACE.web.app"
 
     static let policyVersion = 3
-    static let version = "0.3.0"
+    static let version = "0.3.2"
     static var projectLabel: String { useEmulator ? "Firebase Emulator" : databaseURL }
 }

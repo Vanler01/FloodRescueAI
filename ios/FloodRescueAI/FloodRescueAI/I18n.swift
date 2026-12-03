@@ -18,6 +18,7 @@ final class Strings {
         "ios.refresh": ["th": "รีเฟรช", "en": "Refresh"],
         "ios.finish": ["th": "เสร็จสิ้น", "en": "Done"],
         "ios.sending_to": ["th": "ผู้ช่วยเหลือ {r} คน · ญาติ {f} คน", "en": "{r} rescuer(s) · {f} relative(s)"],
+        "ios.haptics": ["th": "สั่นตอบสนองเมื่อกดปุ่มและแจ้งผล", "en": "Vibrate on taps and results"],
         "ios.live_triage": ["th": "ระดับที่ประเมินได้ตอนนี้", "en": "Current assessment"],
     ]
 

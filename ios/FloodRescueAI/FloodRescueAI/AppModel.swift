@@ -151,7 +151,7 @@ final class AppModel: NSObject, ObservableObject {
         guard let p = prepared, !sending else { return }
         sending = true; sendError = ""; defer { sending = false }
         do {
-            guard let lat = p.lat, let lng = p.lng else { throw Backend.Failure(errorDescription: t("w.send.no_location")) }
+            guard let lat = p.lat, let lng = p.lng else { Haptics.play(.warning); throw Backend.Failure(errorDescription: t("w.send.no_location")) }
             let cell = Geohash.encode(lat: lat, lng: lng)
             let rescuers = await backend.findRescuers(cell: cell)
             let archive = consent.ARCHIVE_90D ? await backend.archivePublicKey() : nil
@@ -163,13 +163,15 @@ final class AppModel: NSObject, ObservableObject {
             activeCase = ac; Store.set("activeCase", ac)
             events = []; serverSaved = true
             text = ""; shortcuts = []; showConfirm = false
-            push(.status)
+            Haptics.play(.success); push(.status)
         } catch {
+            if p.lat != nil { Haptics.play(.error) }
             sendError = t("w.send.failed", ["stage": "", "err": error.localizedDescription])
         }
     }
 
     // MARK: status
+    private var seenEvents: (id: String, n: Int)?
     func pollStatus() async {
         guard let ac = activeCase else { return }
         let list = await backend.observeStatusOnce(id: ac.id)
@@ -179,7 +181,12 @@ final class AppModel: NSObject, ObservableObject {
                   let st = j["status"] as? String, let at = (j["at"] as? NSNumber)?.int64Value else { continue }
             out.append(StatusEvent(status: st, at: at, by: j["by"] as? String ?? ""))
         }
-        events = out.sorted { $0.at < $1.at }
+        let sorted = out.sorted { $0.at < $1.at }
+        // someone accepted / is coming / arrived / rescued → success once per new event (first poll of a case only records the count)
+        if let seen = seenEvents, seen.id == ac.id, sorted.count > seen.n, let last = sorted.last,
+           ["ACCEPTED", "EN_ROUTE", "ARRIVED", "RESCUED"].contains(last.status) { Haptics.play(.success) }
+        seenEvents = (ac.id, sorted.count)
+        events = sorted
     }
 
     func cancelCase() async {

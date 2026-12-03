@@ -124,3 +124,20 @@ final class TriageVectorTests: XCTestCase {
         XCTAssertEqual(t.priority, "HIGH"); XCTAssertTrue(t.incomplete)
     }
 }
+
+/// BR-013 — iOS mapping matches plan.md §7.2 and the SOS AHAP ships in the app
+final class HapticsTests: XCTestCase {
+    func testMapping() {
+        XCTAssertEqual(Haptics.plan(.selection), .selection)
+        XCTAssertEqual(Haptics.plan(.success), .notification(.success))
+        XCTAssertEqual(Haptics.plan(.warning), .notification(.warning))
+        XCTAssertEqual(Haptics.plan(.error), .notification(.error))
+        XCTAssertEqual(Haptics.plan(.sosPress), .ahap("sos_hold", fallback: .heavy))
+    }
+
+    func testSosAhapInBundle() throws {
+        let url = try XCTUnwrap(Bundle(for: AppModel.self).url(forResource: "sos_hold", withExtension: "ahap"))
+        let j = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        XCTAssertEqual((j?["Pattern"] as? [Any])?.count, 3)
+    }
+}

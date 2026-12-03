@@ -78,12 +78,15 @@ struct ModeView: View {
 
 struct HomeView: View {
     @EnvironmentObject var m: AppModel
+    @State private var haptics = Haptics.enabled
     var body: some View {
         Screen_(title: m.t("w.menu.title"), subtitle: m.t("w.menu.sub")) {
             row("w.menu.sos", nil, .sos, "menu-sos")
             row("w.menu.status", m.activeCase != nil ? "w.menu.active_case" : nil, .status, "menu-status")
             row("w.menu.family", "w.menu.family_sub", .family, "menu-family")
             Button { m.push(.lang) } label: { Label(m.t("w.settings.language"), systemImage: "globe") }.buttonStyle(.plain).card()
+            Toggle(isOn: $haptics) { Label(m.t("ios.haptics"), systemImage: "iphone.radiowaves.left.and.right") }
+                .onChange(of: haptics) { _, v in Haptics.enabled = v }.card().accessibilityIdentifier("settings-haptics")
         }
     }
     func row(_ t: String, _ sub: String?, _ s: Screen, _ id: String) -> some View {
@@ -115,7 +118,7 @@ struct SOSView: View {
                 .padding(12).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)).accessibilityIdentifier("sos-text")
             FlowLayout(spacing: 8) {
                 ForEach(chips, id: \.0) { c in
-                    Button { if m.shortcuts.contains(c.0) { m.shortcuts.remove(c.0) } else { m.shortcuts.insert(c.0) } } label: { Text(c.1).chip(on: m.shortcuts.contains(c.0)) }
+                    Button { Haptics.play(.selection); if m.shortcuts.contains(c.0) { m.shortcuts.remove(c.0) } else { m.shortcuts.insert(c.0) } } label: { Text(c.1).chip(on: m.shortcuts.contains(c.0)) }
                         .buttonStyle(.plain).accessibilityIdentifier("chip-\(c.0)")
                 }
             }
@@ -129,9 +132,9 @@ struct SOSView: View {
             }.card()
             Text(m.t("w.sos.mic_hint")).font(.caption).foregroundStyle(.secondary)
             let hasInput = !m.text.trimmingCharacters(in: .whitespaces).isEmpty || !m.shortcuts.isEmpty
-            Button { Task { await m.review(withText: true) } } label: { Text(m.t("w.sos.review")).action(.frBlue, enabled: hasInput) }
+            Button { Haptics.play(.sosPress); Task { await m.review(withText: true) } } label: { Text(m.t("w.sos.review")).action(.frBlue, enabled: hasInput) }
                 .disabled(!hasInput).accessibilityIdentifier("sos-review")
-            Button { Task { await m.review(withText: false) } } label: { Text(m.t("w.sos.send_now")).action(.frRed) }.accessibilityIdentifier("sos-now")
+            Button { Haptics.play(.sosPress); Task { await m.review(withText: false) } } label: { Text(m.t("w.sos.send_now")).action(.frRed) }.accessibilityIdentifier("sos-now")
             Text("☎ " + m.t("common.call1669")).font(.callout.bold())
         }
         .sheet(isPresented: $m.showConfirm) { ConfirmSheet().environmentObject(m).presentationDetents([.large]) }
