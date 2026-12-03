@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">ส่ง SOS อัตโนมัติ</string>
     <string name="r_settings_auto_text">หน้ายืนยันจะส่งเองหลัง %1$s วินาที</string>
     <string name="r_settings_auto_hint">%1$s–%2$s วินาที · ค่าเริ่ม %3$s · กด \"หยุดนับ\" ในหน้ายืนยันได้ทุกครั้ง</string>
+    <string name="r_settings_haptics_section" formatted="false">การสั่น</string>
+    <string name="r_settings_haptics_label" formatted="false">สั่นตอบสนองเมื่อกดปุ่มและแจ้งผล</string>
+    <string name="r_settings_haptics_hint" formatted="false">การสั่นของการแจ้งเตือน ปรับได้ในตั้งค่าระบบของเครื่อง</string>
     <string name="r_settings_display_section" formatted="false">การแสดงผล</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">ฟ้ากู้ภัย</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">แดงฉุกเฉิน</string>

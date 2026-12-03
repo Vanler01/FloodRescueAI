@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">SOS အလိုအလျောက်ပို့ခြင်း</string>
     <string name="r_settings_auto_text">အတည်ပြုစာမျက်နှာသည် %1$s စက္ကန့်အကြာတွင် ကိုယ်တိုင်ပို့မည်</string>
     <string name="r_settings_auto_hint">%1$s–%2$s စက္ကန့် · မူလ %3$s · အတည်ပြုစာမျက်နှာတွင် \"ရေတွက်မှုရပ်\" ကို အမြဲနှိပ်နိုင်သည်</string>
+    <string name="r_settings_haptics_section" formatted="false">တုန်ခါမှု</string>
+    <string name="r_settings_haptics_label" formatted="false">နှိပ်သည့်အခါနှင့် ရလဒ်ထွက်သည့်အခါ တုန်ခါရန်</string>
+    <string name="r_settings_haptics_hint" formatted="false">အသိပေးချက်၏ တုန်ခါမှုကို ဖုန်း၏ စနစ်ဆက်တင်တွင် ပြောင်းနိုင်သည်</string>
     <string name="r_settings_display_section" formatted="false">ပြသမှု</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">ကယ်ဆယ်ရေးအပြာ</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">အရေးပေါ်အနီ</string>

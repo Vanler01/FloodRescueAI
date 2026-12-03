@@ -53,7 +53,9 @@ class AppContainer(val context: Context) {
     val versionCode: Int = BuildConfig.VERSION_CODE
 
     val secure = SecureStore(context)
-    val settings = SettingsRepo(secure)
+    val settings = SettingsRepo(secure).also { s ->
+        appScope.launch { s.haptics.collect { com.example.floodrescue.ui.common.Haptics.enabled = it } }
+    }
     val profiles = ProfileRepo(secure)
     val family = FamilyRepo(secure)
     val consent = ConsentRepo(secure)

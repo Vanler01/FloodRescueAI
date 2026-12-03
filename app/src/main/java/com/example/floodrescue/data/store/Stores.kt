@@ -94,6 +94,10 @@ class SettingsRepo(private val s: SecureStore) {
     val autoSendSec: Flow<Int> = s.flow("autoSendSec").map { clampAutoSend(it?.toIntOrNull()) }
     suspend fun setAutoSendSec(v: Int) = s.put("autoSendSec", clampAutoSend(v).toString())
 
+    /** BR-013: สั่นตอบสนองในแอป (ค่าเริ่ม = เปิด · ปิดได้ตาม HIG "Make haptics optional") */
+    val haptics: Flow<Boolean> = s.flow("haptics").map { it != "0" }
+    suspend fun setHaptics(on: Boolean) = s.put("haptics", if (on) "1" else "0")
+
     val useFirebase: Flow<Boolean> = s.flow("useFirebase").map { it == "1" }
     suspend fun setUseFirebase(on: Boolean) = s.put("useFirebase", if (on) "1" else "0")
 

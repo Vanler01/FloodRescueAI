@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">Awtomatikong pagpapadala ng SOS</string>
     <string name="r_settings_auto_text">Kusang magpapadala ang confirmation page pagkatapos ng %1$s segundo</string>
     <string name="r_settings_auto_hint">%1$s–%2$s segundo · default %3$s · palagi mong mapipindot ang \"Ihinto ang countdown\" sa confirmation page</string>
+    <string name="r_settings_haptics_section" formatted="false">Pag-vibrate</string>
+    <string name="r_settings_haptics_label" formatted="false">Mag-vibrate kapag nag-tap at kapag may resulta</string>
+    <string name="r_settings_haptics_hint" formatted="false">Ang vibrate ng notification ay nasa system settings ng iyong phone</string>
     <string name="r_settings_display_section" formatted="false">Display</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">Asul na rescue</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">Pulang emergency</string>

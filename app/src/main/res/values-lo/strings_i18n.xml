@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">ສົ່ງ SOS ອັດຕະໂນມັດ</string>
     <string name="r_settings_auto_text">ໜ້າຢືນຢັນຈະສົ່ງເອງຫຼັງ %1$s ວິນາທີ</string>
     <string name="r_settings_auto_hint">%1$s–%2$s ວິນາທີ · ຄ່າເລີ່ມຕົ້ນ %3$s · ແຕະ \"ຢຸດນັບຖອຍຫຼັງ\" ໃນໜ້າຢືນຢັນໄດ້ສະເໝີ</string>
+    <string name="r_settings_haptics_section" formatted="false">ການສັ່ນ</string>
+    <string name="r_settings_haptics_label" formatted="false">ສັ່ນເມື່ອແຕະ ແລະ ເມື່ອມີຜົນ</string>
+    <string name="r_settings_haptics_hint" formatted="false">ການສັ່ນຂອງການແຈ້ງເຕືອນ ຕັ້ງໄດ້ໃນການຕັ້ງຄ່າລະບົບຂອງໂທລະສັບ</string>
     <string name="r_settings_display_section" formatted="false">ການສະແດງຜົນ</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">ຟ້າກູ້ໄພ</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">ແດງສຸກເສີນ</string>

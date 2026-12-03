@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.ui.common.Haptic
+import com.example.floodrescue.ui.common.rememberHaptic
+
 import com.example.floodrescue.R
 import androidx.compose.ui.res.stringResource
 import com.example.floodrescue.ui.common.Lang
@@ -56,6 +59,7 @@ fun RescuerCaseDetailScreen(nav: NavController, id: String) {
     val c = appContainer()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val haptic = rememberHaptic()   // BR-013
     val clip = LocalClipboardManager.current
     val casesFlow = remember { c.rescuer.cases() }
     val cases by casesFlow.collectAsState(initial = null)
@@ -114,8 +118,9 @@ fun RescuerCaseDetailScreen(nav: NavController, id: String) {
                     running = true; failed = false
                     try {
                         c.rescuer.updateStatus(cs, next)
+                        haptic(Haptic.SUCCESS)
                         if (next == CaseStatus.RESCUED) { Toast.makeText(ctx, closedMsg, Toast.LENGTH_LONG).show(); nav.popBackStack() }
-                    } catch (e: Exception) { failed = true }
+                    } catch (e: Exception) { failed = true; haptic(Haptic.ERROR) }
                     running = false
                 }
             }

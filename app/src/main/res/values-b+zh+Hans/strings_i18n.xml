@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">自动发送 SOS</string>
     <string name="r_settings_auto_text">确认页面将在 %1$s 秒后自动发送</string>
     <string name="r_settings_auto_hint">%1$s–%2$s 秒 · 默认 %3$s · 在确认页面随时可点「停止倒计时」</string>
+    <string name="r_settings_haptics_section" formatted="false">振动</string>
+    <string name="r_settings_haptics_label" formatted="false">点按和操作结果时振动</string>
+    <string name="r_settings_haptics_hint" formatted="false">通知的振动请在手机系统设置中调整</string>
     <string name="r_settings_display_section" formatted="false">显示</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">救援蓝</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">紧急红</string>

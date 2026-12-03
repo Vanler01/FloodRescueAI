@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">Tự động gửi SOS</string>
     <string name="r_settings_auto_text">Trang xác nhận sẽ tự gửi sau %1$s giây</string>
     <string name="r_settings_auto_hint">%1$s–%2$s giây · mặc định %3$s · bạn luôn có thể chạm \"Dừng đếm ngược\" trên trang xác nhận</string>
+    <string name="r_settings_haptics_section" formatted="false">Rung</string>
+    <string name="r_settings_haptics_label" formatted="false">Rung khi chạm và khi có kết quả</string>
+    <string name="r_settings_haptics_hint" formatted="false">Rung của thông báo được chỉnh trong cài đặt hệ thống của điện thoại</string>
     <string name="r_settings_display_section" formatted="false">Hiển thị</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">Xanh cứu hộ</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">Đỏ khẩn cấp</string>

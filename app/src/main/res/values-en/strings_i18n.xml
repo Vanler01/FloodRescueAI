@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">Automatic SOS sending</string>
     <string name="r_settings_auto_text">The confirmation page will send automatically after %1$s seconds</string>
     <string name="r_settings_auto_hint">%1$s–%2$s seconds · default %3$s · you can always tap \"Stop countdown\" on the confirmation page</string>
+    <string name="r_settings_haptics_section" formatted="false">Vibration</string>
+    <string name="r_settings_haptics_label" formatted="false">Vibrate on taps and results</string>
+    <string name="r_settings_haptics_hint" formatted="false">Vibration for notifications is set in your phone\'s system settings</string>
     <string name="r_settings_display_section" formatted="false">Display</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">Rescue blue</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">Emergency red</string>

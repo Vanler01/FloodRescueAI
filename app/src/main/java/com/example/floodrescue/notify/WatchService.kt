@@ -154,7 +154,9 @@ class WatchService : Service() {
 
     companion object {
         const val CH_WATCH = "watch"
-        const val CH_ALERT = "case_alerts"
+        /** BR-013: v2 เปิดสั่นแบบแจ้งเตือน (channel เดิมแก้ค่าสั่นไม่ได้หลังสร้าง จึงขึ้น id ใหม่และลบของเก่า) */
+        const val CH_ALERT = "case_alerts_v2"
+        private const val CH_ALERT_OLD = "case_alerts"
         const val ONGOING_ID = 4301
 
         private fun openAppIntent(ctx: Context): PendingIntent? =
@@ -165,7 +167,10 @@ class WatchService : Service() {
             if (nm.getNotificationChannel(CH_WATCH) == null)
                 nm.createNotificationChannel(NotificationChannel(CH_WATCH, ctx.getString(R.string.g_notify_channel_watch), NotificationManager.IMPORTANCE_LOW))
             if (nm.getNotificationChannel(CH_ALERT) == null)
-                nm.createNotificationChannel(NotificationChannel(CH_ALERT, ctx.getString(R.string.g_notify_channel_alert), NotificationManager.IMPORTANCE_HIGH))
+                nm.createNotificationChannel(NotificationChannel(CH_ALERT, ctx.getString(R.string.g_notify_channel_alert), NotificationManager.IMPORTANCE_HIGH).apply {
+                    enableVibration(true); vibrationPattern = com.example.floodrescue.ui.common.Haptics.NEW_CASE_TIMINGS
+                })
+            if (nm.getNotificationChannel(CH_ALERT_OLD) != null) nm.deleteNotificationChannel(CH_ALERT_OLD)
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.ui.common.Haptic
+import com.example.floodrescue.ui.common.rememberHaptic
+
 import com.example.floodrescue.R
 import androidx.compose.ui.res.stringResource
 
@@ -38,6 +41,7 @@ fun RescuerReadyScreen(nav: NavController) {
     val c = appContainer()
     val scope = rememberCoroutineScope()
     val cell by c.rescuer.onlineCell.collectAsState()
+    val haptic = rememberHaptic()   // BR-013
     val online = cell != null
     var msg by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -54,7 +58,7 @@ fun RescuerReadyScreen(nav: NavController) {
             if (loc == null) { msg = msgNoLocation; needSettings = true }
             else {
                 try { c.rescuer.goOnline(loc.latitude, loc.longitude); lastReport = System.currentTimeMillis(); msg = null }
-                catch (e: Exception) { msg = msgOnlineFailed }
+                catch (e: Exception) { msg = msgOnlineFailed; haptic(Haptic.ERROR) }
             }
             busy = false
         }
@@ -70,6 +74,7 @@ fun RescuerReadyScreen(nav: NavController) {
                     Text(stringResource(if (online) R.string.r_common_online else R.string.r_common_offline), color = if (online) ModeColors.Ok else ModeColors.Warn, style = MaterialTheme.typography.titleMedium)
                 }
                 Switch(online, enabled = !busy, onCheckedChange = { on ->
+                    haptic(if (on) Haptic.TOGGLE_ON else Haptic.TOGGLE_OFF)
                     if (on) permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                     else scope.launch { c.rescuer.goOffline() }
                 })

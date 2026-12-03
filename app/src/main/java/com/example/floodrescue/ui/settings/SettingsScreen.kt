@@ -119,6 +119,19 @@ fun SettingsScreen(nav: NavController, mode: String) {
             }
         }
 
+        // BR-013: ปิดการสั่นตอบสนองในแอปได้ (Apple HIG / Android: haptic ต้องเป็นตัวเลือก)
+        SectionTitle(stringResource(R.string.r_settings_haptics_section))
+        val hapticsOn by c.settings.haptics.collectAsState(initial = true)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.r_settings_haptics_label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = hapticsOn, onCheckedChange = { v -> scope.launch { c.settings.setHaptics(v) } })
+                }
+                Text(stringResource(R.string.r_settings_haptics_hint), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
         SectionTitle(stringResource(R.string.r_settings_display_section))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

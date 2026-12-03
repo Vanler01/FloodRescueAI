@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- BR-013: แพทเทิร์นสั่นที่ทำเอง (normal permission ไม่มีหน้าขอสิทธิ์) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- v0.3.0 ข้อ f: โหมดเฝ้าแจ้งเตือน (บริการเบื้องหน้า specialUse) · ข้อ g: ติดตั้งอัปเดตเอง -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

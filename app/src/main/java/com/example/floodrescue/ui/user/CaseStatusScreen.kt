@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.user
 
+import com.example.floodrescue.ui.common.Haptic
+import com.example.floodrescue.ui.common.rememberHaptic
+
 import com.example.floodrescue.ui.common.Lang
 import androidx.compose.ui.res.stringResource
 import com.example.floodrescue.R
@@ -113,7 +116,16 @@ fun CaseStatusScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     val red = ModeColors.User
     val active by c.incidents.active.collectAsState()
-    val statuses by remember { c.incidents.statuses() }.collectAsState(initial = emptyList<StatusUpdate>())
+    val statusesOrNull by remember { c.incidents.statuses() }.collectAsState(initial = null as List<StatusUpdate>?)
+    val statuses = statusesOrNull ?: emptyList()
+    val haptic = rememberHaptic()
+    var seenCount by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(statusesOrNull?.size) {   // BR-013: ผู้ช่วยเหลือรับเคส/กำลังไป/ถึง/ช่วยแล้ว ขณะเปิดหน้านี้ → สั่นแบบสำเร็จ
+        val list = statusesOrNull ?: return@LaunchedEffect
+        val prev = seenCount
+        if (prev != null && list.size > prev && list.maxByOrNull { it.at }?.status in PROGRESS) haptic(Haptic.SUCCESS)
+        seenCount = list.size
+    }
     var added by remember { mutableIntStateOf(0) }
     var confirmCancel by remember { mutableStateOf(false) }
 
@@ -210,3 +222,5 @@ fun CaseStatusScreen(nav: NavController) {
         dismissButton = { TextButton({ confirmCancel = false }) { Text(stringResource(R.string.u_case_keep)) } },
     )
 }
+
+private val PROGRESS = setOf(CaseStatus.ACCEPTED, CaseStatus.EN_ROUTE, CaseStatus.ARRIVED, CaseStatus.RESCUED)

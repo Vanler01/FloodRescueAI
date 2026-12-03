@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">ផ្ញើ SOS ដោយស្វ័យប្រវត្តិ</string>
     <string name="r_settings_auto_text">ទំព័របញ្ជាក់នឹងផ្ញើដោយខ្លួនឯងក្រោយ %1$s វិនាទី</string>
     <string name="r_settings_auto_hint">%1$s–%2$s វិនាទី · លំនាំដើម %3$s · អាចចុច \"ផ្អាករាប់ថយក្រោយ\" លើទំព័របញ្ជាក់បានជានិច្ច</string>
+    <string name="r_settings_haptics_section" formatted="false">ការញ័រ</string>
+    <string name="r_settings_haptics_label" formatted="false">ញ័រពេលចុច និងពេលមានលទ្ធផល</string>
+    <string name="r_settings_haptics_hint" formatted="false">ការញ័ររបស់ការជូនដំណឹង កំណត់បាននៅក្នុងការកំណត់ប្រព័ន្ធរបស់ទូរស័ព្ទ</string>
     <string name="r_settings_display_section" formatted="false">ការបង្ហាញ</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">ខៀវសង្គ្រោះ</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">ក្រហមបន្ទាន់</string>

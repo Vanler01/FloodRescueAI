@@ -63,3 +63,9 @@ backups/
 
 # Bot guide: local only (Vanler 2026-12-02) — never in git, never on Hosting
 web/public/bot-guide.html
+
+# BR-012 capture (local only)
+capture-out/
+tools/capture/node_modules/
+tools/capture/raw/
+share/

@@ -80,6 +80,8 @@ import com.example.floodrescue.ui.common.AppScreen
 import com.example.floodrescue.ui.common.BigButton
 import com.example.floodrescue.ui.common.Call1669Button
 import com.example.floodrescue.ui.common.ExpandableCard
+import com.example.floodrescue.ui.common.Haptic
+import com.example.floodrescue.ui.common.rememberHaptic
 import com.example.floodrescue.ui.common.appContainer
 import com.example.floodrescue.ui.common.dial
 import com.example.floodrescue.ui.nav.Routes
@@ -99,6 +101,7 @@ fun SosScreen(nav: NavController) {
     val c = appContainer()
     val scope = rememberCoroutineScope()
     val red = ModeColors.User
+    val haptic = rememberHaptic()   // BR-013
 
     var step by rememberSaveable { mutableIntStateOf(1) }
     var text by rememberSaveable { mutableStateOf("") }
@@ -199,13 +202,14 @@ fun SosScreen(nav: NavController) {
                 sent < 0 -> ctx.getString(R.string.u_sos_sms_not_sent)
                 else -> null
             }
+            haptic(Haptic.SUCCESS)
             nav.navigate(Routes.CASE_STATUS) { popUpTo(Routes.SOS) { inclusive = true } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: NoDestinationException) {
-            noDest = true
+            noDest = true; haptic(Haptic.WARNING)
         } catch (e: Exception) {
-            sendError = true
+            sendError = true; haptic(Haptic.ERROR)
         } finally {
             sending = false
         }
@@ -233,7 +237,7 @@ fun SosScreen(nav: NavController) {
             busy = true
             try { paused = false; prepared = prepare(); step = 2 }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { sendError = true; step = 3 }
+            catch (e: Exception) { sendError = true; step = 3; haptic(Haptic.ERROR) }
             finally { busy = false }
         }
     }
@@ -247,7 +251,9 @@ fun SosScreen(nav: NavController) {
         val p = prepared
         if (step != 2 || p == null || paused) { left = null; return@LaunchedEffect }
         var n = c.settings.autoSendSec.first()
-        while (n > 0) { left = n; delay(1000); n-- }
+        val start = n
+        // tick แรกเว้นไว้: ไม่ตัดการสั่น SOS ที่เพิ่งกด (เจอบน emulator: cancelled_superseded)
+        while (n > 0) { left = n; if (n < start) haptic(Haptic.COUNTDOWN_TICK); delay(1000); n-- }
         left = null
         if (!busy && !sending) scope.launch { doSend(p) }   // ไม่เรียกใน effect ตรง ๆ: doSend เปลี่ยน step แล้ว effect จะถูกยกเลิกกลางทาง
     }
@@ -259,7 +265,7 @@ fun SosScreen(nav: NavController) {
             busy = true
             val p = try { prepare() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { busy = false; sendError = true; step = 3; return@launch }
+            catch (e: Exception) { busy = false; sendError = true; step = 3; haptic(Haptic.ERROR); return@launch }
             prepared = p; busy = false
             doSend(p)
         }
@@ -296,21 +302,21 @@ fun SosScreen(nav: NavController) {
                 }
                 Text(stringResource(R.string.u_sos_shortcuts), style = MaterialTheme.typography.titleMedium)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(sElder, { sElder = !sElder }, { Text(stringResource(R.string.chip_elders)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sBed, { sBed = !sBed }, { Text(stringResource(R.string.chip_bedridden)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sChild, { sChild = !sChild }, { Text(stringResource(R.string.chip_children)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sDisease, { sDisease = !sDisease }, { Text(stringResource(R.string.chip_disease)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sElder, { sElder = !sElder; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_elders)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sBed, { sBed = !sBed; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_bedridden)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sChild, { sChild = !sChild; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_children)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sDisease, { sDisease = !sDisease; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_disease)) }, Modifier.heightIn(min = 48.dp))
                     HAZARDS.forEach { (id, _) ->
-                        FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id }, { Text(Lang.hazard(ctx, id)) }, Modifier.heightIn(min = 48.dp))
+                        FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id; haptic(Haptic.SELECTION) }, { Text(Lang.hazard(ctx, id)) }, Modifier.heightIn(min = 48.dp))
                     }
-                    FilterChip(sNone, { sNone = !sNone }, { Text(stringResource(R.string.chip_none)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sNone, { sNone = !sNone; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_none)) }, Modifier.heightIn(min = 48.dp))
                 }
                 if (!locGranted) Text(stringResource(R.string.u_sos_no_gps_perm), style = MaterialTheme.typography.bodyMedium, color = red)
-                BigButton(stringResource(R.string.u_sos_send_now), red, enabled = !busy && !sending) { sendNow() }
-                if (smsReady) SmsToggle(smsOn, smsCount) { smsOn = it }
+                BigButton(stringResource(R.string.u_sos_send_now), red, enabled = !busy && !sending) { haptic(Haptic.SOS_PRESS); sendNow() }
+                if (smsReady) SmsToggle(smsOn, smsCount) { smsOn = it; haptic(if (it) Haptic.TOGGLE_ON else Haptic.TOGGLE_OFF) }
                 // ตรวจข้อมูลได้ต่อเมื่อมีข้อมูล (พิมพ์ หรือแตะปุ่มลัด) — ไม่มีข้อมูลใช้ได้แค่ปุ่มส่ง SOS เลย
                 val hasInfo = text.isNotBlank() || sElder || sBed || sChild || sDisease || sNone || hazards.isNotEmpty()
-                OutlinedButton({ goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
+                OutlinedButton({ haptic(Haptic.SOS_PRESS); goConfirm() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp), enabled = hasInfo && !busy && !sending) {
                     Text(if (busy) stringResource(R.string.u_sos_preparing) else stringResource(R.string.u_sos_review_btn), style = MaterialTheme.typography.titleMedium)
                 }
                 if (!hasInfo) Text(stringResource(R.string.u_sos_need_info), style = MaterialTheme.typography.bodyMedium)
@@ -319,7 +325,7 @@ fun SosScreen(nav: NavController) {
                     ConfirmDialog(
                         p, text.trim(), listOfNotNull(Lang.tr(ctx, "chip.elders").takeIf { sElder }, Lang.tr(ctx, "chip.bedridden").takeIf { sBed }, Lang.tr(ctx, "chip.children").takeIf { sChild }, Lang.tr(ctx, "chip.disease").takeIf { sDisease }),
                         left, paused, sending,
-                        sms = if (smsReady) ({ SmsToggle(smsOn, smsCount) { smsOn = it } }) else null,
+                        sms = if (smsReady) ({ SmsToggle(smsOn, smsCount) { smsOn = it; haptic(if (it) Haptic.TOGGLE_ON else Haptic.TOGGLE_OFF) } }) else null,
                         onPause = { paused = true }, onSend = { scope.launch { doSend(p) } },
                         onEdit = { step = 1 }, onCancel = { nav.popBackStack() }, onProfile = { nav.navigate(Routes.PROFILE) },
                     )

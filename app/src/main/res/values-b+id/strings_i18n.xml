@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">Pengiriman SOS otomatis</string>
     <string name="r_settings_auto_text">Halaman konfirmasi akan mengirim otomatis setelah %1$s detik</string>
     <string name="r_settings_auto_hint">%1$s–%2$s detik · bawaan %3$s · Anda selalu bisa mengetuk \"Hentikan hitung mundur\" di halaman konfirmasi</string>
+    <string name="r_settings_haptics_section" formatted="false">Getar</string>
+    <string name="r_settings_haptics_label" formatted="false">Getar saat mengetuk dan saat ada hasil</string>
+    <string name="r_settings_haptics_hint" formatted="false">Getar notifikasi diatur di pengaturan sistem ponsel</string>
     <string name="r_settings_display_section" formatted="false">Tampilan</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">Biru penyelamat</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">Merah darurat</string>

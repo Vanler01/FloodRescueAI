@@ -196,6 +196,9 @@
     <string name="r_settings_auto_section" formatted="false">SOS の自動送信</string>
     <string name="r_settings_auto_text">確認画面は %1$s 秒後に自動で送信します</string>
     <string name="r_settings_auto_hint">%1$s~%2$s 秒 · 初期値 %3$s · 確認画面でいつでも「カウントダウンを止める」をタップできます</string>
+    <string name="r_settings_haptics_section" formatted="false">振動</string>
+    <string name="r_settings_haptics_label" formatted="false">タップ時と結果の通知時に振動</string>
+    <string name="r_settings_haptics_hint" formatted="false">通知の振動は端末のシステム設定で変更できます</string>
     <string name="r_settings_display_section" formatted="false">表示</string>
     <string name="r_settings_theme_RESCUE_BLUE" formatted="false">レスキューブルー</string>
     <string name="r_settings_theme_EMERGENCY_RED" formatted="false">エマージェンシーレッド</string>

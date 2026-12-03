@@ -1,5 +1,8 @@
 package com.example.floodrescue.ui.rescuer
 
+import com.example.floodrescue.ui.common.Haptic
+import com.example.floodrescue.ui.common.rememberHaptic
+
 import com.example.floodrescue.R
 import androidx.compose.ui.res.stringResource
 
@@ -8,6 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavController
 import com.example.floodrescue.ui.common.AppScreen
 import com.example.floodrescue.ui.common.BigButton
@@ -20,7 +26,17 @@ fun RescuerCasesScreen(nav: NavController) {
     val c = appContainer()
     val cell by c.rescuer.onlineCell.collectAsState()
     val casesFlow = remember { c.rescuer.cases() }
-    val cases by casesFlow.collectAsState(initial = emptyList())
+    val loaded by casesFlow.collectAsState(initial = null)   // null = ยังไม่ได้ข้อมูลรอบแรก (ไม่นับเป็น "เคสใหม่")
+    val cases = loaded ?: emptyList()
+    val haptic = rememberHaptic()
+    var known by remember { mutableStateOf<Set<String>?>(null) }
+    val ids = loaded?.map { it.envelope.id }?.toSet()
+    LaunchedEffect(ids) {   // BR-013: เคสใหม่เข้ามาขณะเปิดหน้านี้ → สั่นแบบแจ้งเตือน
+        if (ids == null) return@LaunchedEffect
+        val k = known
+        if (k != null && (ids - k).isNotEmpty()) haptic(Haptic.NEW_CASE)
+        known = ids
+    }
     val assign by rememberAssignInfo()
     val me by rememberOwnPos()
     val list = cases.filter { assign[it.envelope.id]?.dup != true }.sortedByDescending { it.payload.score }
