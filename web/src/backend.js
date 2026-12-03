@@ -74,8 +74,8 @@ export function createBackend({ config, name = "[DEFAULT]", emulator = null }) {
       try {
         if (!pres.active) return;
         pres.info = { ...pres.info, ...patch };
-        const d = presData(); const up = { l: d.l, t: d.t }; if (d.z) up.z = d.z;
-        update(presRef(), up).catch(() => {});
+        // เขียนทั้งแถว: update บางช่องก่อน set แรกเสร็จ (แถวยังไม่มี) โดนกฎ validate ปฏิเสธ (permission_denied ในรอบบอท R0)
+        withTimeout(set(presRef(), presData())).catch(() => {});
       } catch {}
     },
     stopPresence() {

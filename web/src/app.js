@@ -120,6 +120,9 @@ function watchFamily() {
 
 // ---------------- เริ่ม ----------------
 async function start() {
+  // เปิดหน้าใหม่ = ยังไม่ออนไลน์เสมอ: มือถือที่ปิดแท็บ/ฆ่าเบราว์เซอร์มักไม่ยิง beforeunload → ค่าค้างทำให้หน้าจอบอกออนไลน์
+  // ทั้งที่ไม่ได้ลงทะเบียนตำแหน่งจริง แล้วพลาดเคส (บอทรอบ R0-202612040132 ข้อ 1) · ฝั่งเซิร์ฟเวอร์ onDisconnect ลบตำแหน่งให้แล้ว
+  store.del("rescuerOnline"); store.del("coordOnline");
   applyTheme();
   await setLang(detectLang(store.get("lang")));   // ภาษาที่เลือกไว้ → ภาษาเครื่อง → ไทย
   be.startPresence?.({ version: VERSION, lang: lang() });
