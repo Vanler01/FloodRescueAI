@@ -66,14 +66,16 @@ fun RescuerReadyScreen(nav: NavController) {
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) goOnline() else { msg = msgNeedPermission; needSettings = true }
     }
+    val blocked = com.example.floodrescue.ui.common.rememberHelpBlocked()
     AppScreen(stringResource(R.string.r_ready_title), onBack = { nav.popBackStack() }, subtitle = stringResource(R.string.r_ready_subtitle), headerColor = ModeColors.Rescuer) {
+        if (blocked) com.example.floodrescue.ui.common.HelpBlockedCard(nav)
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.r_ready_title), style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(if (online) R.string.r_common_online else R.string.r_common_offline), color = if (online) ModeColors.Ok else ModeColors.Warn, style = MaterialTheme.typography.titleMedium)
                 }
-                Switch(online, enabled = !busy, onCheckedChange = { on ->
+                Switch(online, enabled = !busy && (online || !blocked), onCheckedChange = { on ->
                     haptic(if (on) Haptic.TOGGLE_ON else Haptic.TOGGLE_OFF)
                     if (on) permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                     else scope.launch { c.rescuer.goOffline() }

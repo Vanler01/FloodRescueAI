@@ -288,5 +288,8 @@
   "w.share.footer": "Gửi từ FloodRescue AI",
   "w.share.copied": "Đã sao chép tin nhắn. Mở Messenger và dán vào là gửi được",
   "w.share.failed": "Không chia sẻ được",
-  "w.share.title": "Chia sẻ với người bạn tin tưởng"
+  "w.share.title": "Chia sẻ với người bạn tin tưởng",
+  "w.mode.help_blocked_title": "Bạn có một yêu cầu cứu trợ chưa đóng",
+  "w.mode.help_blocked_text": "Bạn có thể làm người cứu hộ hoặc điều phối sau khi đóng yêu cầu — hãy giữ an toàn trước",
+  "w.mode.help_blocked_btn": "Xem yêu cầu của tôi"
 }

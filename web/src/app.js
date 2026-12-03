@@ -271,8 +271,9 @@ const screens = {
     return `<header class="brand"><div class="logo">🛡️</div><div><h1>FloodRescue AI</h1><p>${t("w.mode.who")}</p></div></header><main>
       <div class="modecard red" data-act="userMenu" data-testid="mode-user"><h2>👤 ${t("w.mode.user")}</h2><p>${t("w.mode.user_sub")}</p>
         <button class="btn white big" data-act="sos" data-testid="sos-quick">✱ ${t("w.mode.sos_quick")}</button></div>
-      <div class="modecard blue" data-act="rescuer" data-testid="mode-rescuer"><h2>🤝 ${t("w.mode.rescuer")}</h2><p>${t("w.mode.rescuer_sub")}</p></div>
-      <div class="modecard violet" data-act="coordinator" data-testid="mode-coordinator"><h2>🧭 ${t("w.mode.coordinator")}</h2><p>${t("w.mode.coordinator_sub")}</p></div>
+      ${helpBlocked() ? `<div class="card" style="border-left:8px solid #d32f2f" data-testid="help-blocked"><b style="color:#d32f2f">${t("w.mode.help_blocked_title")}</b><p class="small">${t("w.mode.help_blocked_text")}</p><button class="btn red" data-act="status" data-testid="help-blocked-status">${t("w.mode.help_blocked_btn")}</button></div>` : ""}
+      <div class="modecard blue${helpBlocked() ? " dim" : ""}" data-act="rescuer" data-testid="mode-rescuer"><h2>🤝 ${t("w.mode.rescuer")}</h2><p>${t("w.mode.rescuer_sub")}</p></div>
+      <div class="modecard violet${helpBlocked() ? " dim" : ""}" data-act="coordinator" data-testid="mode-coordinator"><h2>🧭 ${t("w.mode.coordinator")}</h2><p>${t("w.mode.coordinator_sub")}</p></div>
       <p class="foot">${cfg.emulator ? t("w.mode.foot_emu", { ver: VERSION }) : t("w.mode.foot", { ver: VERSION, project: esc(cfg.firebase?.projectId) })} · <a href="#" data-act="about" data-testid="about">${t("w.mode.about")}</a></p></main>`;
   },
   userMenu() {
@@ -556,6 +557,7 @@ async function send() {
     stage("publish"); await be.publishIncident(env, family.map((f) => f.keyId)); stage("published");
     store.set("activeCase", { id: env.id, cell, createdAt: env.createdAt, caseKey, dek: fr.b64(dek), recipientIds: Object.keys(env.sealed.recipients), savedAt: Date.now(), lat: p.lat, lng: p.lng, priority: p.triage.priority, people: p.triage.total, rescuerCount: rescuers.length, familyCount: family.length, familyIds: family.map((f) => f.keyId), env });
     S.statuses = []; S.sos = { text: "", shortcuts: new Set() };
+    await stopHelping();
     watchStatus(); go("status");
   } catch (e) {
     S.sendError = t("w.send.failed", { stage: STAGES.includes(S.stage) ? t("w.stage." + S.stage) : S.stage, err: e.message || e });
@@ -624,6 +626,17 @@ async function coordIdentity() {   // กุญแจแยกจากผู้
   return id;
 }
 
+// เครื่องที่ยังมีเคสขอความช่วยเหลือเปิดอยู่ = ห้ามรับเคส/ประสานงาน (ขัดกันเอง) · ปลดเมื่อปิดเคส (activeCase ถูกลบ) — Vanler 4 ธ.ค. 2569
+const helpBlocked = () => !!store.get("activeCase");
+/** ส่ง SOS แล้ว: เลิกออนไลน์ทั้งผู้ช่วยเหลือและผู้ประสานงาน (ล้มเหลวเงียบ ๆ ไม่ขวางการส่ง) */
+async function stopHelping() {
+  const r = store.get("rescuerOnline"), co = store.get("coordOnline"); if (!r && !co) return;
+  S.offCases?.(); S.offAssign?.(); S.offCases = S.offAssign = null;
+  clearInterval(S.posTimer); clearInterval(S.shareTimer); clearInterval(S.coordTimer); stopTrack(); S.cases = []; S.allCases = [];
+  store.del("rescuerOnline"); store.del("coordOnline");
+  try { if (r) await be.setRescuerPresence(r.cell, fr.publicOf(await rescuerIdentity()), false); } catch {}
+  try { if (co) await be.setRescuerPresence(co.cell, fr.publicOf(await coordIdentity()), false); } catch {}
+}
 async function toggleOnline() {
   if (S.busy) return; S.busy = true; render();
   try {
@@ -698,6 +711,7 @@ function applyCases() {
 
 // ---------------- v0.3.0 ข้อ k: ผู้ประสานงาน ----------------
 async function enterCoord() {
+  if (helpBlocked()) { toast(t("w.mode.help_blocked_title")); return go("mode"); }
   S.mode = "coordinator";
   if (!store.get("rescuerTerms")) { S.afterTerms = "coord"; return go("rescuer"); }   // ข้อตกลงเดียวกับผู้ช่วยเหลือ
   const on = store.get("coordOnline");
@@ -825,7 +839,7 @@ document.addEventListener("click", async (e) => {
       finally { S.busy = false; render(); }
       return;
     }
-    case "rescuer": { S.mode = "rescuer"; const on = store.get("rescuerOnline"); if (on && !S.offCases) listenCases(on.cell, await rescuerIdentity()); return go("rescuer"); }
+    case "rescuer": { if (helpBlocked()) { toast(t("w.mode.help_blocked_title")); return render(); } S.mode = "rescuer"; const on = store.get("rescuerOnline"); if (on && !S.offCases) listenCases(on.cell, await rescuerIdentity()); return go("rescuer"); }
     case "about": return go("about");
     case "status": return go("status");
     case "sos": return go("sos");

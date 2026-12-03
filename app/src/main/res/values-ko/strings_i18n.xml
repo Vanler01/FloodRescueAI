@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">다운로드하지 못했습니다. 인터넷을 확인하고 다시 시도하세요</string>
     <string name="g_update_err_install" formatted="false">설치 프로그램을 열 수 없습니다. 다시 시도하거나 브라우저에서 링크를 여세요</string>
     <string name="g_update_open_browser" formatted="false">브라우저에서 링크 열기</string>
+    <string name="g_help_blocked_title" formatted="false">아직 열린 도움 요청이 있습니다</string>
+    <string name="g_help_blocked_text" formatted="false">사건이 종료된 후 구조자나 조정자가 될 수 있습니다 — 먼저 자신의 안전을 지키세요</string>
+    <string name="g_help_blocked_btn" formatted="false">내 사건 보기</string>
     <string name="r_common_unknown" formatted="false">알 수 없음</string>
     <string name="r_common_back" formatted="false">뒤로</string>
     <string name="r_common_none" formatted="false">없음</string>

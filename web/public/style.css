@@ -66,6 +66,7 @@ ul,ol{margin:6px 0;padding-left:22px}
 
 /* v0.3.0: ติดตามผู้ช่วยเหลือ (ข้อ e) · แดชบอร์ดผู้ประสานงาน (ข้อ k) */
 .modecard.violet{background:linear-gradient(135deg,#7e57c2,#311b92)}
+.modecard.dim{opacity:.4;cursor:not-allowed}
 .bar{height:12px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}.bar span{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .6s}
 .dots{display:inline-flex;gap:5px;margin-left:6px;vertical-align:middle}.dots i{width:9px;height:9px;border-radius:50%;background:var(--blue);animation:frdot 1.2s infinite ease-in-out}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}

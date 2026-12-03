@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">ဒေါင်းလုဒ်မအောင်မြင်ပါ။ အင်တာနက်စစ်ပြီး ထပ်ကြိုးစားပါ</string>
     <string name="g_update_err_install" formatted="false">ထည့်သွင်းသည့်ပရိုဂရမ်ကို မဖွင့်နိုင်ပါ။ ထပ်ကြိုးစားပါ သို့မဟုတ် ဘရောက်ဇာတွင် လင့်ခ်ဖွင့်ပါ</string>
     <string name="g_update_open_browser" formatted="false">ဘရောက်ဇာတွင် လင့်ခ်ဖွင့်</string>
+    <string name="g_help_blocked_title" formatted="false">သင့်တွင် ဖွင့်ထားဆဲ အကူအညီတောင်းခံမှု ရှိသည်</string>
+    <string name="g_help_blocked_text" formatted="false">အမှုပိတ်ပြီးမှ ကယ်ဆယ်သူ သို့မဟုတ် ညှိနှိုင်းသူ ဖြစ်နိုင်သည် — ကိုယ့်ဘေးကင်းရေးကို ဦးစွာ</string>
+    <string name="g_help_blocked_btn" formatted="false">ကျွန်ုပ်၏ အမှုကို ကြည့်ရန်</string>
     <string name="r_common_unknown" formatted="false">မသိ</string>
     <string name="r_common_back" formatted="false">နောက်သို့</string>
     <string name="r_common_none" formatted="false">မရှိ</string>

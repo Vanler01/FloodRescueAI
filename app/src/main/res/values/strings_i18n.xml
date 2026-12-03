@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">ดาวน์โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</string>
     <string name="g_update_err_install" formatted="false">เปิดตัวติดตั้งไม่ได้ ลองใหม่หรือเปิดลิงก์ในเบราว์เซอร์</string>
     <string name="g_update_open_browser" formatted="false">เปิดลิงก์ในเบราว์เซอร์</string>
+    <string name="g_help_blocked_title" formatted="false">คุณมีเคสขอความช่วยเหลือที่ยังเปิดอยู่</string>
+    <string name="g_help_blocked_text" formatted="false">เป็นผู้ช่วยเหลือหรือผู้ประสานงานได้หลังปิดเคสแล้ว — ดูแลความปลอดภัยของตัวเองก่อน</string>
+    <string name="g_help_blocked_btn" formatted="false">ดูสถานะเคสของฉัน</string>
     <string name="r_common_unknown" formatted="false">ไม่ทราบ</string>
     <string name="r_common_back" formatted="false">กลับ</string>
     <string name="r_common_none" formatted="false">ไม่มี</string>

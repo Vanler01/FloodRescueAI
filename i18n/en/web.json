@@ -288,5 +288,8 @@
   "w.share.footer": "Sent from FloodRescue AI",
   "w.share.copied": "Message copied. Open Messenger and paste it.",
   "w.share.failed": "Could not share",
-  "w.share.title": "Share with someone you trust"
+  "w.share.title": "Share with someone you trust",
+  "w.mode.help_blocked_title": "You have an open help request",
+  "w.mode.help_blocked_text": "You can be a rescuer or coordinator after your case is closed — stay safe first",
+  "w.mode.help_blocked_btn": "View my case"
 }

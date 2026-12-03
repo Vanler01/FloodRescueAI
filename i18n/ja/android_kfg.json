@@ -50,5 +50,8 @@
   "g.update.err_url": "ダウンロードのリンクが安全でないか、正しくありません",
   "g.update.err_download": "ダウンロードに失敗しました。ネット接続を確認して、もう一度お試しください",
   "g.update.err_install": "インストーラーを開けません。もう一度試すか、ブラウザでリンクを開いてください",
-  "g.update.open_browser": "ブラウザでリンクを開く"
+  "g.update.open_browser": "ブラウザでリンクを開く",
+  "g.help_blocked_title": "未完了の救助要請があります",
+  "g.help_blocked_text": "案件を閉じた後に救助者・調整役になれます — まず自分の安全を",
+  "g.help_blocked_btn": "自分の案件を見る"
 }

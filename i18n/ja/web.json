@@ -288,5 +288,8 @@
   "w.share.footer": "FloodRescue AI から送信",
   "w.share.copied": "メッセージをコピーしました。Messenger を開いて貼り付けてください",
   "w.share.failed": "共有できませんでした",
-  "w.share.title": "信頼できる人に共有"
+  "w.share.title": "信頼できる人に共有",
+  "w.mode.help_blocked_title": "未完了の救助要請があります",
+  "w.mode.help_blocked_text": "案件を閉じた後に救助者・調整役になれます — まず自分の安全を",
+  "w.mode.help_blocked_btn": "自分の案件を見る"
 }

@@ -288,5 +288,8 @@
   "w.share.footer": "ส่งจาก FloodRescue AI",
   "w.share.copied": "คัดลอกข้อความแล้ว เปิด Messenger แล้ววางส่งได้เลย",
   "w.share.failed": "แชร์ไม่สำเร็จ",
-  "w.share.title": "แชร์ให้คนที่ไว้ใจ"
+  "w.share.title": "แชร์ให้คนที่ไว้ใจ",
+  "w.mode.help_blocked_title": "คุณมีเคสขอความช่วยเหลือที่ยังเปิดอยู่",
+  "w.mode.help_blocked_text": "เป็นผู้ช่วยเหลือหรือผู้ประสานงานได้หลังปิดเคสแล้ว — ดูแลความปลอดภัยของตัวเองก่อน",
+  "w.mode.help_blocked_btn": "ดูสถานะเคสของฉัน"
 }

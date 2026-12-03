@@ -94,8 +94,10 @@ fun CoordinatorScreen(nav: NavController) {
             BigButton(stringResource(R.string.g_coord_read_terms), CoordinatorColor) { nav.navigate(Routes.RESCUER_TERMS) }
             return@AppScreen
         }
+        val blocked = com.example.floodrescue.ui.common.rememberHelpBlocked()
+        if (blocked) com.example.floodrescue.ui.common.HelpBlockedCard(nav)
         BigButton(
-            stringResource(if (online) R.string.g_coord_go_offline else R.string.g_coord_go_online), CoordinatorColor, enabled = !busy,
+            stringResource(if (online) R.string.g_coord_go_offline else R.string.g_coord_go_online), CoordinatorColor, enabled = !busy && (online || !blocked),
         ) {
             if (online) scope.launch { svc.goOffline() }
             else perm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))

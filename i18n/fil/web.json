@@ -288,5 +288,8 @@
   "w.share.footer": "Ipinadala mula sa FloodRescue AI",
   "w.share.copied": "Nakopya ang mensahe. Buksan ang Messenger at i-paste.",
   "w.share.failed": "Hindi maibahagi",
-  "w.share.title": "Ibahagi sa taong pinagkakatiwalaan mo"
+  "w.share.title": "Ibahagi sa taong pinagkakatiwalaan mo",
+  "w.mode.help_blocked_title": "May bukas ka pang hiling ng tulong",
+  "w.mode.help_blocked_text": "Maaari kang maging rescuer o coordinator kapag sarado na ang kaso — unahin ang sariling kaligtasan",
+  "w.mode.help_blocked_btn": "Tingnan ang aking kaso"
 }

@@ -50,5 +50,8 @@
   "g.update.err_url": "Pautan muat turun tidak selamat atau tidak sah",
   "g.update.err_download": "Muat turun gagal. Semak internet anda dan cuba lagi",
   "g.update.err_install": "Pemasang tidak dapat dibuka. Cuba lagi atau buka pautan dalam pelayar",
-  "g.update.open_browser": "Buka pautan dalam pelayar"
+  "g.update.open_browser": "Buka pautan dalam pelayar",
+  "g.help_blocked_title": "Anda masih ada permintaan bantuan yang terbuka",
+  "g.help_blocked_text": "Anda boleh jadi penyelamat atau penyelaras selepas kes ditutup — utamakan keselamatan diri",
+  "g.help_blocked_btn": "Lihat kes saya"
 }

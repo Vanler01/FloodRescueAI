@@ -50,5 +50,8 @@
   "g.update.err_url": "Liên kết tải xuống không an toàn hoặc không hợp lệ",
   "g.update.err_download": "Tải xuống không thành công. Hãy kiểm tra mạng và thử lại",
   "g.update.err_install": "Không mở được trình cài đặt. Hãy thử lại hoặc mở liên kết trong trình duyệt",
-  "g.update.open_browser": "Mở liên kết trong trình duyệt"
+  "g.update.open_browser": "Mở liên kết trong trình duyệt",
+  "g.help_blocked_title": "Bạn có một yêu cầu cứu trợ chưa đóng",
+  "g.help_blocked_text": "Bạn có thể làm người cứu hộ hoặc điều phối sau khi đóng yêu cầu — hãy giữ an toàn trước",
+  "g.help_blocked_btn": "Xem yêu cầu của tôi"
 }

@@ -50,5 +50,8 @@
   "g.update.err_url": "The download link is not secure or not valid",
   "g.update.err_download": "Download failed. Check your internet and try again",
   "g.update.err_install": "Could not open the installer. Try again or open the link in a browser",
-  "g.update.open_browser": "Open link in browser"
+  "g.update.open_browser": "Open link in browser",
+  "g.help_blocked_title": "You have an open help request",
+  "g.help_blocked_text": "You can be a rescuer or coordinator after your case is closed — stay safe first",
+  "g.help_blocked_btn": "View my case"
 }

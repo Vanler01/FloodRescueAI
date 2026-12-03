@@ -50,5 +50,8 @@
   "g.update.err_url": "下载链接不安全或无效",
   "g.update.err_download": "下载失败。请检查网络后重试",
   "g.update.err_install": "无法打开安装程序。请重试或在浏览器中打开链接",
-  "g.update.open_browser": "在浏览器中打开链接"
+  "g.update.open_browser": "在浏览器中打开链接",
+  "g.help_blocked_title": "你有一个尚未关闭的求助",
+  "g.help_blocked_text": "案件关闭后才能成为救援人员或协调员 — 请先确保自身安全",
+  "g.help_blocked_btn": "查看我的案件"
 }

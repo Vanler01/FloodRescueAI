@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,7 @@ fun ModeChooserScreen(nav: NavController) {
         scope.launch { c.settings.setLastMode(mode) }
         nav.navigate(route)
     }
+    val blocked = com.example.floodrescue.ui.common.rememberHelpBlocked()
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Shield, contentDescription = null, tint = ModeColors.Rescuer, modifier = Modifier.size(36.dp))
@@ -94,13 +96,16 @@ fun ModeChooserScreen(nav: NavController) {
                     Text(stringResource(R.string.r_mode_sos), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            // มีเคสของตัวเองเปิดอยู่ → การ์ดผู้ช่วยเหลือ/ผู้ประสานงานจาง กดไม่ได้ + บอกเหตุผล
+            if (blocked) com.example.floodrescue.ui.common.HelpBlockedCard(nav)
             // การ์ดฟ้า: ผู้ช่วยเหลือ
             ModeCard(
                 brush = Brush.linearGradient(listOf(ModeColors.Rescuer, ModeColors.RescuerDark)),
                 icon = Icons.Rounded.VolunteerActivism,
                 title = stringResource(R.string.r_mode_rescuer),
                 subtitle = stringResource(R.string.r_mode_rescuer_sub),
-                onClick = { go(AppMode.RESCUER, Routes.RESCUER_MENU) },
+                onClick = { if (!blocked) go(AppMode.RESCUER, Routes.RESCUER_MENU) },
+                modifier = Modifier.alpha(if (blocked) .4f else 1f).testTag("mode-rescuer"),
             ) {}
             // การ์ดม่วง: ผู้ประสานงาน (v0.3.0 ข้อ k)
             ModeCard(
@@ -108,8 +113,8 @@ fun ModeChooserScreen(nav: NavController) {
                 icon = Icons.Rounded.Hub,
                 title = stringResource(R.string.g_mode_coordinator),
                 subtitle = stringResource(R.string.g_mode_coordinator_sub),
-                onClick = { nav.navigate(Routes.COORDINATOR) },
-                modifier = Modifier.testTag("mode-coordinator"),
+                onClick = { if (!blocked) nav.navigate(Routes.COORDINATOR) },
+                modifier = Modifier.alpha(if (blocked) .4f else 1f).testTag("mode-coordinator"),
             ) {}
         }
         Text(

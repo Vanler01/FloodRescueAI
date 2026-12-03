@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">ダウンロードに失敗しました。ネット接続を確認して、もう一度お試しください</string>
     <string name="g_update_err_install" formatted="false">インストーラーを開けません。もう一度試すか、ブラウザでリンクを開いてください</string>
     <string name="g_update_open_browser" formatted="false">ブラウザでリンクを開く</string>
+    <string name="g_help_blocked_title" formatted="false">未完了の救助要請があります</string>
+    <string name="g_help_blocked_text" formatted="false">案件を閉じた後に救助者・調整役になれます — まず自分の安全を</string>
+    <string name="g_help_blocked_btn" formatted="false">自分の案件を見る</string>
     <string name="r_common_unknown" formatted="false">不明</string>
     <string name="r_common_back" formatted="false">戻る</string>
     <string name="r_common_none" formatted="false">なし</string>

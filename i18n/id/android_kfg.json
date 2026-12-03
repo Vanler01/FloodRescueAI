@@ -50,5 +50,8 @@
   "g.update.err_url": "Tautan unduhan tidak aman atau tidak valid",
   "g.update.err_download": "Unduhan gagal. Periksa internet Anda lalu coba lagi",
   "g.update.err_install": "Tidak bisa membuka pemasang. Coba lagi atau buka tautan di browser",
-  "g.update.open_browser": "Buka tautan di browser"
+  "g.update.open_browser": "Buka tautan di browser",
+  "g.help_blocked_title": "Anda masih punya permintaan bantuan yang terbuka",
+  "g.help_blocked_text": "Anda bisa jadi penolong atau koordinator setelah kasus ditutup — utamakan keselamatan diri",
+  "g.help_blocked_btn": "Lihat kasus saya"
 }

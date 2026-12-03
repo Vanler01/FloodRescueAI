@@ -288,5 +288,8 @@
   "w.share.footer": "发自 FloodRescue AI",
   "w.share.copied": "消息已复制,打开 Messenger 粘贴发送即可",
   "w.share.failed": "分享失败",
-  "w.share.title": "分享给您信任的人"
+  "w.share.title": "分享给您信任的人",
+  "w.mode.help_blocked_title": "你有一个尚未关闭的求助",
+  "w.mode.help_blocked_text": "案件关闭后才能成为救援人员或协调员 — 请先确保自身安全",
+  "w.mode.help_blocked_btn": "查看我的案件"
 }

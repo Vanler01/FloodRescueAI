@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">Download failed. Check your internet and try again</string>
     <string name="g_update_err_install" formatted="false">Could not open the installer. Try again or open the link in a browser</string>
     <string name="g_update_open_browser" formatted="false">Open link in browser</string>
+    <string name="g_help_blocked_title" formatted="false">You have an open help request</string>
+    <string name="g_help_blocked_text" formatted="false">You can be a rescuer or coordinator after your case is closed — stay safe first</string>
+    <string name="g_help_blocked_btn" formatted="false">View my case</string>
     <string name="r_common_unknown" formatted="false">Unknown</string>
     <string name="r_common_back" formatted="false">Back</string>
     <string name="r_common_none" formatted="false">None</string>

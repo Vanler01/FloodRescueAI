@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">ດາວໂຫຼດບໍ່ສຳເລັດ ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່</string>
     <string name="g_update_err_install" formatted="false">ເປີດຕົວຕິດຕັ້ງບໍ່ໄດ້ ລອງໃໝ່ ຫຼື ເປີດລິ້ງໃນບຣາວເຊີ</string>
     <string name="g_update_open_browser" formatted="false">ເປີດລິ້ງໃນບຣາວເຊີ</string>
+    <string name="g_help_blocked_title" formatted="false">ທ່ານມີຄຳຂໍຄວາມຊ່ວຍເຫຼືອທີ່ຍັງເປີດຢູ່</string>
+    <string name="g_help_blocked_text" formatted="false">ເປັນຜູ້ຊ່ວຍເຫຼືອ ຫຼື ຜູ້ປະສານງານໄດ້ຫຼັງປິດເຄສແລ້ວ — ດູແລຄວາມປອດໄພຂອງຕົນເອງກ່ອນ</string>
+    <string name="g_help_blocked_btn" formatted="false">ເບິ່ງສະຖານະເຄສຂອງຂ້ອຍ</string>
     <string name="r_common_unknown" formatted="false">ບໍ່ຮູ້</string>
     <string name="r_common_back" formatted="false">ກັບຄືນ</string>
     <string name="r_common_none" formatted="false">ບໍ່ມີ</string>

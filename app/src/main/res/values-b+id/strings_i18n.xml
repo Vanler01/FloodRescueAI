@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">Unduhan gagal. Periksa internet Anda lalu coba lagi</string>
     <string name="g_update_err_install" formatted="false">Tidak bisa membuka pemasang. Coba lagi atau buka tautan di browser</string>
     <string name="g_update_open_browser" formatted="false">Buka tautan di browser</string>
+    <string name="g_help_blocked_title" formatted="false">Anda masih punya permintaan bantuan yang terbuka</string>
+    <string name="g_help_blocked_text" formatted="false">Anda bisa jadi penolong atau koordinator setelah kasus ditutup — utamakan keselamatan diri</string>
+    <string name="g_help_blocked_btn" formatted="false">Lihat kasus saya</string>
     <string name="r_common_unknown" formatted="false">Tidak diketahui</string>
     <string name="r_common_back" formatted="false">Kembali</string>
     <string name="r_common_none" formatted="false">Tidak ada</string>

@@ -288,5 +288,8 @@
  "w.share.footer": "ສົ່ງຈາກ FloodRescue AI",
  "w.share.copied": "ຄັດລອກຂໍ້ຄວາມແລ້ວ. ເປີດ Messenger ແລ້ວວາງ",
  "w.share.failed": "ແບ່ງປັນບໍ່ໄດ້",
- "w.share.title": "ແບ່ງປັນໃຫ້ຄົນທີ່ທ່ານໄວ້ໃຈ"
+ "w.share.title": "ແບ່ງປັນໃຫ້ຄົນທີ່ທ່ານໄວ້ໃຈ",
+ "w.mode.help_blocked_title": "ທ່ານມີຄຳຂໍຄວາມຊ່ວຍເຫຼືອທີ່ຍັງເປີດຢູ່",
+ "w.mode.help_blocked_text": "ເປັນຜູ້ຊ່ວຍເຫຼືອ ຫຼື ຜູ້ປະສານງານໄດ້ຫຼັງປິດເຄສແລ້ວ — ດູແລຄວາມປອດໄພຂອງຕົນເອງກ່ອນ",
+ "w.mode.help_blocked_btn": "ເບິ່ງສະຖານະເຄສຂອງຂ້ອຍ"
 }

@@ -50,5 +50,8 @@
   "g.update.err_url": "Hindi ligtas o hindi tama ang link ng download",
   "g.update.err_download": "Nabigo ang pag-download. Tingnan ang internet mo at subukan ulit",
   "g.update.err_install": "Hindi mabuksan ang installer. Subukan ulit o buksan ang link sa browser",
-  "g.update.open_browser": "Buksan ang link sa browser"
+  "g.update.open_browser": "Buksan ang link sa browser",
+  "g.help_blocked_title": "May bukas ka pang hiling ng tulong",
+  "g.help_blocked_text": "Maaari kang maging rescuer o coordinator kapag sarado na ang kaso — unahin ang sariling kaligtasan",
+  "g.help_blocked_btn": "Tingnan ang aking kaso"
 }

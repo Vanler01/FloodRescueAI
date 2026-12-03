@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">Tải xuống không thành công. Hãy kiểm tra mạng và thử lại</string>
     <string name="g_update_err_install" formatted="false">Không mở được trình cài đặt. Hãy thử lại hoặc mở liên kết trong trình duyệt</string>
     <string name="g_update_open_browser" formatted="false">Mở liên kết trong trình duyệt</string>
+    <string name="g_help_blocked_title" formatted="false">Bạn có một yêu cầu cứu trợ chưa đóng</string>
+    <string name="g_help_blocked_text" formatted="false">Bạn có thể làm người cứu hộ hoặc điều phối sau khi đóng yêu cầu — hãy giữ an toàn trước</string>
+    <string name="g_help_blocked_btn" formatted="false">Xem yêu cầu của tôi</string>
     <string name="r_common_unknown" formatted="false">Không rõ</string>
     <string name="r_common_back" formatted="false">Quay lại</string>
     <string name="r_common_none" formatted="false">Không có</string>

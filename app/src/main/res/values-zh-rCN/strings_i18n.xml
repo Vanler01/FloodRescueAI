@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">下载失败。请检查网络后重试</string>
     <string name="g_update_err_install" formatted="false">无法打开安装程序。请重试或在浏览器中打开链接</string>
     <string name="g_update_open_browser" formatted="false">在浏览器中打开链接</string>
+    <string name="g_help_blocked_title" formatted="false">你有一个尚未关闭的求助</string>
+    <string name="g_help_blocked_text" formatted="false">案件关闭后才能成为救援人员或协调员 — 请先确保自身安全</string>
+    <string name="g_help_blocked_btn" formatted="false">查看我的案件</string>
     <string name="r_common_unknown" formatted="false">未知</string>
     <string name="r_common_back" formatted="false">返回</string>
     <string name="r_common_none" formatted="false">无</string>

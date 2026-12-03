@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">Muat turun gagal. Semak internet anda dan cuba lagi</string>
     <string name="g_update_err_install" formatted="false">Pemasang tidak dapat dibuka. Cuba lagi atau buka pautan dalam pelayar</string>
     <string name="g_update_open_browser" formatted="false">Buka pautan dalam pelayar</string>
+    <string name="g_help_blocked_title" formatted="false">Anda masih ada permintaan bantuan yang terbuka</string>
+    <string name="g_help_blocked_text" formatted="false">Anda boleh jadi penyelamat atau penyelaras selepas kes ditutup — utamakan keselamatan diri</string>
+    <string name="g_help_blocked_btn" formatted="false">Lihat kes saya</string>
     <string name="r_common_unknown" formatted="false">Tidak diketahui</string>
     <string name="r_common_back" formatted="false">Kembali</string>
     <string name="r_common_none" formatted="false">Tiada</string>

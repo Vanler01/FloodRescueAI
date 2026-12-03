@@ -288,5 +288,8 @@
   "w.share.footer": "Dikirim dari FloodRescue AI",
   "w.share.copied": "Pesan disalin. Buka Messenger lalu tempel",
   "w.share.failed": "Gagal membagikan",
-  "w.share.title": "Bagikan ke orang yang Anda percaya"
+  "w.share.title": "Bagikan ke orang yang Anda percaya",
+  "w.mode.help_blocked_title": "Anda masih punya permintaan bantuan yang terbuka",
+  "w.mode.help_blocked_text": "Anda bisa jadi penolong atau koordinator setelah kasus ditutup — utamakan keselamatan diri",
+  "w.mode.help_blocked_btn": "Lihat kasus saya"
 }

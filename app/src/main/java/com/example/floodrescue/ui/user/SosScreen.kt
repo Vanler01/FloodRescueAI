@@ -196,6 +196,8 @@ fun SosScreen(nav: NavController) {
             val fam = contacts.mapNotNull { if (it.keyId != null && it.pub != null) RecipientKey(it.keyId, it.pub) else null }
             SosSession.smsNote = null; SosSession.cancelNote = null
             c.incidents.send(p.draft, p.triage, lat, lng, null, p.share, text.trim(), ConsentGate.allows(consent, ConsentItem.ARCHIVE_90D), fam)
+            // ตัวเองขอความช่วยเหลือแล้ว = เลิกรับเคส/ประสานงาน (ไม่ให้ระบบส่งเคสคนอื่นมาหาคนที่ต้องการความช่วยเหลือเอง)
+            runCatching { c.rescuer.goOffline() }; runCatching { c.coordinator.goOffline() }
             val senderLabel = p.share["name"] ?: ctx.getString(R.string.u_sos_default_sender)
             val sent = if (smsOn) sendFamilySms(ctx, contacts, senderLabel, p.triage.priority, lat, lng) else 0
             SosSession.smsNote = when {

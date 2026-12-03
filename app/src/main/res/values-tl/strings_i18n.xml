@@ -68,6 +68,9 @@
     <string name="g_update_err_download" formatted="false">Nabigo ang pag-download. Tingnan ang internet mo at subukan ulit</string>
     <string name="g_update_err_install" formatted="false">Hindi mabuksan ang installer. Subukan ulit o buksan ang link sa browser</string>
     <string name="g_update_open_browser" formatted="false">Buksan ang link sa browser</string>
+    <string name="g_help_blocked_title" formatted="false">May bukas ka pang hiling ng tulong</string>
+    <string name="g_help_blocked_text" formatted="false">Maaari kang maging rescuer o coordinator kapag sarado na ang kaso — unahin ang sariling kaligtasan</string>
+    <string name="g_help_blocked_btn" formatted="false">Tingnan ang aking kaso</string>
     <string name="r_common_unknown" formatted="false">Hindi alam</string>
     <string name="r_common_back" formatted="false">Bumalik</string>
     <string name="r_common_none" formatted="false">Wala</string>
