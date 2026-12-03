@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">Optional (you can use the app without ticking)</string>
     <string name="r_consent_locked_note" formatted="false">Tick the AI option that removes personal data first</string>
     <string name="r_consent_accept_required" formatted="false">Accept all required items</string>
+    <string name="r_consent_accept_all" formatted="false">Accept all</string>
+    <string name="r_consent_more_items">Other terms (optional) · %1$s items</string>
+    <string name="r_consent_more_hint" formatted="false">You can change these later in Settings → My consent</string>
     <string name="r_consent_confirm" formatted="false">Confirm</string>
     <string name="r_consent_need_required" formatted="false">You must tick all \"Required\" items before you can confirm</string>
     <string name="r_consent_collapse" formatted="false">Collapse</string>

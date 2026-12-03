@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">မလိုအပ် (မခြစ်ဘဲ အက်ပ်သုံးနိုင်သည်)</string>
     <string name="r_consent_locked_note" formatted="false">ကိုယ်ရေးအချက်အလက်ဖယ်သော AI ရွေးချယ်မှုကို အရင်ခြစ်ပါ</string>
     <string name="r_consent_accept_required" formatted="false">လိုအပ်သောအရာအားလုံးကို လက်ခံ</string>
+    <string name="r_consent_accept_all" formatted="false">အားလုံးကို လက်ခံ</string>
+    <string name="r_consent_more_items">အခြားစည်းကမ်းများ (မလိုအပ်) %1$s ခု</string>
+    <string name="r_consent_more_hint" formatted="false">နောက်မှ ဆက်တင် → ကျွန်ုပ်၏ သဘောတူညီချက် တွင် ပြောင်းနိုင်သည်</string>
     <string name="r_consent_confirm" formatted="false">အတည်ပြု</string>
     <string name="r_consent_need_required" formatted="false">အတည်မပြုမီ \"လိုအပ်\" အားလုံးကို ခြစ်ရမည်</string>
     <string name="r_consent_collapse" formatted="false">ခေါက်သိမ်း</string>

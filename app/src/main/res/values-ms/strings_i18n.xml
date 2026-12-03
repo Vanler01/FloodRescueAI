@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">Pilihan (anda boleh guna aplikasi tanpa menanda)</string>
     <string name="r_consent_locked_note" formatted="false">Tandakan pilihan AI yang membuang data peribadi dahulu</string>
     <string name="r_consent_accept_required" formatted="false">Terima semua item wajib</string>
+    <string name="r_consent_accept_all" formatted="false">Terima semua</string>
+    <string name="r_consent_more_items">Terma lain (pilihan) · %1$s item</string>
+    <string name="r_consent_more_hint" formatted="false">Boleh diubah kemudian di Tetapan → Persetujuan saya</string>
     <string name="r_consent_confirm" formatted="false">Sahkan</string>
     <string name="r_consent_need_required" formatted="false">Anda mesti menanda semua item \"Wajib\" sebelum boleh mengesahkan</string>
     <string name="r_consent_collapse" formatted="false">Kecilkan</string>

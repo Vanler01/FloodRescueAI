@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">Opsyonal (magagamit mo ang app kahit hindi mo tsekan)</string>
     <string name="r_consent_locked_note" formatted="false">Tsekan muna ang opsyong AI na nag-aalis ng personal na data</string>
     <string name="r_consent_accept_required" formatted="false">Tanggapin ang lahat ng kailangan</string>
+    <string name="r_consent_accept_all" formatted="false">Tanggapin lahat</string>
+    <string name="r_consent_more_items">Iba pang tuntunin (opsyonal) · %1$s</string>
+    <string name="r_consent_more_hint" formatted="false">Mababago mo ito mamaya sa Settings → Aking pahintulot</string>
     <string name="r_consent_confirm" formatted="false">Kumpirmahin</string>
     <string name="r_consent_need_required" formatted="false">Kailangan mong tsekan ang lahat ng \"Kailangan\" bago makumpirma</string>
     <string name="r_consent_collapse" formatted="false">Itiklop</string>

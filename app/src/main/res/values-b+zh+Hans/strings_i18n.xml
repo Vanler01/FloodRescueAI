@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">可选(不勾选也能使用应用)</string>
     <string name="r_consent_locked_note" formatted="false">请先勾选去除个人信息的 AI 选项</string>
     <string name="r_consent_accept_required" formatted="false">接受所有必选项</string>
+    <string name="r_consent_accept_all" formatted="false">全部接受</string>
+    <string name="r_consent_more_items">其他条款(可选)%1$s 项</string>
+    <string name="r_consent_more_hint" formatted="false">以后可在 设置 → 我的同意 中更改</string>
     <string name="r_consent_confirm" formatted="false">确认</string>
     <string name="r_consent_need_required" formatted="false">必须勾选所有「必选」项才能确认</string>
     <string name="r_consent_collapse" formatted="false">收起</string>

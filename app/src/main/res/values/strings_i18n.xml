@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">เลือกได้ (ไม่ติ๊กก็ใช้แอปได้)</string>
     <string name="r_consent_locked_note" formatted="false">ต้องติ๊กข้อ AI แบบลบข้อมูลส่วนตัวก่อน</string>
     <string name="r_consent_accept_required" formatted="false">ยอมรับที่จำเป็นทั้งหมด</string>
+    <string name="r_consent_accept_all" formatted="false">ยอมรับทั้งหมด</string>
+    <string name="r_consent_more_items">หัวข้อเงื่อนไขอื่น ๆ (ไม่บังคับ) %1$s ข้อ</string>
+    <string name="r_consent_more_hint" formatted="false">เปลี่ยนได้ทีหลังที่ ตั้งค่า → ความยินยอมของฉัน</string>
     <string name="r_consent_confirm" formatted="false">ยืนยัน</string>
     <string name="r_consent_need_required" formatted="false">ต้องติ๊กข้อ \"จำเป็น\" ให้ครบก่อนจึงจะยืนยันได้</string>
     <string name="r_consent_collapse" formatted="false">ย่อ</string>

@@ -83,8 +83,8 @@ enum class AppMode { USER, RESCUER }
 
 /** หน้ายืนยันก่อนส่ง SOS: ส่งเองหลังนับถอยหลังกี่วินาที (ผู้ใช้ปรับในตั้งค่า 3–30 · ค่าเริ่ม 10) */
 const val AUTO_SEND_MIN = 3
-const val AUTO_SEND_MAX = 30
-const val AUTO_SEND_DEFAULT = 10
+const val AUTO_SEND_MAX = 60
+const val AUTO_SEND_DEFAULT = 60   // Vanler 4 ธ.ค. 2569: ให้เวลาอ่านหน้ายืนยัน 1 นาที
 fun clampAutoSend(v: Int?): Int = (v ?: AUTO_SEND_DEFAULT).coerceIn(AUTO_SEND_MIN, AUTO_SEND_MAX)
 
 class SettingsRepo(private val s: SecureStore) {

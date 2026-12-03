@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">ស្រេចចិត្ត (អាចប្រើកម្មវិធីដោយមិនធីក)</string>
     <string name="r_consent_locked_note" formatted="false">ធីកជម្រើស AI ដែលលុបទិន្នន័យផ្ទាល់ខ្លួនជាមុនសិន</string>
     <string name="r_consent_accept_required" formatted="false">ទទួលយកធាតុចាំបាច់ទាំងអស់</string>
+    <string name="r_consent_accept_all" formatted="false">ទទួលយកទាំងអស់</string>
+    <string name="r_consent_more_items">លក្ខខណ្ឌផ្សេងទៀត (ស្រេចចិត្ត) %1$s ចំណុច</string>
+    <string name="r_consent_more_hint" formatted="false">អាចប្តូរពេលក្រោយនៅ ការកំណត់ → ការយល់ព្រមរបស់ខ្ញុំ</string>
     <string name="r_consent_confirm" formatted="false">បញ្ជាក់</string>
     <string name="r_consent_need_required" formatted="false">អ្នកត្រូវធីកធាតុ \"ចាំបាច់\" ទាំងអស់មុនបញ្ជាក់</string>
     <string name="r_consent_collapse" formatted="false">បង្រួម</string>

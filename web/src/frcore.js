@@ -325,7 +325,7 @@ export async function buildIncident({ draft, lat, lng, profile = {}, note = "", 
 }
 
 // หน้ายืนยันก่อนส่ง SOS: ส่งเองหลังนับถอยหลังกี่วินาที (ตรงกับแอป Android: 3–30 · ค่าเริ่ม 10)
-export const AUTO_SEND = Object.freeze({ min: 3, max: 30, def: 10 });
+export const AUTO_SEND = Object.freeze({ min: 3, max: 60, def: 60 });   // = Android AUTO_SEND_* (1 นาที, 4 ธ.ค. 2569)
 export function clampAutoSend(v) {
   if (v == null || v === "") return AUTO_SEND.def;
   const n = Math.round(Number(v));

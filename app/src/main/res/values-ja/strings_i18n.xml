@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">任意(チェックしなくても使えます)</string>
     <string name="r_consent_locked_note" formatted="false">先に個人情報を除去する AI の項目にチェックしてください</string>
     <string name="r_consent_accept_required" formatted="false">必須項目をすべて同意</string>
+    <string name="r_consent_accept_all" formatted="false">すべて同意</string>
+    <string name="r_consent_more_items">その他の項目(任意)%1$s 件</string>
+    <string name="r_consent_more_hint" formatted="false">あとで 設定 → 同意の管理 で変更できます</string>
     <string name="r_consent_confirm" formatted="false">確認</string>
     <string name="r_consent_need_required" formatted="false">確認するには「必須」の項目をすべてチェックしてください</string>
     <string name="r_consent_collapse" formatted="false">折りたたむ</string>

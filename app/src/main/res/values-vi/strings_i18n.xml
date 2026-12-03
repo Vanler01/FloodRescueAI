@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">Tùy chọn (không đánh dấu vẫn dùng được ứng dụng)</string>
     <string name="r_consent_locked_note" formatted="false">Hãy đánh dấu tùy chọn AI xóa dữ liệu cá nhân trước</string>
     <string name="r_consent_accept_required" formatted="false">Chấp nhận tất cả mục bắt buộc</string>
+    <string name="r_consent_accept_all" formatted="false">Chấp nhận tất cả</string>
+    <string name="r_consent_more_items">Điều khoản khác (tùy chọn) · %1$s mục</string>
+    <string name="r_consent_more_hint" formatted="false">Có thể đổi sau trong Cài đặt → Sự đồng ý của tôi</string>
     <string name="r_consent_confirm" formatted="false">Xác nhận</string>
     <string name="r_consent_need_required" formatted="false">Bạn phải đánh dấu tất cả mục \"Bắt buộc\" mới xác nhận được</string>
     <string name="r_consent_collapse" formatted="false">Thu gọn</string>

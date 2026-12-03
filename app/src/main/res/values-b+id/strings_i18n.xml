@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">Opsional (aplikasi tetap bisa dipakai tanpa mencentang)</string>
     <string name="r_consent_locked_note" formatted="false">Centang dulu opsi AI yang menghapus data pribadi</string>
     <string name="r_consent_accept_required" formatted="false">Terima semua butir wajib</string>
+    <string name="r_consent_accept_all" formatted="false">Terima semua</string>
+    <string name="r_consent_more_items">Ketentuan lain (opsional) · %1$s butir</string>
+    <string name="r_consent_more_hint" formatted="false">Bisa diubah nanti di Pengaturan → Persetujuan saya</string>
     <string name="r_consent_confirm" formatted="false">Konfirmasi</string>
     <string name="r_consent_need_required" formatted="false">Anda harus mencentang semua butir \"Wajib\" sebelum bisa mengonfirmasi</string>
     <string name="r_consent_collapse" formatted="false">Ciutkan</string>

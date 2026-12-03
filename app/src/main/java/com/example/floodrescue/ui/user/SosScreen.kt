@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -253,7 +254,8 @@ fun SosScreen(nav: NavController) {
         var n = c.settings.autoSendSec.first()
         val start = n
         // tick แรกเว้นไว้: ไม่ตัดการสั่น SOS ที่เพิ่งกด (เจอบน emulator: cancelled_superseded)
-        while (n > 0) { left = n; if (n < start) haptic(Haptic.COUNTDOWN_TICK); delay(1000); n-- }
+        // สั่นเฉพาะ 10 วินาทีสุดท้าย (นับ 60 วิ สั่นทุกวิจะรำคาญ)
+        while (n > 0) { left = n; if (n < start && n <= 10) haptic(Haptic.COUNTDOWN_TICK); delay(1000); n-- }
         left = null
         if (!busy && !sending) scope.launch { doSend(p) }   // ไม่เรียกใน effect ตรง ๆ: doSend เปลี่ยน step แล้ว effect จะถูกยกเลิกกลางทาง
     }
@@ -302,14 +304,15 @@ fun SosScreen(nav: NavController) {
                 }
                 Text(stringResource(R.string.u_sos_shortcuts), style = MaterialTheme.typography.titleMedium)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(sElder, { sElder = !sElder; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_elders)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sBed, { sBed = !sBed; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_bedridden)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sChild, { sChild = !sChild; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_children)) }, Modifier.heightIn(min = 48.dp))
-                    FilterChip(sDisease, { sDisease = !sDisease; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_disease)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sElder, { sElder = !sElder; if (sElder) sNone = false; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_elders)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sBed, { sBed = !sBed; if (sBed) sNone = false; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_bedridden)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sChild, { sChild = !sChild; if (sChild) sNone = false; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_children)) }, Modifier.heightIn(min = 48.dp))
+                    FilterChip(sDisease, { sDisease = !sDisease; if (sDisease) sNone = false; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_disease)) }, Modifier.heightIn(min = 48.dp))
                     HAZARDS.forEach { (id, _) ->
                         FilterChip(id in hazards, { hazards = if (id in hazards) hazards - id else hazards + id; haptic(Haptic.SELECTION) }, { Text(Lang.hazard(ctx, id)) }, Modifier.heightIn(min = 48.dp))
                     }
-                    FilterChip(sNone, { sNone = !sNone; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_none)) }, Modifier.heightIn(min = 48.dp))
+                    // "ไม่มีผู้สูงอายุ/เด็ก/ผู้ป่วย" ขัดกับ 4 ปุ่มแรก → เลือกอันหนึ่ง อีกฝั่งหลุด
+                    FilterChip(sNone, { sNone = !sNone; if (sNone) { sElder = false; sBed = false; sChild = false; sDisease = false }; haptic(Haptic.SELECTION) }, { Text(stringResource(R.string.chip_none)) }, Modifier.heightIn(min = 48.dp))
                 }
                 if (!locGranted) Text(stringResource(R.string.u_sos_no_gps_perm), style = MaterialTheme.typography.bodyMedium, color = red)
                 BigButton(stringResource(R.string.u_sos_send_now), red, enabled = !busy && !sending) { haptic(Haptic.SOS_PRESS); sendNow() }
@@ -324,6 +327,7 @@ fun SosScreen(nav: NavController) {
                 if (step == 2) prepared?.let { p ->
                     ConfirmDialog(
                         p, text.trim(), listOfNotNull(Lang.tr(ctx, "chip.elders").takeIf { sElder }, Lang.tr(ctx, "chip.bedridden").takeIf { sBed }, Lang.tr(ctx, "chip.children").takeIf { sChild }, Lang.tr(ctx, "chip.disease").takeIf { sDisease }),
+                        none = if (sNone) Lang.tr(ctx, "chip.none") else null,
                         left, paused, sending,
                         sms = if (smsReady) ({ SmsToggle(smsOn, smsCount) { smsOn = it; haptic(if (it) Haptic.TOGGLE_ON else Haptic.TOGGLE_OFF) } }) else null,
                         onPause = { paused = true }, onSend = { scope.launch { doSend(p) } },
@@ -414,14 +418,17 @@ private fun StepDots(step: Int) {
 /** ป๊อปอัปตรวจข้อมูลก่อนส่ง: แสดงแค่สิ่งที่ต้องตรวจ · ปุ่มยืนยัน/แก้ไข/ยกเลิกอยู่ล่างเสมอ */
 @Composable
 private fun ConfirmDialog(
-    p: Prepared, note: String, tags: List<String>, left: Int?, paused: Boolean, sending: Boolean,
+    p: Prepared, note: String, tags: List<String>, none: String?, left: Int?, paused: Boolean, sending: Boolean,
     sms: (@Composable () -> Unit)?,
     onPause: () -> Unit, onSend: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit, onProfile: () -> Unit,
 ) {
     val red = Color(0xFFD32F2F)
     val ctx = LocalContext.current
+    // กว้างเกือบเต็มจอ (เดิมกว้างตามค่าเริ่มของ AlertDialog อ่านยาก)
     AlertDialog(
         onDismissRequest = onEdit,
+        modifier = Modifier.fillMaxWidth(0.94f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.u_sos_dialog_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -432,8 +439,10 @@ private fun ConfirmDialog(
                 Text(Lang.prio(ctx, p.triage.priority), color = Color.White, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.background(Color(p.triage.priority.colorHex), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
                 Text(note.ifBlank { stringResource(R.string.u_sos_no_text) }, style = MaterialTheme.typography.titleMedium, fontWeight = if (note.isBlank()) FontWeight.Normal else FontWeight.SemiBold)
-                if (tags.isNotEmpty()) Text(tags.joinToString(" · "))
-                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { Lang.hazard(ctx, it) }, color = red, fontWeight = FontWeight.Bold)
+                // ปุ่มลัดที่เลือก: สีแดงตัวหนาแบบเดียวกับอันตราย · "ไม่มีผู้สูงอายุ…" ก็ต้องแสดง (เดิมหาย)
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                if (none != null) Text(none, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                if (p.draft.hazards.isNotEmpty()) Text(p.draft.hazards.joinToString(" · ") { Lang.hazard(ctx, it) }, color = red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Text(if (p.lat != null) stringResource(R.string.u_sos_gps_ok) else stringResource(R.string.u_sos_gps_missing), style = MaterialTheme.typography.bodyMedium)
                 if (p.share.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.u_sos_sender_none), style = MaterialTheme.typography.bodyMedium)

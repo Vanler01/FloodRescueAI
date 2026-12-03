@@ -382,6 +382,9 @@
     <string name="r_consent_optional" formatted="false">ບໍ່ບັງຄັບ (ໃຊ້ແອັບໄດ້ໂດຍບໍ່ຕິກ)</string>
     <string name="r_consent_locked_note" formatted="false">ຕິກຕົວເລືອກ AI ທີ່ລຶບຂໍ້ມູນສ່ວນຕົວກ່ອນ</string>
     <string name="r_consent_accept_required" formatted="false">ຍອມຮັບທຸກລາຍການທີ່ຈຳເປັນ</string>
+    <string name="r_consent_accept_all" formatted="false">ຍອມຮັບທັງໝົດ</string>
+    <string name="r_consent_more_items">ຫົວຂໍ້ອື່ນໆ (ບໍ່ບັງຄັບ) %1$s ຂໍ້</string>
+    <string name="r_consent_more_hint" formatted="false">ປ່ຽນໄດ້ພາຍຫຼັງທີ່ ຕັ້ງຄ່າ → ການຍິນຍອມຂອງຂ້ອຍ</string>
     <string name="r_consent_confirm" formatted="false">ຢືນຢັນ</string>
     <string name="r_consent_need_required" formatted="false">ຕ້ອງຕິກທຸກລາຍການ \"ຈຳເປັນ\" ກ່ອນຢືນຢັນ</string>
     <string name="r_consent_collapse" formatted="false">ຍໍ້ລົງ</string>

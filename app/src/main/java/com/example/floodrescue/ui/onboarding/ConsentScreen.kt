@@ -20,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -155,27 +159,42 @@ fun ConsentScreen(nav: NavController) {
         }
 
         SectionTitle(stringResource(R.string.r_consent_step2))
-        Text(stringResource(R.string.r_consent_required), style = MaterialTheme.typography.titleSmall, color = ModeColors.User, fontWeight = FontWeight.Bold)
-        required.forEach { item ->
-            ConsentRow(item, item in checked, enabled = scrolledToEnd) { on -> setChecked(if (on) checked + item else checked - item) }
-        }
-        Text(stringResource(R.string.r_consent_optional), style = MaterialTheme.typography.titleSmall, color = ModeColors.Rescuer, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 8.dp))
-        optional.forEach { item ->
-            val locked = item == ConsentItem.AI_CLOUD_FULL && ConsentItem.AI_CLOUD_SCRUBBED !in checked
-            ConsentRow(item, item in checked, enabled = scrolledToEnd && !locked,
-                note = if (locked) stringResource(R.string.r_consent_locked_note) else null) { on ->
-                var next = if (on) checked + item else checked - item
-                if (item == ConsentItem.AI_CLOUD_SCRUBBED && !on) next = next - ConsentItem.AI_CLOUD_FULL
-                setChecked(next)
-            }
-        }
-
-        Spacer(Modifier.size(8.dp))
+        // ปุ่มลัดอยู่บนสุดของขั้นที่ 2 (Vanler 4 ธ.ค. 2569) · ติ๊กให้เท่านั้น ยังต้องกดยืนยันเอง
         OutlinedButton(
             onClick = { setChecked(checked + required) }, enabled = scrolledToEnd,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp),
         ) { Text(stringResource(R.string.r_consent_accept_required), style = MaterialTheme.typography.titleMedium) }
+        OutlinedButton(
+            onClick = { setChecked(checked + required + optional) }, enabled = scrolledToEnd,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp),
+        ) { Text(stringResource(R.string.r_consent_accept_all), style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(R.string.r_consent_required), style = MaterialTheme.typography.titleSmall, color = ModeColors.User, fontWeight = FontWeight.Bold)
+        required.forEach { item ->
+            ConsentRow(item, item in checked, enabled = scrolledToEnd) { on -> setChecked(if (on) checked + item else checked - item) }
+        }
+        // ข้อไม่บังคับ: พับไว้เป็นค่าเริ่ม
+        var moreOpen by rememberSaveable { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().clickable { moreOpen = !moreOpen }.padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.r_consent_more_items, optional.size), style = MaterialTheme.typography.titleSmall, color = ModeColors.Rescuer, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.r_consent_more_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
+            }
+            Icon(if (moreOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = ModeColors.Rescuer, modifier = Modifier.size(32.dp))
+        }
+        if (moreOpen) {
+            Text(stringResource(R.string.r_consent_optional), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f))
+            optional.forEach { item ->
+                val locked = item == ConsentItem.AI_CLOUD_FULL && ConsentItem.AI_CLOUD_SCRUBBED !in checked
+                ConsentRow(item, item in checked, enabled = scrolledToEnd && !locked,
+                    note = if (locked) stringResource(R.string.r_consent_locked_note) else null) { on ->
+                    var next = if (on) checked + item else checked - item
+                    if (item == ConsentItem.AI_CLOUD_SCRUBBED && !on) next = next - ConsentItem.AI_CLOUD_FULL
+                    setChecked(next)
+                }
+            }
+        }
+
+        Spacer(Modifier.size(8.dp))
         BigButton(stringResource(R.string.r_consent_confirm), color = ModeColors.Ok, enabled = scrolledToEnd && allRequired) {
             c.recordConsent(checked)
             nav.goClear(Routes.PERMISSIONS)
