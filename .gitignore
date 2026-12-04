@@ -18,10 +18,8 @@ local.properties
 *.md
 google-services.json
 **/google-services.json
-# เอกสารที่มีชื่อ–รหัสนักศึกษา + ไฟล์ส่วนตัว
-report/author.json
-report/*.docx
-report/*.pdf
+# เอกสารที่มีชื่อ–รหัสนักศึกษา + ไฟล์ส่วนตัว — ทั้งโฟลเดอร์ report/ ไม่ขึ้น git (repo เป็นสาธารณะตั้งแต่ 4 ธ.ค. 2569)
+report/
 *.th.txt
 .kotlin
 .env
@@ -69,3 +67,6 @@ capture-out/
 tools/capture/node_modules/
 tools/capture/raw/
 share/
+
+# public repo: README is allowed
+!README.md
