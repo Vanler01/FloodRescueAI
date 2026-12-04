@@ -284,7 +284,7 @@
     <string name="r_about_cannot3" formatted="false">• Rescuers can take screenshots, and there may be no rescuers in your area</string>
     <string name="r_about_who" formatted="false">Who made it</string>
     <string name="r_about_who_sub" formatted="false">An educational project</string>
-    <string name="r_about_who_text" formatted="false">A project extending assignment 15.1a of course [course] (Wireless Device Software Development), made for learning. It is not a government service.</string>
+    <string name="r_about_who_text" formatted="false">A student project, made for learning. It is not a government service.</string>
     <string name="r_about_docs" formatted="false">Version and documents</string>
     <string name="r_about_docs_sub">FloodRescue AI %1$s (build %2$s)</string>
     <string name="r_about_privacy_full" formatted="false">Full privacy policy</string>

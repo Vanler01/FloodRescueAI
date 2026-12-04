@@ -284,7 +284,7 @@
     <string name="r_about_cannot3" formatted="false">• ကယ်ဆယ်သူများ ဖန်သားပြင်ပုံရိုက်နိုင်ပြီး သင့်ဒေသတွင် ကယ်ဆယ်သူမရှိနိုင်ပါ</string>
     <string name="r_about_who" formatted="false">ဘယ်သူလုပ်သလဲ</string>
     <string name="r_about_who_sub" formatted="false">ပညာရေးစီမံကိန်း</string>
-    <string name="r_about_who_text" formatted="false">[course] (ကြိုးမဲ့ကိရိယာဆော့ဖ်ဝဲဖွံ့ဖြိုးရေး) ဘာသာရပ်၏ လုပ်ငန်းစာ 15.1a ကို ချဲ့ထွင်သည့် စီမံကိန်းဖြစ်ပြီး သင်ယူရန်ပြုလုပ်ထားသည်။ အစိုးရဝန်ဆောင်မှု မဟုတ်ပါ</string>
+    <string name="r_about_who_text" formatted="false">ကျောင်းသားစီမံကိန်းဖြစ်ပြီး သင်ယူရန်ပြုလုပ်ထားသည်။ အစိုးရဝန်ဆောင်မှု မဟုတ်ပါ</string>
     <string name="r_about_docs" formatted="false">ဗားရှင်းနှင့် စာရွက်စာတမ်းများ</string>
     <string name="r_about_docs_sub">FloodRescue AI %1$s (build %2$s)</string>
     <string name="r_about_privacy_full" formatted="false">ကိုယ်ရေးလုံခြုံမှုမူဝါဒ အပြည့်အစုံ</string>

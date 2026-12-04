@@ -284,7 +284,7 @@
     <string name="r_about_cannot3" formatted="false">• Penyelamat boleh menangkap skrin, dan mungkin tiada penyelamat di kawasan anda</string>
     <string name="r_about_who" formatted="false">Siapa yang membuatnya</string>
     <string name="r_about_who_sub" formatted="false">Projek pendidikan</string>
-    <string name="r_about_who_text" formatted="false">Projek yang melanjutkan tugasan 15.1a kursus [course] (Pembangunan Perisian Peranti Wayarles), dibuat untuk pembelajaran. Ia bukan perkhidmatan kerajaan.</string>
+    <string name="r_about_who_text" formatted="false">Projek pelajar, dibuat untuk pembelajaran. Ia bukan perkhidmatan kerajaan.</string>
     <string name="r_about_docs" formatted="false">Versi dan dokumen</string>
     <string name="r_about_docs_sub">FloodRescue AI %1$s (build %2$s)</string>
     <string name="r_about_privacy_full" formatted="false">Dasar privasi penuh</string>

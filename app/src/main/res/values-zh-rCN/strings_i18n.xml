@@ -284,7 +284,7 @@
     <string name="r_about_cannot3" formatted="false">• 救援人员可能截图,且您所在区域可能没有救援人员</string>
     <string name="r_about_who" formatted="false">开发者</string>
     <string name="r_about_who_sub" formatted="false">一个教学项目</string>
-    <string name="r_about_who_text" formatted="false">这是对 [course] 课程(无线设备软件开发)作业 15.1a 的扩展项目,仅用于学习,不是政府服务。</string>
+    <string name="r_about_who_text" formatted="false">这是学生的学习项目,不是政府服务。</string>
     <string name="r_about_docs" formatted="false">版本与文档</string>
     <string name="r_about_docs_sub">FloodRescue AI %1$s(构建 %2$s)</string>
     <string name="r_about_privacy_full" formatted="false">完整隐私政策</string>

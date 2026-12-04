@@ -284,7 +284,7 @@
     <string name="r_about_cannot3" formatted="false">• អ្នកជួយសង្គ្រោះអាចថតអេក្រង់ ហើយអាចគ្មានអ្នកជួយសង្គ្រោះក្នុងតំបន់អ្នក</string>
     <string name="r_about_who" formatted="false">អ្នកណាបង្កើត</string>
     <string name="r_about_who_sub" formatted="false">គម្រោងអប់រំ</string>
-    <string name="r_about_who_text" formatted="false">គម្រោងបន្តពីកិច្ចការ 15.1a នៃមុខវិជ្ជា [course] (ការអភិវឌ្ឍកម្មវិធីឧបករណ៍ឥតខ្សែ) ធ្វើឡើងដើម្បីរៀនសូត្រ។ មិនមែនជាសេវារដ្ឋាភិបាលទេ</string>
+    <string name="r_about_who_text" formatted="false">គម្រោងរបស់និស្សិត ធ្វើឡើងដើម្បីរៀនសូត្រ។ មិនមែនជាសេវារដ្ឋាភិបាលទេ</string>
     <string name="r_about_docs" formatted="false">កំណែ និងឯកសារ</string>
     <string name="r_about_docs_sub">FloodRescue AI %1$s (build %2$s)</string>
     <string name="r_about_privacy_full" formatted="false">គោលការណ៍ឯកជនភាពពេញលេញ</string>

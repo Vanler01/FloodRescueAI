@@ -1,0 +1,21 @@
+FloodRescue AI
+Copyright (c) 2026 Vanler01 and FloodRescue AI contributors
+Licensed under the MIT License (see LICENSE).
+
+Not an official emergency service
+This app is a student project. It does not replace official emergency services.
+In Thailand, call 1669 (medical emergency) or 1784 (disaster prevention and mitigation).
+The authors give no guarantee that any request sent through this app will be seen or answered.
+
+Third-party software (Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)
+- AndroidX / Jetpack Compose / Navigation / DataStore — Google
+- Kotlin, kotlinx.coroutines — JetBrains
+- Tink (HPKE / AEAD encryption) — Google
+- Firebase Android SDK (Realtime Database, Auth) — Google
+- ZXing core — ZXing authors
+- zxing-android-embedded — JourneyApps
+- Material Icons — Google
+The in-app list is in app/src/main/assets/docs/licenses.html and web/public/docs/licenses.html.
+
+Maps and navigation open in the device's Google Maps app, under Google's terms.
+No map data is bundled with this app.
